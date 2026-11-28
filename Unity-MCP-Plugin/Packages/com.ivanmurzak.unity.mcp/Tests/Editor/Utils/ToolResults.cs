@@ -23,14 +23,12 @@ using NUnit.Framework;
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Utils
 {
     /// <summary>
-    /// A tool's returned value as data whatever the tools' data layer: ReflectorNet's structured content, or RQL's agent text
-    /// read back (rows "N results / a|b / 1|2", item lines "{k:v,…}", a single value). Tests assert on the value, not on the
-    /// wire format, so they run under both layers.
+    /// A tool's returned value as data: RQL's agent text read back (rows "N results / a|b / 1|2", item lines "{k:v,…}", a
+    /// single value), or the structured content of a tool run without the binding. Tests assert on the value, not on the
+    /// wire format.
     /// </summary>
     public static class ToolResults
     {
-        public static bool IsRql => ToolDataLayerSetUp.Binding is RqlToolBinding;
-
         /// <summary>The PNG of the response's one image content block (MIME image/png), as the agent receives it.</summary>
         public static byte[] PngImage(ResponseCallTool response)
         {
@@ -43,21 +41,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Utils
         /// <summary>The value wrapped as ReflectorNet's {"result": value} JSON text, for tests that parse that shape.</summary>
         public static string ResultJson(ResponseCallTool response) => new JsonObject { ["result"] = Data(response)?.DeepClone() }.ToJsonString();
 
-        /// <param name="rql">The layer that produced the response; null = the suite's (<see cref="IsRql"/>).</param>
-        public static JsonNode? Data(ResponseCallTool response, bool? rql = null)
+        public static JsonNode? Data(ResponseCallTool response)
         {
             if (response.StructuredContent is JsonObject structured)
                 return structured.Count == 1 && structured.ContainsKey("result") ? structured["result"] : structured;
             var text = string.Join("\n", response.Content.Where(c => c.Text != null).Select(c => c.Text)).Trim();
-            if (!(rql ?? IsRql))
-            {
-                try
-                {
-                    var node = JsonNode.Parse(text);
-                    return node is JsonObject o && o.Count == 1 && o.ContainsKey("result") ? o["result"] : node;
-                }
-                catch (System.Text.Json.JsonException) { return JsonValue.Create(text); }
-            }
             return ParseRql(text);
         }
 
@@ -133,7 +121,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Utils
         public static System.Text.Json.JsonElement GetPropertyCI(this System.Text.Json.JsonElement element, string name) =>
             element.TryGetPropertyCI(name, out var v) ? v : throw new System.Collections.Generic.KeyNotFoundException(name);
 
-        /// <summary>The returned value as {"result": value} JSON under any data layer (see <see cref="ToolResults"/>).</summary>
+        /// <summary>The returned value as {"result": value} JSON (see <see cref="ToolResults"/>).</summary>
         public static string ToolResultJson(this com.IvanMurzak.McpPlugin.Common.Model.ResponseCallTool response) => ToolResults.ResultJson(response);
     }
 }

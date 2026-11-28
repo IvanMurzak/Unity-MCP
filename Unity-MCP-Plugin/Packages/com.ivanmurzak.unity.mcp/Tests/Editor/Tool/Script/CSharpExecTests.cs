@@ -646,7 +646,7 @@ public class Script
                     var jsonResult = result.ToJson(reflector)!;
                     Debug.Log($"Value return result:\n{jsonResult}");
 
-                    // The returned value itself, under either data layer (RQL text "System.Int32: 42" or ReflectorNet JSON).
+                    // The returned value itself, read back from the RQL text.
                     var expected = System.Convert.ToString(_expectedValue, System.Globalization.CultureInfo.InvariantCulture)!;
                     StringAssert.Contains(expected, ToolResults.ResultJson(result.Value!), "Result should contain the returned value");
 

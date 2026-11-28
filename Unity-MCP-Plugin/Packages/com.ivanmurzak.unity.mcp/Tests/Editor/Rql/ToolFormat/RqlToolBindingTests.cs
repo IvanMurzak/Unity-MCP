@@ -24,7 +24,7 @@ using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
 {
-    /// <summary>Phase 2: RQL instead of ReflectorNet as the tools' data layer (McpPlugin IToolBinding).</summary>
+    /// <summary>RQL as the tools' data layer (McpPlugin IToolBinding).</summary>
     public class RqlToolBindingTests
     {
         private const string Echo = "binding-echo";
@@ -33,8 +33,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         private const string Optionals = "binding-optionals";
         private McpToolManager _local = null!;
 
-        // The suite runs under the configured data layer (toolFormat, default Rql): these tests force RQL on the plugin's
-        // tools and restore the layer after each test.
+        // These tests install the binding on the plugin's tools themselves and restore it after each test.
         private IToolBinding? _savedBinding;
         private ToolTextEscaping _savedEscaping;
 
@@ -149,13 +148,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             StringAssert.Contains("lists are not supported", listText);
         }
 
-        // Required = no default, not [Optional] and not nullable (NRT string? / GameObjectRef? or Nullable<int>), in both
-        // data layers; nullability never puts "null" into a schema type (some clients turn a type array into ""/0/false).
-        [TestCase(ToolPresentationFormat.Rql)]
-        [TestCase(ToolPresentationFormat.Json)]
-        public void OnlyNonNullableParametersWithoutDefaultsAreRequired(ToolPresentationFormat layer)
+        // Required = no default, not [Optional] and not nullable (NRT string? / GameObjectRef? or Nullable<int>); nullability
+        // never puts "null" into a schema type (some clients turn a type array into ""/0/false).
+        [Test]
+        public void OnlyNonNullableParametersWithoutDefaultsAreRequired()
         {
-            RqlToolBinding.Apply(_local, layer, ToolTextEscaping.Minimal);
+            RqlToolBinding.Apply(_local, ToolTextEscaping.Minimal);
             CollectionAssert.AreEqual(new[] { "name" }, Required(_local, Optionals));
             StringAssert.DoesNotContain("\"null\"", Listed(_local, Optionals).InputSchema.GetRawText());
         }
@@ -163,7 +161,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         [Test]
         public void NullableParametersKeepTheirPlainRqlType()
         {
-            RqlToolBinding.Apply(_local, ToolPresentationFormat.Rql, ToolTextEscaping.Minimal);
+            RqlToolBinding.Apply(_local, ToolTextEscaping.Minimal);
             var properties = Listed(_local, Optionals).InputSchema.GetProperty("properties");
             Assert.AreEqual("string", properties.GetProperty("note").GetProperty("type").GetString());
             Assert.AreEqual("string", properties.GetProperty("gameObjectRef").GetProperty("type").GetString());
@@ -180,11 +178,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             StringAssert.Contains(expected, text);
         }
 
-        [TestCase(ToolPresentationFormat.Rql)]
-        [TestCase(ToolPresentationFormat.Json)]
-        public void ScreenshotIsolatedRequiresItsTarget(ToolPresentationFormat layer)
+        [Test]
+        public void ScreenshotIsolatedRequiresItsTarget()
         {
-            RqlToolBinding.Apply(Plugin, layer, ToolTextEscaping.Minimal);
+            RqlToolBinding.Apply(Plugin, ToolTextEscaping.Minimal);
             CollectionAssert.AreEqual(new[] { "gameObjectRef" }, Required(Plugin, Tool_Screenshot.ScreenshotIsolatedToolId));
         }
 
@@ -198,14 +195,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         }
 
         [Test]
-        public void ConfigSelectsTheBinding()
+        public void ApplyInstallsTheBindingWithTheConfiguredEscaping()
         {
-            RqlToolBinding.Apply(_local, ToolPresentationFormat.Json, ToolTextEscaping.Ascii);
-            Assert.IsNull(_local.ToolBinding);
-            Assert.AreEqual(ToolTextEscaping.Ascii, RqlToolBinding.Instance.Escaping);
-            StringAssert.Contains("$defs", Listed(_local, Echo).InputSchema.GetRawText(), "Json = ReflectorNet's schema");
-            RqlToolBinding.Apply(_local, ToolPresentationFormat.Rql, ToolTextEscaping.Minimal);
+            _local.ToolBinding = null;
+            RqlToolBinding.Apply(_local, ToolTextEscaping.Ascii);
             Assert.AreSame(RqlToolBinding.Instance, _local.ToolBinding);
+            Assert.AreEqual(ToolTextEscaping.Ascii, RqlToolBinding.Instance.Escaping);
             StringAssert.DoesNotContain("$defs", Listed(_local, Echo).InputSchema.GetRawText());
         }
 
@@ -213,7 +208,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         public void ApplyPrebuildsSignaturesSoABackgroundListingNeverWaitsForTheMainThread()
         {
             RqlToolBinding.Instance.Reset();
-            RqlToolBinding.Apply(_local, ToolPresentationFormat.Rql, ToolTextEscaping.Minimal);
+            RqlToolBinding.Apply(_local, ToolTextEscaping.Minimal);
             var echo = (RunTool)_local.GetAllTools().Single(t => t.Name == Echo);
             // The main thread blocks here: a Describe that still had to build the signature would wait for it forever.
             var background = System.Threading.Tasks.Task.Run(() => RqlToolBinding.Instance.Describe(echo.Name, echo.Method, echo.Description));
@@ -222,20 +217,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         }
 
         [Test]
-        public void ThePluginsToolsGetTheConfiguredLayer()
+        public void ThePluginsToolsAlwaysGetTheRqlBinding()
         {
-            var config = UnityMcpPluginEditor.Instance.ConnectionConfigForTests;
-            var saved = config.ToolFormat;
-            try
-            {
-                config.ToolFormat = ToolPresentationFormat.Json;
-                UnityMcpPluginEditor.Instance.ApplyToolFormat(UnityMcpPluginEditor.Instance.McpPluginInstance!);
-                Assert.IsNull(Plugin.ToolBinding);
-                config.ToolFormat = ToolPresentationFormat.Rql;
-                UnityMcpPluginEditor.Instance.ApplyToolFormat(UnityMcpPluginEditor.Instance.McpPluginInstance!);
-                Assert.AreSame(RqlToolBinding.Instance, Plugin.ToolBinding);
-            }
-            finally { config.ToolFormat = saved; }
+            Plugin.ToolBinding = null;
+            UnityMcpPluginEditor.Instance.ApplyToolBinding(UnityMcpPluginEditor.Instance.McpPluginInstance!);
+            Assert.AreSame(RqlToolBinding.Instance, Plugin.ToolBinding);
+        }
+
+        [Test]
+        public void AConfigSavedWithTheRemovedToolFormatStillLoads()
+        {
+            // Plugins before the RQL-only data layer saved "toolFormat" (Json | Rql); the key is ignored now.
+            var config = System.Text.Json.JsonSerializer.Deserialize<UnityMcpPlugin.UnityConnectionConfig>(
+                "{\"toolFormat\": \"Json\", \"toolTextEscaping\": \"Ascii\"}",
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                });
+            Assert.IsNotNull(config);
+            Assert.AreEqual(ToolTextEscaping.Ascii, config!.ToolTextEscaping);
         }
 
         [TestCase(ToolTextEscaping.Minimal, "\"é+<|x\"")]
