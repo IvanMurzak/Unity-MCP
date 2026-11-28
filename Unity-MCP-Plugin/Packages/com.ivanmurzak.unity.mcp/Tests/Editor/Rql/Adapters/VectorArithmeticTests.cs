@@ -9,7 +9,7 @@
 */
 
 #nullable enable
-using com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using NUnit.Framework;
 using UnityEngine;
 

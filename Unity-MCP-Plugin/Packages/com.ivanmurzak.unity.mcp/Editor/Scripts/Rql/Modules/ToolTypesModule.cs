@@ -14,18 +14,17 @@ using Rql.Execution;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql
 {
-    /// <summary>Adapters for the types tool methods take (RqlToolBinding): GameObjectRef, csharp-exec's SnippetParameters.</summary>
+    /// <summary>
+    /// Adapters for the types Editor tool methods take (RqlToolBinding): csharp-exec's SnippetParameters. GameObjectRef and
+    /// EntityId, which runtime tools take too, come from Runtime.Rql.UnityRuntimeModule.
+    /// </summary>
     public sealed class ToolTypesModule : IRqlModule
     {
         public int Order => 10;
 
         public void Configure(RqlModuleContext ctx)
         {
-            ctx.AddAdapter(new AIGD_GameObjectRef_Adapter())
-               .AddAdapter(new SnippetParameters_Adapter());
-#if UNITY_6000_5_OR_NEWER
-            ctx.AddAdapter(new UnityEngine_EntityId_Adapter());
-#endif
+            ctx.AddAdapter(new SnippetParameters_Adapter());
         }
     }
 }

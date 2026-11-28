@@ -18,7 +18,9 @@ using UnityEngine;
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Modules
 {
     /// <summary>
-    /// The Unity core: sources, asset functions, the adapters for UnityEngine core types and the type blacklist. Optional
+    /// The Unity core in the Editor: the Editor sources, asset functions and the Editor part of the adapters for UnityEngine
+    /// core types (Undo, prefabs, assets), on top of the value layer shared with players
+    /// (<see cref="Runtime.Rql.UnityRuntimeModule"/>: scene sources, unity.find, adapters, the type blacklist). Optional
     /// Unity packages (Particle System, Terrain, Splines …) contribute their own modules from separate assemblies that only
     /// compile when the package is present, so they appear and disappear with the package.
     /// </summary>
@@ -30,10 +32,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Modules
         {
             // Each source declares its type: RQL's known member names (typo warnings) never evaluate a source (spec §8), so a
             // source no query has read yet contributes only the declared type's names.
-            ctx.AddSource("objects", RqlUnity.AllGameObjects, "every GameObject in the loaded scenes, depth-first, inactive ones included", typeof(List<GameObject>))
-               .AddSource("roots", RqlUnity.RootGameObjects, "root GameObjects of the loaded scenes", typeof(List<GameObject>))
-               .AddSource("scenes", RqlUnity.Scenes, "loaded scenes", typeof(List<UnityEngine.SceneManagement.Scene>))
-               .AddSource("selection", RqlUnity.SelectedObjects, "objects selected in the Editor", typeof(List<UnityEngine.Object>))
+            ctx.AddSource("selection", RqlUnity.SelectedObjects, "objects selected in the Editor", typeof(List<UnityEngine.Object>))
                .AddSource("editor", () => RqlEditorApi.Instance,
                    "Editor state (isPlaying, isPaused, selection …) and operations: CreateGameObject, OpenScene, NewScene, SaveScenes, " +
                    "InstantiatePrefab, OpenPrefab / SavePrefab / ClosePrefab, CopyAsset / MoveAsset / DeleteAsset / CreateFolder, " +
@@ -55,46 +54,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Modules
                    "ClearFrames, EnableModule, Save, Load (rql-schema \"profiler\" for signatures)", typeof(RqlProfiler))
                .AddFunction("unity.assets", RqlUnity.FindAssets,
                    $"unity.assets(filter, folder?): AssetDatabase search, e.g. \"t:Material\", \"t:Prefab Enemy\" (at most {RqlUnity.MaxAssets}, loaded as needed)")
-               .AddFunction("unity.find", RqlUnity.FindGameObject,
-                   "unity.find(name): the GameObject with that unique name or hierarchy path (\"Level/Pillar_1\"), e.g. set Follow = unity.find(\"Player\")")
                .AddFunction("unity.asset", RqlUnity.LoadAsset, "unity.asset(path): the main asset at a path, e.g. \"Assets/Mats/Red.mat\"");
 
-            // Transform enumerates its children, but RQL must treat it as an object with members.
-            ctx.TreatAsObject(typeof(Transform));
-
-            // Never expose native pointers / unmanaged views (crash or garbage when read), nor engine plumbing members by type:
-            // cancellation tokens (MonoBehaviour.destroyCancellationToken) and TransformHandle (Unity 6.x, every component).
-            ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || t.FullName == "UnityEngine.TransformHandle"
-                                  || (t.IsGenericType && (t.GetGenericTypeDefinition().FullName ?? "").StartsWith("Unity.Collections.Native", StringComparison.Ordinal)));
-
-            // UnityEngine.Object family
-            ctx.AddAdapter(new UnityEngine_Object_Adapter())
-               .AddAdapter(new UnityEngine_GameObject_Adapter())
-               .AddAdapter(new UnityEngine_Component_Adapter())
-               .AddAdapter(new UnityEngine_MonoBehaviour_Adapter())
-               .AddAdapter(new UnityEngine_Transform_Adapter())
-               .AddAdapter(new UnityEngine_Renderer_Adapter())
-               .AddAdapter(new UnityEngine_MeshFilter_Adapter());
+            // The Editor part of the UnityEngine.Object family (priority 1: configured after the shared adapters, so its members
+            // replace theirs, e.g. Transform.parent through Undo).
+            ctx.AddAdapter(new UnityEngine_Object_EditorAdapter())
+               .AddAdapter(new UnityEngine_GameObject_EditorAdapter())
+               .AddAdapter(new UnityEngine_Component_EditorAdapter())
+               .AddAdapter(new UnityEngine_Transform_EditorAdapter())
+               .AddAdapter(new UnityEngine_Scene_EditorAdapter())
+               .AddAdapter(new TransformOrPosition_Adapter());
 
             // Assets
             ctx.AddAdapter(new UnityEngine_Material_Adapter())
-               .AddAdapter(new UnityEngine_Sprite_Adapter())
-               .AddAdapter(new UnityEngine_Mesh_Adapter());
-
-            // Structs
-            ctx.AddAdapter(new UnityEngine_Vector2_Adapter())
-               .AddAdapter(new UnityEngine_Vector3_Adapter())
-               .AddAdapter(new UnityEngine_Vector4_Adapter())
-               .AddAdapter(new UnityEngine_Vector2Int_Adapter())
-               .AddAdapter(new UnityEngine_Vector3Int_Adapter())
-               .AddAdapter(new UnityEngine_LayerMask_Adapter())
-               .AddAdapter(new UnityEngine_BoundsInt_Adapter())
-               .AddAdapter(new UnityEngine_Quaternion_Adapter())
-               .AddAdapter(new UnityEngine_Color_Adapter())
-               .AddAdapter(new UnityEngine_Gradient_Adapter())
-               .AddAdapter(new UnityEngine_Scene_Adapter())
-               .AddAdapter(new TransformOrPosition_Adapter());
+               .AddAdapter(new UnityEngine_Sprite_Adapter());
         }
     }
 }

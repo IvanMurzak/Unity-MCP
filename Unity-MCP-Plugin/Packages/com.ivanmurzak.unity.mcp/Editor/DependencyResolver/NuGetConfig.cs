@@ -157,11 +157,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             new NuGetPackage("Microsoft.Extensions.Caching.Abstractions",             "8.0.0",  includeInBuild: true),
             new NuGetPackage("Microsoft.Extensions.Hosting.Abstractions",             "8.0.1",  includeInBuild: true),
             new NuGetPackage("R3",                                                    "1.3.1",  includeInBuild: true),
+            // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
+            // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
+            // System.Text.Json 8.0.5, satisfied by the newer pin above.
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0",  includeInBuild: true),
 
             // --- Editor-only dependencies (excluded from builds) ---
-            // RQL (the query language of rql-query / rql-mutate and the tools' data layer): Editor-only, so it never
-            // reaches player builds. Its only dependency is System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0"),
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
             // Pinned to 4.8.0 so transitive System.Collections.Immutable stays at 7.0.0
             // (forward-compatible with Unity 6.6's built-in 8.0.0). Roslyn 4.14 requires

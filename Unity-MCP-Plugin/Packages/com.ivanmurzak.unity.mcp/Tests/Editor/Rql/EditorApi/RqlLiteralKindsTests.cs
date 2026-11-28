@@ -65,11 +65,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
         [Test]
         public void DataScriptableObjectsAreValuesEditorOnesAreNot()
         {
-            Assert.IsTrue(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(DataFieldPopulationTestScriptableObject)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(ScriptableObject)), "abstract in practice: no data");
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(EditorWindow)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(SceneView)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(GameObject)));
+            Assert.IsTrue(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(DataFieldPopulationTestScriptableObject)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(ScriptableObject)), "abstract in practice: no data");
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(EditorWindow)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(SceneView)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(GameObject)));
         }
 
         // RQL 0.3.0: a host array (another member's value) converts element by element into a typed List<T> member; before,
