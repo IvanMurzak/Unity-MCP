@@ -60,6 +60,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
         }
 
         /// <summary>
+        /// The RQL assignment that selects the CPU lightmapper, followed by ", ". Empty on Unity 7, which removed both the
+        /// CPU lightmapper and the per-asset lightmapper setting (EditorGraphicsSettings.defaultLightBaker chooses it).
+        /// </summary>
+#if UNITY_7000_0_OR_NEWER
+        protected const string SetCpuLightmapper = "";
+#else
+        protected const string SetCpuLightmapper = "lightmapper = \"ProgressiveCPU\", ";
+#endif
+
+        /// <summary>
         /// False where Unity runs the GPU lightmapper instead of ProgressiveCPU (e.g. Apple silicon in Unity 2022.3): the
         /// setting then reads back ProgressiveGPU.
         /// </summary>
