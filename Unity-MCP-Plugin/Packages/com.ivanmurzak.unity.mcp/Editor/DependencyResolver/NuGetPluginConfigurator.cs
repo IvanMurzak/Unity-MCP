@@ -270,6 +270,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             else
             {
                 importer.SetCompatibleWithAnyPlatform(false);
+                // Clear an Exclude Editor left by an earlier configuration (a Unity-provided DLL that went into builds
+                // before the player opt-in made it editor-only): Unity keeps the setting with Any Platform off, the check
+                // above reads it, and a stale one would reconfigure and reimport the DLL on every domain reload.
+                importer.SetExcludeEditorFromAnyPlatform(false);
                 importer.SetCompatibleWithEditor(editorOnly);
             }
 
