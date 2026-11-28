@@ -127,11 +127,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
             new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.0", includeInBuild: true),
             // Pinned explicitly so the resolver doesn't drift below the version
-            // bundled in this package. The atomic API surface (TryModifyAt,
-            // TryPatch, TryReadAt, View, Grep) introduced in 5.1.0 is exercised
-            // by the EditMode tests under Tests/Editor/AtomicApi/, which
-            // compile-fail against 5.0.0. 5.1.1 adds defensive try/catch around
-            // reflection so the documented no-throw contract on Try* methods holds.
+            // bundled in this package. Only McpPlugin's MethodWrapper (tool invocation,
+            // parameter plumbing) and its standard .NET JSON use it: tool values go through RQL.
             // 5.5.0 (McpPlugin 8.11.1 depends on it) makes ReflectorNet's default MainThread recognize the
             // main thread by its SynchronizationContext, not managed thread id 1. The plugin replaces
             // MainThread.Instance with UnityMainThread (MainThreadDispatcher.MainThreadId), so Unity's
