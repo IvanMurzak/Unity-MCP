@@ -247,11 +247,10 @@ The Runtime component provides core infrastructure shared between Editor and Run
    - Queue-based execution in Unity's Update loop
    - Critical for thread-safe MCP operation execution
 
-3. **Unity Type Serialization** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/), [Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - Custom JSON serialization for Unity types (GameObject, Component, Transform, Vector3, Quaternion, etc.)
-   - Converts Unity objects to reference format (`GameObjectRef`, `ComponentRef`) with instanceID tracking
-   - Integrates with ReflectorNet for object introspection and component serialization
-   - Provides JSON schemas for MCP protocol type definitions
+3. **Tool values: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - Tool schemas, arguments and results are RQL values (`RqlToolBindingCore`), in the Editor and in game builds
+   - Type adapters for Unity types (GameObject, Component, Transform, Vector3, Color, Scene, etc.) shared by the Editor and the player; the Editor adds Undo, prefab and asset members
+   - McpPlugin invokes the tool methods through ReflectorNet (MethodWrapper); there are no ReflectorNet converters for Unity types
 
 4. **Logging & Diagnostics** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Bridges Microsoft.Extensions.Logging to Unity Console with color-coded levels

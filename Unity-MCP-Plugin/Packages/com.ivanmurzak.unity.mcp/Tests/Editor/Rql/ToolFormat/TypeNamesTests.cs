@@ -11,6 +11,7 @@
 #nullable enable
 using System.Collections.Generic;
 using com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
 using NUnit.Framework;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat

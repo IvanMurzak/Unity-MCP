@@ -1,0 +1,185 @@
+/*
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Unity-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
+*/
+
+#nullable enable
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.McpPlugin.Common.Model;
+using com.IvanMurzak.ReflectorNet;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using Microsoft.Extensions.Logging.Abstractions;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
+{
+    /// <summary>A game's own runtime tool: a class argument with a Vector3, a Color and a GameObject inside, a class result.</summary>
+    public static class RqlRuntimeTestTools
+    {
+        [Serializable]
+        public class SpawnRequest
+        {
+            public string name = "";
+            public Vector3 position;
+            public Color color = Color.white;
+            public GameObject? parent;
+        }
+
+        public class SpawnResult
+        {
+            public string name = "";
+            public Vector3 position;
+            public Color color;
+            public string? parentName;
+            public GameObject? spawned;
+        }
+
+        public static SpawnResult Spawn(SpawnRequest request)
+        {
+            var go = new GameObject(request.name);
+            if (request.parent != null) go.transform.SetParent(request.parent.transform, worldPositionStays: false);
+            go.transform.localPosition = request.position;
+            return new SpawnResult { name = go.name, position = go.transform.localPosition, color = request.color, parentName = request.parent?.name, spawned = go };
+        }
+    }
+
+    /// <summary>
+    /// The runtime plugin's data layer (RqlRuntime) in Play Mode and in a built player (the Standalone test leg builds one):
+    /// a tool takes RQL values for a class with Unity values inside and returns its result as RQL text.
+    /// </summary>
+    public class RqlRuntimeToolTests
+    {
+        const string Spawn = "rql-runtime-spawn";
+        const string ParentName = "RqlRuntimeParent";
+
+        McpToolManager _tools = null!;
+        readonly List<GameObject> _created = new List<GameObject>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            RqlRuntime.Reset();
+            _created.Add(new GameObject(ParentName));
+            var reflector = new Reflector();
+            var runners = new ToolRunnerCollection(reflector, null)
+            {
+                [Spawn] = RunTool.CreateFromStaticMethod(reflector, null, Spawn, typeof(RqlRuntimeTestTools).GetMethod(nameof(RqlRuntimeTestTools.Spawn))!),
+            };
+            _tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, runners);
+            RqlRuntime.Binding.Install(_tools, ToolTextEscaping.Minimal);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            // The spawned Crate is a child of the parent: destroying the parent removes both.
+            foreach (var go in _created)
+                if (go != null) UnityEngine.Object.Destroy(go);
+            _created.Clear();
+        }
+
+        [Test]
+        public void TheBindingIsRql()
+        {
+            Assert.IsInstanceOf<RqlToolBindingCore>(_tools.ToolBinding);
+            var listed = _tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == Spawn);
+            StringAssert.Contains("SpawnRequest {", listed.Description, "the argument type is described in RQL terms");
+            StringAssert.Contains("Vector3", listed.Description);
+            Assert.AreEqual("string", listed.InputSchema.GetProperty("properties").GetProperty("request").GetProperty("type").GetString());
+        }
+
+        [UnityTest]
+        public IEnumerator ARuntimeToolTakesAndReturnsRqlValues()
+        {
+            var args = new Dictionary<string, JsonElement>
+            {
+                ["request"] = JsonSerializer.SerializeToElement(
+                    $"{{name: \"Crate\", position: [1, 2, 3], color: [1, 0, 0], parent: unity.find(\"{ParentName}\")}}"),
+            };
+            var call = _tools.RunCallTool(new RequestCallTool(Spawn, args));
+            yield return Wait(call);
+            var response = call.Result.Value!;
+            var text = string.Join("\n", response.Content.Select(c => c.Text));
+            Assert.AreEqual(ResponseStatus.Success, response.Status, text);
+
+            var crate = GameObject.Find(ParentName + "/Crate");
+            Assert.IsNotNull(crate, "the tool ran with the parent coerced from unity.find");
+            Assert.AreEqual(new Vector3(1, 2, 3), crate!.transform.localPosition);
+            // The result as RQL presents it: members by name, the Vector3 / Color as tuples, the GameObject as a $ref.
+            StringAssert.Contains("Crate", text);
+            StringAssert.Contains("(1, 2, 3)", text);
+            StringAssert.Contains(ParentName, text);
+            StringAssert.Contains("GameObject#", text);
+            Debug.Log("[RqlRuntimeToolTests] spawn result: " + text);
+        }
+
+        [UnityTest]
+        public IEnumerator ABadArgumentIsAnErrorNamingTheType()
+        {
+            LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
+            var args = new Dictionary<string, JsonElement> { ["request"] = JsonSerializer.SerializeToElement("{position: \"up\"}") };
+            var call = _tools.RunCallTool(new RequestCallTool(Spawn, args));
+            yield return Wait(call);
+            var response = call.Result.Value!;
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+            StringAssert.Contains("request", string.Join("\n", response.Content.Select(c => c.Text)) + response.GetMessage());
+        }
+
+        // Eval: parent: ref("Spawner") (a name in ref) points to unity.find, in a player too.
+        [UnityTest]
+        public IEnumerator ANameInRefPointsToUnityFind()
+        {
+            LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
+            var args = new Dictionary<string, JsonElement>
+            {
+                ["request"] = JsonSerializer.SerializeToElement($"{{name: \"Crate\", parent: ref(\"{ParentName}\")}}"),
+            };
+            var call = _tools.RunCallTool(new RequestCallTool(Spawn, args));
+            yield return Wait(call);
+            var response = call.Result.Value!;
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+            StringAssert.Contains($"unity.find(\"{ParentName}\")", string.Join("\n", response.Content.Select(c => c.Text)) + response.GetMessage());
+        }
+
+        [Test]
+        public void AnObjectKeptAcrossSceneLoadsIsReachable()
+        {
+            var kept = new GameObject("RqlRuntimeKept");
+            _created.Add(kept);
+            UnityEngine.Object.DontDestroyOnLoad(kept);
+            var roots = RqlRuntime.RootGameObjects();
+            CollectionAssert.Contains(roots, kept, "the DontDestroyOnLoad scene's roots are roots");
+            Assert.IsFalse(roots.Any(g => g.name == "[RQL probe]"), "the probe that reads that scene is not listed");
+            Assert.AreSame(kept, RqlRuntime.FindGameObject(new object?[] { "RqlRuntimeKept" }, RqlRuntime.Engine));
+        }
+
+        [Test]
+        public void EditorOnlyModulesAreLeftOut()
+        {
+            var modules = RqlRuntime.Engine.Modules.Select(m => m.Module).ToList();
+            CollectionAssert.Contains(modules, typeof(UnityRuntimeModule).FullName);
+            Assert.IsFalse(modules.Any(m => m.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal)), string.Join("\n", modules));
+        }
+
+        static IEnumerator Wait(Task task)
+        {
+            var until = Time.realtimeSinceStartup + 30;
+            while (!task.IsCompleted && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(task.IsCompleted, "the tool call finished");
+        }
+    }
+}

@@ -1,8 +1,10 @@
-# RQL in Unity-MCP (experimental branch `experiment/rql`)
+# RQL in Unity-MCP
 
-Local experiment, not for release. The data layer of the Editor tools moves from ReflectorNet-based tools to RQL
-(Reflection Query Language, private repo `IvanMurzak/RQL`): one query language instead of one tool per operation.
-McpPlugin and its tool plumbing (ReflectorNet for tool parameters and the Runtime path) are unchanged.
+RQL (Reflection Query Language, NuGet package `com.IvanMurzak.Rql`) is the data layer of every Unity-MCP tool, in the
+Editor and in game builds: one query language (`rql-query` / `rql-mutate`) instead of one tool per operation, and the
+value format of every other tool's schema, arguments and result. McpPlugin still invokes tool methods through
+ReflectorNet's MethodWrapper (invocation, parameter plumbing, standard .NET JSON for its own protocol data); there are no
+ReflectorNet converters for Unity types and no `toolFormat` switch (a `"toolFormat"` key in an older config is ignored).
 
 ## Tools
 
@@ -24,12 +26,28 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
 
 ## Code
 
-- RQL itself is the NuGet package `com.IvanMurzak.Rql` (pinned in `Editor/DependencyResolver/NuGetConfig.cs`, Editor-only), installed by the NuGet Dependency Manager like McpPlugin / ReflectorNet.
-- `Editor/Scripts/Rql/` — engine (`RqlUnity`: Undo group per mutation statement, dirty marking; a plain view object over scene-level
-  settings with no owner component implements `IRqlUndoOwners` to name the objects to record, e.g. `LightingEnvironment`; `RqlUnity.Mutate` saves assets,
-  scenes and the open prefab after every `rql-mutate`, modules flush deferred file writes on `RqlUnity.Saving`), `RqlEditorApi` (the `editor`
-  source), `RqlProfiler` (the `profiler` source), `RqlTests` (`tests` / `testResults`), schema, type index, guide texts, `Modules/UnityCoreModule.cs`, one adapter per file in `Adapters/`.
+- RQL itself is the NuGet package `com.IvanMurzak.Rql` (pinned in `Editor/DependencyResolver/NuGetConfig.cs`,
+  `includeInBuild`), installed by the NuGet Dependency Manager like McpPlugin / ReflectorNet.
+- `Runtime/Rql/` — the value layer shared by the Editor and players: `UnityRuntimeModule` (`objects`, `roots`, `scenes`,
+  `unity.find`, the type blacklist, the shared adapters), `RqlRuntime` (the players' engine: reflection accessors for
+  IL2CPP, `Type#id` refs resolved by a scene search), one adapter per file in `Adapters/` (vectors, Color, Quaternion,
+  Scene with its member whitelist, the identity / member part of Object, GameObject, Component, Transform …) and
+  `ToolFormat/RqlToolBindingCore` (McpPlugin `IToolBinding`: RQL schemas, argument coercion, results as RQL text).
+  `UnityMcpPluginRuntime` installs `RqlRuntime.Binding`, so a game's own tools take and return RQL values.
+  `Runtime/link.xml` preserves the Rql assemblies and the engine types the adapters configure; a game whose tools read
+  other engine components fully adds its own link.xml (e.g. `UnityEngine.CoreModule`).
+- `Editor/Scripts/Rql/` — the Editor engine (`RqlUnity`: Undo group per mutation statement, dirty marking; a plain view
+  object over scene-level settings with no owner component implements `IRqlUndoOwners` to name the objects to record, e.g.
+  `LightingEnvironment`; `RqlUnity.Mutate` saves assets, scenes and the open prefab after every `rql-mutate`, modules flush
+  deferred file writes on `RqlUnity.Saving`), `RqlEditorApi` (the `editor` source), `RqlProfiler` (the `profiler` source),
+  `RqlTests` (`tests` / `testResults`), schema, type index, guide texts, `Modules/UnityCoreModule.cs` (Editor sources and
+  functions) and the Editor adapters in `Adapters/`: `*_EditorAdapter` (priority 1, configured after the shared adapter of
+  the same type) adds the Editor members — Undo-recorded parent, AddComponent / Destroy / Duplicate, prefabs, asset paths
+  and import settings, Static Editor Flags, the project's tags and layers. `ToolFormat/RqlToolBinding` is the core binding
+  over the Editor engine.
 - `Editor/Scripts/API/Tool/Rql*.cs` — the tools; `Editor/Scripts/Skills/Skill_Rql.cs` — the `unity-rql` skill.
+  `csharp-exec` takes its `parameters` as an RQL map (full mode: coerced to the declared parameter types; snippet mode:
+  each value's own type, `{$type: "Vector3", …}` for a struct) and returns the plain object RQL presents.
 - `Editor/RqlModules/<Feature>/` — optional modules in their own asmdef, compiled only when the Unity module exists
   (`versionDefines` + `defineConstraints`): Physics. Lighting (built into every Unity version, so not gated) has its own
   module and asmdef there too: the `lighting` source, LightProbeGroup / ReflectionProbe adapters, and no guide (agents
@@ -44,13 +62,17 @@ sources and literals as soon as it is installed.
 
 ## Tests
 
-`Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`. Local run
-(macOS, Unity 6000.6.4f1, project `Unity-Tests/6000.6.7f1`):
+`Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`,
+`Tests/Runtime/RqlRuntimeToolTests.cs` (a runtime tool with Unity values, in Play Mode and in a player). Local run
+(project `Unity-Tests/6000.6.7f1`):
 
 ```bash
-U=/Applications/Unity/Hub/Editor/6000.6.4f1/Unity.app/Contents/MacOS/Unity
-"$U" -batchmode -nographics -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform EditMode -testResults results.xml
+U=<Unity 6000.6.7f1 editor>
+"$U" -batchmode -nographics -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform EditMode -testResults results.xml -CI true
+# the runtime tests in a built player (the project's scripting backend: Mono, or IL2CPP)
+"$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter RqlRuntimeToolTests -testResults player.xml -CI true
 ```
 
 With `-nographics` the tests that render (`[RequiresGraphicsDevice]`, category `Graphics`) are ignored; drop it to run them.
-Chain fixtures (`tests/chain-fixtures/`) are not re-recorded in this branch (they record the tool list per Unity version).
+Chain fixtures (`tests/chain-fixtures/`) record the tool list per Unity version; re-record them with
+`Tests/Editor/Chain/ChainRecordTests.cs` after a change to tool schemas or results.

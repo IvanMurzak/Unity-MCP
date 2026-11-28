@@ -30,8 +30,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         public List<PresentationTestItem>? items;
     }
 
+    public class PresentationTestSpawn
+    {
+        public string? name;
+        public UnityEngine.GameObject? spawnParent;
+    }
+
     public static class PresentationTestTools
     {
+        // A custom class with a GameObject inside (the eval's spawnParent: ref("Spawner")).
+        public static string Spawn(PresentationTestSpawn request) => request.name + " under " + (request.spawnParent == null ? "<none>" : request.spawnParent.name);
+
         public static PresentationTestSettings Echo(PresentationTestSettings settings, int times = 1, bool loud = false)
         {
             if (loud) settings.title = settings.title?.ToUpperInvariant();
