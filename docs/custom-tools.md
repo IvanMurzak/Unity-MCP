@@ -92,6 +92,10 @@ static void SetupMcp()
 #endif
 ```
 
+Put the method in any class. Namespaces used on this page: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. Register prompts and resources the same way: `builder.WithPromptsFromAssembly(...)`, `builder.WithResourcesFromAssembly(...)`.
+
+**Managed stripping:** the default level keeps your tools. **Medium** and **High** remove tool classes, because only reflection reaches them: the game connects and has no tools. Keep them with an `Assets/link.xml` that holds `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (or the name of the asmdef your tools are in).
+
 ### Example: a chess bot
 
 Let the model play the bot side of a chess game. Mark game-only tools with `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): only the game registers them, and the MCP server sends their calls to the running game even while the Editor is connected.

@@ -92,6 +92,10 @@ static void SetupMcp()
 #endif
 ```
 
+将该方法放在任意类中。本页使用的命名空间：`com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`。提示和资源以同样的方式注册：`builder.WithPromptsFromAssembly(...)`、`builder.WithResourcesFromAssembly(...)`。
+
+**托管代码剥离：** 默认级别会保留你的工具。**Medium** 和 **High** 会移除工具类，因为只有反射会访问它们：游戏能连接，但没有任何工具。用 `Assets/link.xml` 保留它们，内容为 `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>`（如果工具在某个 asmdef 中，则使用该 asmdef 的名称）。
+
 ### 示例：国际象棋机器人
 
 让模型在国际象棋游戏中扮演机器人一方。用 `[AiToolType(Target = ToolTarget.Runtime)]`（`using com.IvanMurzak.McpPlugin.Common;`）标记仅限游戏使用的工具：只有游戏会注册它们，即使编辑器已连接，MCP 服务器也会将对它们的调用发送到正在运行的游戏。

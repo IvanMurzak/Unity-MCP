@@ -92,6 +92,10 @@ static void SetupMcp()
 #endif
 ```
 
+Pon el método en cualquier clase. Espacios de nombres usados en esta página: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. Los prompts y los recursos se registran igual: `builder.WithPromptsFromAssembly(...)`, `builder.WithResourcesFromAssembly(...)`.
+
+**Managed stripping:** el nivel predeterminado conserva tus herramientas. **Medium** y **High** eliminan las clases de herramientas, porque solo se llega a ellas por reflexión: el juego se conecta y no tiene herramientas. Consérvalas con un `Assets/link.xml` que contenga `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (o el nombre del asmdef donde están tus herramientas).
+
 ### Ejemplo: un bot de ajedrez
 
 Deja que el modelo juegue en el lado del bot en una partida de ajedrez. Marca las herramientas exclusivas del juego con `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): solo el juego las registra, y el servidor MCP envía sus llamadas al juego en ejecución incluso mientras el Editor está conectado.

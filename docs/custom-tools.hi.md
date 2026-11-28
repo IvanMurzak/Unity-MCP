@@ -92,6 +92,10 @@ static void SetupMcp()
 #endif
 ```
 
+मेथड को किसी भी क्लास में रखें। इस पेज पर इस्तेमाल हुए नेमस्पेस: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`। प्रॉम्प्ट और रिसोर्स भी इसी तरह रजिस्टर होते हैं: `builder.WithPromptsFromAssembly(...)`, `builder.WithResourcesFromAssembly(...)`।
+
+**Managed stripping:** डिफ़ॉल्ट स्तर आपके टूल्स को रखता है। **Medium** और **High** टूल क्लासेस को हटा देते हैं, क्योंकि उन तक केवल रिफ्लेक्शन पहुँचता है: गेम कनेक्ट होता है, पर उसमें कोई टूल नहीं होता। उन्हें `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` वाली `Assets/link.xml` से बनाए रखें (या उस asmdef का नाम जिसमें आपके टूल हैं)।
+
 ### उदाहरण: एक शतरंज बॉट
 
 मॉडल को शतरंज के खेल में बॉट की ओर से खेलने दें। केवल-गेम वाले टूल्स को `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) से चिह्नित करें: केवल गेम उन्हें रजिस्टर करता है, और MCP सर्वर उनके कॉल्स को चल रहे गेम तक भेजता है, भले ही Editor कनेक्टेड हो।

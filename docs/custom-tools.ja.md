@@ -92,6 +92,10 @@ static void SetupMcp()
 #endif
 ```
 
+このメソッドは任意のクラスに置きます。このページで使う名前空間: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`。プロンプトとリソースも同じ方法で登録します: `builder.WithPromptsFromAssembly(...)`、`builder.WithResourcesFromAssembly(...)`。
+
+**マネージドコードストリッピング:** デフォルトのレベルではツールは残ります。**Medium** と **High** ではツールのクラスが削除されます (リフレクションからしか参照されないため)。その場合、ゲームは接続しますがツールがありません。`<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` を書いた `Assets/link.xml` で残してください (ツールが asmdef にある場合はその名前を指定します)。
+
 ### 例: チェスボット
 
 チェスゲームのボット側をモデルにプレイさせます。ゲーム専用のツールには `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) を付けます。これらはゲームだけが登録し、Editor が接続している間でも MCP サーバーはその呼び出しを実行中のゲームに送ります。

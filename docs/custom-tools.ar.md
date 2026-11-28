@@ -106,6 +106,10 @@ static void SetupMcp()
 
 <div dir="rtl">
 
+ضع الدالة في أي صنف. مساحات الأسماء المستخدمة في هذه الصفحة: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. تُسجَّل المطالبات والموارد بالطريقة نفسها: `builder.WithPromptsFromAssembly(...)` و`builder.WithResourcesFromAssembly(...)`.
+
+**إزالة الشيفرة المُدارة (Managed stripping):** المستوى الافتراضي يُبقي أدواتك. أما **Medium** و**High** فيحذفان أصناف الأدوات لأن الوصول إليها يتم عبر الانعكاس (reflection) فقط: تتصل اللعبة ولا تكون لديها أي أدوات. أبقِها بملف `Assets/link.xml` يحتوي على `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (أو اسم asmdef الذي توجد فيه أدواتك).
+
 ### مثال: روبوت شطرنج
 
 دع النموذج يلعب دور الروبوت في لعبة شطرنج. علّم الأدوات الخاصة باللعبة فقط بـ `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): فاللعبة وحدها تسجّلها، ويرسل خادم MCP استدعاءاتها إلى اللعبة قيد التشغيل حتى أثناء اتصال المحرر.

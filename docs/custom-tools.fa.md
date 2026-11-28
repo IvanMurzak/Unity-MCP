@@ -106,6 +106,10 @@ static void SetupMcp()
 
 <div dir="rtl">
 
+متد را در هر کلاسی که می‌خواهید قرار دهید. فضاهای نام استفاده‌شده در این صفحه: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. پرامپت‌ها و منابع نیز به همین شکل ثبت می‌شوند: `builder.WithPromptsFromAssembly(...)`، `builder.WithResourcesFromAssembly(...)`.
+
+**حذف کد مدیریت‌شده (Managed stripping):** سطح پیش‌فرض ابزارهای شما را نگه می‌دارد. سطح‌های **Medium** و **High** کلاس‌های ابزار را حذف می‌کنند، چون فقط از طریق reflection به آن‌ها دسترسی هست: بازی متصل می‌شود ولی هیچ ابزاری ندارد. آن‌ها را با یک `Assets/link.xml` نگه دارید که شامل `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` باشد (یا نام asmdef ای که ابزارهایتان در آن است).
+
 ### مثال: یک ربات شطرنج
 
 بگذارید مدل نقش ربات را در یک بازی شطرنج بازی کند. ابزارهای مخصوص بازی را با `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) علامت بزنید: فقط بازی آن‌ها را ثبت می‌کند، و سرور MCP فراخوانی‌های آن‌ها را به بازیِ در حال اجرا می‌فرستد، حتی زمانی که ویرایشگر هم متصل است.
