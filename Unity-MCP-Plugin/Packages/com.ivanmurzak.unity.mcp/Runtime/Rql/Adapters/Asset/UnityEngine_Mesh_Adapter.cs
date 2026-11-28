@@ -24,7 +24,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     public sealed class UnityEngine_Mesh_Adapter : RqlTypeAdapter<Mesh>
     {
         public override string Description =>
-            $"Mesh: write as a ref, an asset path, or a primitive's name ({Names}) for Unity's built-in mesh";
+            $"Mesh: write as a ref or a primitive's name ({Names}) for Unity's built-in mesh";
 
         private static readonly Dictionary<PrimitiveType, Mesh> Primitives = new Dictionary<PrimitiveType, Mesh>();
 
@@ -48,7 +48,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 return AdapterOutcome.NotHandled; // refs and asset paths: the Object adapter
             if (!TryParsePrimitive(text, out var primitive))
             {
-                reason = $"'{text}' is neither an asset path nor a primitive ({Names})";
+                reason = $"'{text}' is not a primitive's name ({Names})";
                 return AdapterOutcome.Failed;
             }
             result = PrimitiveMesh(primitive);

@@ -67,15 +67,26 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
 
         /// <summary>
         /// The modules of the loaded game assemblies: <see cref="UnityRuntimeModule"/> and any module a runtime assembly of a
-        /// package or the game adds. Modules of Editor assemblies (those that reference UnityEditor) are left out, so Play Mode
-        /// gets what a player gets.
+        /// package or the game adds. In the Editor, modules of Editor-only assemblies are left out, so Play Mode gets what a
+        /// player gets.
         /// </summary>
         private static IEnumerable<Type> RuntimeModules()
         {
             var types = new List<Type> { typeof(UnityRuntimeModule) };
+#if UNITY_EDITOR
+            // An Editor-only asmdef need not reference UnityEditor (the compiler drops unused references): ask the pipeline
+            // which assemblies a player build compiles. A precompiled DLL is in neither list: it must not reference UnityEditor.
+            var player = new HashSet<string>(UnityEditor.Compilation.CompilationPipeline
+                .GetAssemblies(UnityEditor.Compilation.AssembliesType.PlayerWithoutTestAssemblies).Select(a => a.name));
+            var compiled = new HashSet<string>(UnityEditor.Compilation.CompilationPipeline
+                .GetAssemblies(UnityEditor.Compilation.AssembliesType.Editor).Select(a => a.name));
+            bool EditorOnly(Assembly a) => compiled.Contains(a.GetName().Name) ? !player.Contains(a.GetName().Name) : References(a, "UnityEditor");
+#else
+            static bool EditorOnly(Assembly a) => false;
+#endif
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (assembly.IsDynamic || !References(assembly, "Rql.Execution") || References(assembly, "UnityEditor")) continue;
+                if (assembly.IsDynamic || !References(assembly, "Rql.Execution") || EditorOnly(assembly)) continue;
                 Type[] defined;
                 try { defined = assembly.GetTypes(); }
                 catch (ReflectionTypeLoadException e) { defined = e.Types.Where(t => t != null).ToArray()!; }
@@ -97,10 +108,27 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             var roots = new List<GameObject>();
             foreach (var s in Scenes()) roots.AddRange(s.GetRootGameObjects());
+            if (Application.isPlaying) roots.AddRange(DontDestroyOnLoadRoots());
             return roots;
         }
 
-        /// <summary>Every GameObject of the loaded scenes, depth-first, inactive ones included (one native call per root).</summary>
+        private static GameObject? _probe;
+
+        /// <summary>
+        /// The roots of the DontDestroyOnLoad scene while the game runs (managers, objects kept across scene loads): it is not
+        /// a loaded scene, so SceneManager does not list it; a hidden probe object moved there reads it.
+        /// </summary>
+        private static IEnumerable<GameObject> DontDestroyOnLoadRoots()
+        {
+            if (_probe == null) // none yet, or destroyed with the previous Play Mode session
+            {
+                _probe = new GameObject("[RQL probe]") { hideFlags = HideFlags.HideAndDontSave };
+                Object.DontDestroyOnLoad(_probe);
+            }
+            return _probe.scene.GetRootGameObjects().Where(g => g != _probe);
+        }
+
+        /// <summary>Every GameObject of <see cref="RootGameObjects"/>, depth-first, inactive ones included (one native call per root).</summary>
         public static List<GameObject> AllGameObjects()
         {
             var all = new List<GameObject>();
@@ -146,8 +174,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         // ------------------------------------------------------------ references
 
         /// <summary>
-        /// <c>Type#id</c> in a player: the scene object (GameObject or component) with that id. A player has no id lookup for
-        /// every object (the Editor's EditorUtility has), so the loaded scenes are searched; the engine checks the type.
+        /// <c>Type#id</c> in a player: the object with that id. A player has no id lookup (the Editor's EditorUtility has), so
+        /// the loaded scenes are searched first (GameObjects and components), then every loaded object (assets such as
+        /// materials and meshes, DontDestroyOnLoad objects); the engine checks the type.
         /// </summary>
         private static object? ResolveStableRef(string type, string id)
         {
@@ -170,6 +199,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                     if (Is(c, wanted)) return c;
                 }
             }
+            foreach (var o in Resources.FindObjectsOfTypeAll<Object>())
+                if (o != null && Is(o, wanted)) return o;
             return null;
         }
 

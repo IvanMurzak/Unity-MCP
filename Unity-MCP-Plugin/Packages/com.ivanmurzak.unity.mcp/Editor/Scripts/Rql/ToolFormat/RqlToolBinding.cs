@@ -19,7 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat
     {
         public static readonly RqlToolBinding Instance = new RqlToolBinding();
 
-        private RqlToolBinding() : base(() => RqlUnity.Engine) { }
+        private RqlToolBinding() : base(() => RqlUnity.Engine, assetPaths: true) { }
 
         /// <summary>Install the Editor binding on <paramref name="tools"/> with <paramref name="escaping"/> for quoted result text.</summary>
         public static void Apply(IToolManager? tools, ToolTextEscaping escaping) => Instance.Install(tools, escaping);

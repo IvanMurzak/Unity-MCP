@@ -270,7 +270,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
             var text = Run("Enumerable.Range(0, 900).Select(i => new { a = i, b = new string('y', 300) }).ToList()");
             StringAssert.DoesNotContain("[truncated:", text);
             var shown = int.Parse(System.Text.RegularExpressions.Regex.Match(text, @"^(\d+) results \(of 900\)").Groups[1].Value);
-            Assert.That(shown, Is.InRange(Tool_Script.ResultValue.MinItems, 899));
+            Assert.That(shown, Is.InRange(1, 899));
             Assert.Less(text.Length, Tool_Script.ResultValue.MaxSerializedChars);
         }
 

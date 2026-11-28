@@ -9,14 +9,21 @@
 */
 
 #nullable enable
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using Rql.Execution;
 using UnityEngine;
 
-namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Physics3D
+namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters
 {
-    /// <summary>Collider: <c>material</c> instantiates a copy, so it is explicit-only (<c>sharedMaterial</c> is the asset).</summary>
-    public sealed class UnityEngine_Collider_Adapter : RqlTypeAdapter<Collider>
+    /// <summary>
+    /// Mesh in the Editor: the shared adapter (<see cref="UnityEngine_Mesh_Adapter"/>) plus asset paths, which the Editor's
+    /// Object adapter resolves; only the description differs.
+    /// </summary>
+    public sealed class UnityEngine_Mesh_EditorAdapter : RqlTypeAdapter<Mesh>
     {
-        protected override void Members(MemberTable<Collider> m) => m.Untyped.ExplicitOnly("material");
+        public UnityEngine_Mesh_EditorAdapter() : base(priority: 1) { }
+
+        public override string Description =>
+            $"Mesh: write as a ref, an asset path, or a primitive's name ({UnityEngine_Mesh_Adapter.Names}) for Unity's built-in mesh";
     }
 }

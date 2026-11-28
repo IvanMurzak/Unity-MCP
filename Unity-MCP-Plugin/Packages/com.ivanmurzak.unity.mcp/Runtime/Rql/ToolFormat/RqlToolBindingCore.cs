@@ -42,9 +42,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
     public class RqlToolBindingCore : IToolBinding
     {
         private readonly Func<RqlEngine> _engine;
+        private readonly bool _assetPaths;
 
         /// <param name="engine">The engine whose adapters describe, convert and present the values (read when used).</param>
-        public RqlToolBindingCore(Func<RqlEngine> engine) { _engine = engine; }
+        /// <param name="assetPaths">Whether the engine takes an asset path ("Assets/…") for a Unity object (the Editor's does).</param>
+        public RqlToolBindingCore(Func<RqlEngine> engine, bool assetPaths = false) { _engine = engine; _assetPaths = assetPaths; }
 
         private RqlEngine Engine => _engine();
 
@@ -111,7 +113,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
 
         private ToolSignature Build(MethodInfo method, string? description)
         {
-            var writer = new TypeWriter(Engine);
+            var writer = new TypeWriter(Engine, _assetPaths);
             var properties = new JsonObject();
             var required = new JsonArray();
             foreach (var p in AgentParameters(method))
@@ -182,10 +184,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         private sealed class TypeWriter
         {
             private readonly RqlEngine _engine;
+            private readonly bool _assetPaths;
             private readonly List<Type> _named = new List<Type>();
             private readonly Dictionary<Type, string> _names = new Dictionary<Type, string>();
 
-            public TypeWriter(RqlEngine engine) { _engine = engine; }
+            public TypeWriter(RqlEngine engine, bool assetPaths) { _engine = engine; _assetPaths = assetPaths; }
 
             public string Ref(Type t, int depth = 0)
             {
@@ -229,7 +232,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                     sb.Append(_names[t]);
                     if (info.Description != null) sb.Append(" — ").Append(info.Description);
                     else if (typeof(UnityEngine.Object).IsAssignableFrom(t))
-                        sb.Append(" — ref(\"").Append(info.ShortName).Append("#12\") from a query").Append(typeof(UnityEngine.GameObject) == t ? ", unity.find(\"Name\")" : "").Append(" or an asset path \"Assets/…\"");
+                        sb.Append(" — ref(\"").Append(info.ShortName).Append("#12\") from a query").Append(typeof(UnityEngine.GameObject) == t ? ", unity.find(\"Name\")" : "").Append(_assetPaths ? " or an asset path \"Assets/…\"" : "");
                     else
                     {
                         sb.Append(" {").Append(string.Join(", ", Writable(info).Select(m =>
@@ -290,7 +293,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         /// <summary>One type as the agent sees it in a tool's schema (for error messages).</summary>
         private string TypeText(Type type)
         {
-            var writer = new TypeWriter(Engine);
+            var writer = new TypeWriter(Engine, _assetPaths);
             var inline = writer.Ref(type);
             var block = writer.Block();
             var name = writer.Resolve(inline);
@@ -327,13 +330,18 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             }
         }
 
-        /// <summary>A returned value as the agent text of its result (a string as it is), e.g. to measure it first.</summary>
-        public string Text(object? value) => value switch
+        /// <summary>
+        /// A returned value as the agent text of its result (a string as it is), e.g. to bound it before returning it; false
+        /// when RQL cannot present the value (the text is then the error).
+        /// </summary>
+        public bool TryPresent(object? value, out string text)
         {
-            null => "null",
-            string s => s,
-            _ => Present(value).text,
-        };
+            if (value == null) { text = "null"; return true; }
+            if (value is string s) { text = s; return true; }
+            bool ok;
+            (ok, text) = Present(value);
+            return ok;
+        }
 
         // The value as RQL presents it; false = RQL could not present it (the text is the error).
         private (bool ok, string text) Present(object value) =>

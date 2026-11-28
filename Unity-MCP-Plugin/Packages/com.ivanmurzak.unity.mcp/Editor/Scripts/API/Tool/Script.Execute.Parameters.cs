@@ -113,9 +113,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 case null: return typeof(object);
                 case string _: return typeof(string);
                 case bool _: return typeof(bool);
-                case double d: return Math.Floor(d) == d && Math.Abs(d) <= int.MaxValue ? typeof(int) : typeof(float);
-                case long l: return l >= int.MinValue && l <= int.MaxValue ? typeof(int) : typeof(long);
-                case int _: return typeof(int);
+                // RQL numbers are doubles: a whole number is an int (a long beyond its range), any other a float.
+                case double d when Math.Floor(d) == d && Math.Abs(d) <= int.MaxValue: return typeof(int);
+                case double d when Math.Floor(d) == d && Math.Abs(d) < 9e15: return typeof(long);
+                case double _: return typeof(float);
                 case ObjectValue o:
                     return o.TryGetValue("$type", out var t) && t is string typeName ? ResolveType(typeName, namespaces) : null;
                 case List<object?> items:
@@ -151,16 +152,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         // ------------------------------------------------------------ full mode: the declared types
 
         /// <summary>
-        /// The parameters of static method <paramref name="methodName"/> of the entry class <paramref name="type"/> with
-        /// <paramref name="count"/> parameters or, when no overload has that many, the only overload. Types resolve through the
-        /// code's usings and enclosing namespaces; null when the class declares no such method.
+        /// The parameters of static method <paramref name="methodName"/> of the entry class <paramref name="type"/>: the only
+        /// overload, else the one that takes every given name and leaves out only parameters with defaults. Types resolve
+        /// through the code's usings and enclosing namespaces; null when no overload fits (Code-Exec then reports it).
         /// </summary>
-        internal static IReadOnlyList<DeclaredParameter>? DeclaredBy(TypeDeclarationSyntax type, string methodName, int count)
+        internal static IReadOnlyList<DeclaredParameter>? DeclaredBy(TypeDeclarationSyntax type, string methodName, IReadOnlyCollection<string> given)
         {
             var methods = Tool_Script.EntryMethods(type, methodName).ToList();
             if (methods.Count == 0) return null;
-            var method = methods.Count == 1 ? methods[0] : methods.FirstOrDefault(m => m.ParameterList.Parameters.Count == count);
-            if (method == null) return null; // several overloads, none with that count: Code-Exec reports it
+            var method = methods.Count == 1 ? methods[0] : methods.FirstOrDefault(m =>
+                given.All(g => m.ParameterList.Parameters.Any(p => p.Identifier.Text == g))
+                && m.ParameterList.Parameters.All(p => p.Default != null || given.Contains(p.Identifier.Text)));
+            if (method == null) return null;
             var namespaces = Namespaces(type);
             return method.ParameterList.Parameters.Select(p =>
             {
@@ -209,9 +212,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (Keywords.TryGetValue(name, out var keyword)) return keyword;
             if (name.EndsWith("[]", StringComparison.Ordinal))
                 return ResolveType(name.Substring(0, name.Length - 2), namespaces)?.MakeArrayType();
-            if (name.EndsWith("?", StringComparison.Ordinal))
+            if (name.EndsWith("?", StringComparison.Ordinal)) // int? is Nullable<int>; string? / GameObject? is the type itself
                 return ResolveType(name.Substring(0, name.Length - 1), namespaces) is Type inner && inner.IsValueType
-                    ? typeof(Nullable<>).MakeGenericType(inner) : null;
+                    ? typeof(Nullable<>).MakeGenericType(inner) : ResolveType(name.Substring(0, name.Length - 1), namespaces);
             var open = name.IndexOf('<');
             if (open > 0 && name.EndsWith(">", StringComparison.Ordinal))
             {
@@ -221,11 +224,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 return definition?.MakeGenericType(arguments.ToArray()!);
             }
             return Named(name, namespaces) ?? (name.IndexOf('.') >= 0 ? null
-                : Rql.UnityTypes.Candidates(name).FirstOrDefault() ?? Rql.UnityTypes.SerializableCandidates(name).FirstOrDefault());
+                // Only a type of exactly that name: the index is case-insensitive and holds every enum of the project.
+                : Rql.UnityTypes.Candidates(name).Concat(Rql.UnityTypes.SerializableCandidates(name)).FirstOrDefault(t => t.Name == name));
         }
 
-        static Type? Named(string name, IReadOnlyList<string> namespaces) =>
-            TypeUtils.GetType(name) ?? namespaces.Select(ns => TypeUtils.GetType(ns + "." + name)).FirstOrDefault(t => t != null);
+        static Type? Named(string name, IReadOnlyList<string> namespaces)
+        {
+            // A nested type is written Outer.Inner in C# and named Outer+Inner by the runtime: try each split from the right.
+            for (var candidate = name; ; )
+            {
+                var found = TypeUtils.GetType(candidate) ?? namespaces.Select(ns => TypeUtils.GetType(ns + "." + candidate)).FirstOrDefault(t => t != null);
+                if (found != null) return found;
+                var dot = candidate.LastIndexOf('.');
+                if (dot <= 0) return null;
+                candidate = candidate.Substring(0, dot) + "+" + candidate.Substring(dot + 1);
+            }
+        }
 
         // "int, List<string>, Dictionary<int,string>" -> top-level arguments.
         static IEnumerable<string> SplitArguments(string text)

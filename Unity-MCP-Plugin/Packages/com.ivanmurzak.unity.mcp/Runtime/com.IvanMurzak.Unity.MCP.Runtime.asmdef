@@ -29,6 +29,12 @@
         "UNITY_MCP_DEPS_53",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_RQL_PHYSICS"
+        }
+    ],
     "noEngineReferences": false
 }

@@ -102,9 +102,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "Compile errors point at your own lines (`snippet.cs(2,5)`).\n\n" +
             "## Result and output\n\n" +
             "- The result comes back as an RQL value (as in rql-query): a number or text as it is, a Unity object or a class " +
-            "with its members, a collection as rows. It is bounded: a string to 20000 characters, a collection to 1000 items; " +
-            "a result over 131072 characters as text comes back as its first 20000 characters; errors to 20000 characters " +
-            "and 20 compile errors (a note says what was cut). Return a selection or a summary instead of everything.\n" +
+            "with its members, a collection as rows. It is bounded: a string to 20000 characters, a collection to 1000 items " +
+            "and to the first items that fit about 64 KB of text (`N results (of M)`); a result over 131072 characters as text " +
+            "comes back as its first 20000 characters; errors to 20000 characters and 20 compile errors (a note says what was " +
+            "cut). Return a selection or a summary instead of everything.\n" +
             "- `Debug.Log` / `Console.WriteLine` output is not part of the result: `Debug.Log` goes to the Unity Console " +
             "(read it with rql-query `console | sort sequence desc | first 10 | select logType message`).\n" +
             "- Code runs on the main thread with a time budget of 30 s; `timeout` (in seconds) sets another one, at most 290 s and " +
@@ -185,7 +186,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 request.EntryMethod = methodName;
             }
             // Full mode: the declared parameter types; snippet mode (or overloads none of which takes that many): the values' own.
-            var declared = entryDeclaration == null ? null : SnippetParameters.DeclaredBy(entryDeclaration, methodName, parameters?.Values.Count ?? 0);
+            var declared = entryDeclaration == null ? null
+                : SnippetParameters.DeclaredBy(entryDeclaration, methodName, parameters?.Values.Select(kv => kv.Key).ToList() ?? new List<string>());
             var bound = declared != null
                 ? SnippetParameters.ForMethod(parameters, declared, $"{className}.{methodName}")
                 : parameters?.ForSnippet(SnippetUsings.Value.Concat(extraUsings).ToList())
@@ -278,23 +280,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if ((result.Value is double d && !double.IsFinite(d)) || (result.Value is float f && !float.IsFinite(f)))
                 return Convert.ToString(result.Value, CultureInfo.InvariantCulture);
 
-            // Code-Exec clips only text values; the live object is bounded here, as the agent text RQL presents it. A collection
-            // of large items keeps the share of its items that fits (with the "… more items" note): whole items beat the first
-            // characters of the text. Only a counted collection is shaped again: a lazy query would run (and repeat its side
-            // effects) once more.
-            var (shaped, text, count) = Shaped(ResultValue.MaxItems);
-            if (text.Length > ResultValue.MaxSerializedChars && ResultValue.IsCounted(result.Value) && count > ResultValue.MinItems)
-                (shaped, text, _) = Shaped(Math.Max(ResultValue.MinItems, (int)(count * 0.9 * ResultValue.MaxSerializedChars / text.Length)));
+            // Code-Exec clips only text values; the live object is bounded here: at most MaxItems items, presented ONCE by RQL
+            // (as any tool's result), which keeps whole items up to its output budget ("N results (of M)"). The text is what the
+            // binding would show for the object; one value too large even so (a huge nested list) returns its beginning.
+            var shaped = ResultValue.Shape(result.Value);
+            if (!Rql.ToolFormat.RqlToolBinding.Instance.TryPresent(shaped, out var text))
+                return shaped; // RQL cannot present it: the binding reports that as the error
             return text.Length <= ResultValue.MaxSerializedChars
-                ? shaped
+                ? text
                 : OutputLimits.Clip(text, OutputLimits.DefaultValueChars, "this is the result as text; " + OutputLimits.ValueHint);
-
-            // The shaped result, its agent text and how many items it holds (-1: not a collection).
-            (object?, string, int) Shaped(int maxItems)
-            {
-                var value = ResultValue.Shape(result.Value, maxItems);
-                return (value, Rql.ToolFormat.RqlToolBinding.Instance.Text(value), value is System.Collections.ICollection items ? items.Count : -1);
-            }
         }
 
         /// <summary>

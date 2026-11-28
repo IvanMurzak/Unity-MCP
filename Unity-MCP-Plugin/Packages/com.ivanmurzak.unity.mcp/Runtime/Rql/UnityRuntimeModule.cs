@@ -32,8 +32,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             var engine = ctx.Engine;
             // Each source declares its type: RQL's known member names (typo warnings) never evaluate a source (spec §8), so a
             // source no query has read yet contributes only the declared type's names.
-            ctx.AddSource("objects", RqlRuntime.AllGameObjects, "every GameObject in the loaded scenes, depth-first, inactive ones included", typeof(List<GameObject>))
-               .AddSource("roots", RqlRuntime.RootGameObjects, "root GameObjects of the loaded scenes", typeof(List<GameObject>))
+            ctx.AddSource("objects", RqlRuntime.AllGameObjects, "every GameObject in the loaded scenes (and DontDestroyOnLoad while playing), depth-first, inactive ones included", typeof(List<GameObject>))
+               .AddSource("roots", RqlRuntime.RootGameObjects, "root GameObjects of the loaded scenes (and DontDestroyOnLoad while playing)", typeof(List<GameObject>))
                .AddSource("scenes", RqlRuntime.Scenes, "loaded scenes", typeof(List<UnityEngine.SceneManagement.Scene>))
                .AddFunction("unity.find", args => RqlRuntime.FindGameObject(args, engine),
                    "unity.find(name): the GameObject with that unique name or hierarchy path (\"Level/Pillar_1\"), e.g. set Follow = unity.find(\"Player\")");
@@ -56,6 +56,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Renderer_Adapter())
                .AddAdapter(new UnityEngine_MeshFilter_Adapter())
                .AddAdapter(new UnityEngine_Mesh_Adapter());
+#if UNITY_MCP_RQL_PHYSICS
+            ctx.AddAdapter(new UnityEngine_Collider_Adapter());
+#endif
 
             // Structs
             ctx.AddAdapter(new UnityEngine_Vector2_Adapter())

@@ -132,6 +132,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             Assert.AreEqual("(2.0, 4.0, 6.0) 1 Alpha", text);
         }
 
+        // Overloads: the one that takes the given names (a defaulted parameter may be left out); a nullable reference type
+        // (string?) and a nested type written as C# writes it (Camera.GateFitMode) resolve.
+        [Test]
+        public void CSharpExecPicksTheOverloadThatTakesTheGivenNames()
+        {
+            var code = "using UnityEngine; public class Script { public static string Main(int a) { return \"int \" + a; } " +
+                "public static string Main(string? s, Camera.GateFitMode fit, int times = 2) { return s + times + fit; } }";
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = code, parameters = "{s: \"x\", fit: Horizontal}" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("x2Horizontal", text);
+        }
+
         // Snippet mode: each value is a variable of its own type; a typed literal names a struct's type, a list of one type is an array.
         [Test]
         public void CSharpExecSnippetVariablesTakeTheValuesTypes()

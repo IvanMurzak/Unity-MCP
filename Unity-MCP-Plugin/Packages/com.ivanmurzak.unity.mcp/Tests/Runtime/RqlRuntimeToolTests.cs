@@ -139,6 +139,26 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             StringAssert.Contains("request", string.Join("\n", response.Content.Select(c => c.Text)) + response.GetMessage());
         }
 
+        [Test]
+        public void AnObjectKeptAcrossSceneLoadsIsReachable()
+        {
+            var kept = new GameObject("RqlRuntimeKept");
+            _created.Add(kept);
+            UnityEngine.Object.DontDestroyOnLoad(kept);
+            var roots = RqlRuntime.RootGameObjects();
+            CollectionAssert.Contains(roots, kept, "the DontDestroyOnLoad scene's roots are roots");
+            Assert.IsFalse(roots.Any(g => g.name == "[RQL probe]"), "the probe that reads that scene is not listed");
+            Assert.AreSame(kept, RqlRuntime.FindGameObject(new object?[] { "RqlRuntimeKept" }, RqlRuntime.Engine));
+        }
+
+        [Test]
+        public void EditorOnlyModulesAreLeftOut()
+        {
+            var modules = RqlRuntime.Engine.Modules.Select(m => m.Module).ToList();
+            CollectionAssert.Contains(modules, typeof(UnityRuntimeModule).FullName);
+            Assert.IsFalse(modules.Any(m => m.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal)), string.Join("\n", modules));
+        }
+
         static IEnumerator Wait(Task task)
         {
             var until = Time.realtimeSinceStartup + 30;
