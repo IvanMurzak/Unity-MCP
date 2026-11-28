@@ -22,28 +22,104 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
     /// <summary>
     /// csharp-exec's parameters: RQL values by name (<c>{go: ref("GameObject#12"), n: 6}</c>), each coerced by the RQL
     /// engine to its parameter's type with the rules of <c>set</c>. Full mode takes the types the entry method declares;
-    /// snippet mode the value's own type (a typed literal <c>{$type: "Vector3", x: 1}</c> names it).
+    /// snippet mode the type written before the name (<c>{"Vector3 at": [1, 2, 3]}</c>, as Godot-MCP takes it), else the
+    /// value's own type (a typed literal <c>{$type: "Vector3", x: 1}</c> names it).
     /// Built by the RQL tool binding (<see cref="Rql.Adapters.SnippetParameters_Adapter"/>).
     /// </summary>
     public sealed class SnippetParameters
     {
         readonly RqlKernel _kernel;
+        readonly Dictionary<string, string> _typeNames;
 
-        internal SnippetParameters(IEnumerable<KeyValuePair<string, object?>> values, RqlKernel kernel)
+        SnippetParameters(List<KeyValuePair<string, object?>> values, Dictionary<string, string> typeNames, RqlKernel kernel)
         {
-            Values = values.ToList();
+            Values = values;
+            _typeNames = typeNames;
             _kernel = kernel;
         }
 
-        /// <summary>The evaluated values by parameter name, in the order given.</summary>
+        /// <summary>
+        /// The parameters of an RQL map: each key a name or "Type name" (<c>"Vector3 at"</c>, <c>"List&lt;int&gt; ids"</c>); false
+        /// with the reason for a key that is no C# name or a name given twice.
+        /// </summary>
+        internal static bool TryCreate(IEnumerable<KeyValuePair<string, object?>> named, RqlKernel kernel, out SnippetParameters? parameters, out string? reason)
+        {
+            parameters = null;
+            reason = null;
+            var values = new List<KeyValuePair<string, object?>>();
+            var typeNames = new Dictionary<string, string>();
+            foreach (var kv in named)
+            {
+                var key = kv.Key.Trim();
+                var space = key.LastIndexOf(' ');
+                var name = space > 0 ? key.Substring(space + 1) : key;
+                if (!IsIdentifier(name))
+                {
+                    reason = $"'{kv.Key}' is not a parameter name: write \"name\" or \"Type name\", e.g. \"Vector3 at\" (a C# keyword as @name)";
+                    return false;
+                }
+                if (values.Any(v => v.Key == name))
+                {
+                    reason = $"parameter '{name}' is given twice";
+                    return false;
+                }
+                if (space > 0) typeNames[name] = key.Substring(0, space).Trim();
+                values.Add(new KeyValuePair<string, object?>(name, kv.Value));
+            }
+            parameters = new SnippetParameters(values, typeNames, kernel);
+            return true;
+        }
+
+        // A C# variable name: an identifier, a keyword only as @fixed.
+        static bool IsIdentifier(string name) =>
+            name.StartsWith("@", StringComparison.Ordinal)
+                ? Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.Substring(1))
+                : Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name)
+                  && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None;
+
+        /// <summary>The evaluated values by parameter name (without a written type), in the order given.</summary>
         public IReadOnlyList<KeyValuePair<string, object?>> Values { get; }
 
         /// <summary>
-        /// The snippet's variables (snippet mode): each value's own type — a Unity object's runtime type, string, bool, int for
-        /// a whole number, float otherwise, <c>$type</c> of a typed literal, an array of the items' common type.
+        /// The snippet's variables (snippet mode): the type written before the name, else the value's own type — a Unity
+        /// object's runtime type, string, bool, int for a whole number, float otherwise, <c>$type</c> of a typed literal, an
+        /// array of the items' common type. A list of 2 to 4 numbers needs a written type: a Vector3 or an array?
         /// </summary>
+        /// <param name="namespaces">The snippet's usings: namespaces, and aliases such as "Random = System.Random".</param>
         internal IReadOnlyList<Bound> ForSnippet(IReadOnlyList<string> namespaces) =>
-            Values.Select(kv => new Bound(kv.Key, InferType(kv.Key, kv.Value, namespaces), kv.Value)).ToList();
+            Values.Select(kv => _typeNames.TryGetValue(kv.Key, out var typeName)
+                ? new Bound(kv.Key, WrittenType(typeName, namespaces)
+                    ?? throw new ArgumentException($"'parameters': '{kv.Key}': no type named '{typeName}' (a full name such as \"UnityEngine.Vector3\" always works)"), kv.Value)
+                : new Bound(kv.Key, InferType(kv.Key, kv.Value, namespaces), kv.Value, inferred: true)).ToList();
+
+        // A snippet's Object / Random are UnityEngine's (csharp-exec's host aliases), unless its usings alias that name.
+        static Type? WrittenType(string typeName, IReadOnlyList<string> namespaces)
+        {
+            var name = typeName.Trim();
+            var aliased = namespaces.Any(u => u.Replace("using ", "").Split('=')[0].Trim() == name && u.IndexOf('=') > 0);
+            if (!aliased && name == "Object") return typeof(UnityEngine.Object);
+            if (!aliased && name == "Random") return typeof(UnityEngine.Random);
+            return ResolveType(name, namespaces);
+        }
+
+        /// <summary>
+        /// A note for a compile error that converts an inferred variable's type (CS0029 / CS0266 / CS1503 naming that type):
+        /// which variables took their value's type, and how to give another; null when the errors convert no such type.
+        /// </summary>
+        internal static string? ConversionHint(IReadOnlyList<Bound> bound, string errors)
+        {
+            if (!(errors.Contains("CS0029") || errors.Contains("CS0266") || errors.Contains("CS1503")))
+                return null;
+            var inferred = bound.Where(b => b.Inferred
+                && (errors.Contains("'" + CSharpName(b.Type) + "'") || errors.Contains("'" + b.Type.FullName + "'"))).ToList();
+            if (inferred.Count == 0)
+                return null;
+            var example = inferred[0].Name;
+            return "Parameters without a written type take their value's type: " +
+                   string.Join(", ", inferred.Select(b => $"{b.Name} is {CSharpName(b.Type)}")) +
+                   $". Write the type before the name for another one: {{\"Vector3 {example}\": [1, 2, 3]}}, {{\"float {example}\": 2}} " +
+                   "(or a typed literal {$type: \"Vector3\", x: 1, y: 2, z: 3}).";
+        }
 
         /// <summary>
         /// The entry method's parameters in declaration order (full mode), each with its declared type; a parameter left
@@ -81,13 +157,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             throw new ArgumentException($"'parameters': '{parameter.Name}' is not a {TypeModel.FriendlyName(parameter.Type)}: {reason}");
         }
 
+        // A type as C# writes it (the compiler's errors name it so): int, float[], GameObject.
+        static string CSharpName(Type t) =>
+            t.IsArray ? CSharpName(t.GetElementType()!) + "[]" : Keywords.FirstOrDefault(k => k.Value == t).Key ?? t.Name;
+
         /// <summary>A parameter with the type the snippet declares for it and its evaluated (not yet coerced) value.</summary>
         internal sealed class Bound
         {
-            public Bound(string name, Type type, object? value) { Name = name; Type = type; Value = value; }
+            public Bound(string name, Type type, object? value, bool inferred = false) { Name = name; Type = type; Value = value; Inferred = inferred; }
             public string Name { get; }
             public Type Type { get; }
             public object? Value { get; }
+            /// <summary>The type is the value's own (snippet mode, no type written before the name).</summary>
+            public bool Inferred { get; }
         }
 
         /// <summary>A parameter of the entry method as written in the code (its type resolved where possible).</summary>
@@ -104,8 +186,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         // ------------------------------------------------------------ snippet mode: the value's type
 
         static Type InferType(string name, object? value, IReadOnlyList<string> namespaces) =>
-            ValueType(value, namespaces) ?? throw new ArgumentException($"'parameters': '{name}': " + Unsupported(value));
+            (value is List<object?> l && IsVectorLike(l) ? null : ValueType(value, namespaces))
+            ?? throw new ArgumentException($"'parameters': '{name}': " + Unsupported(name, value));
 
+        // A list item may be such a list ([[1, 2, 3], [4, 5, 6]] is an int[][]): only a whole value of 2 to 4 numbers is ambiguous.
         static Type? ValueType(object? value, IReadOnlyList<string> namespaces)
         {
             switch (value)
@@ -132,22 +216,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             }
         }
 
-        static string Unsupported(object? value) => value switch
+        static bool IsVectorLike(List<object?> items) => items.Count >= 2 && items.Count <= 4 && items.All(i => i is double);
+
+        static string Unsupported(string name, object? value) => value switch
         {
             RqlError e => ErrorText(e),
             ObjectValue o when o.ContainsKey("$type") => $"no type named '{o["$type"]}' (a full name such as \"UnityEngine.Vector3\" always works)",
-            ObjectValue _ => "an object literal needs its type in snippet mode: {$type: \"Vector3\", x: 1, y: 2, z: 3} (full mode takes the method's parameter types)",
-            List<object?> l when l.Count == 0 => "an empty list has no element type (declare the parameter in full mode)",
-            List<object?> _ => "the items of a list need one common type",
+            ObjectValue _ => $"an object literal needs its type in snippet mode: write it before the name, {{\"Vector3 {name}\": {{x: 1, y: 2, z: 3}}}}, " +
+                             "or in the literal, {$type: \"Vector3\", x: 1, y: 2, z: 3} (full mode takes the method's parameter types)",
+            List<object?> l when IsVectorLike(l) => $"write the type of a list of {l.Count} numbers before the name: {{\"Vector{l.Count} {name}\": [...]}} " +
+                             $"for a vector{(l.Count == 4 ? " (\"Color " + name + "\" for a color)" : "")}, {{\"float[] {name}\": [...]}} for an array",
+            List<object?> l when l.Count == 0 => $"an empty list has no element type: write it before the name, {{\"int[] {name}\": []}}",
+            List<object?> _ => $"the items of a list need one common type (or write the type before the name, {{\"object[] {name}\": [...]}})",
             // A name RQL cannot resolve here, e.g. a source (objects, scenes) used as a value.
             _ => "the expression names nothing (sources such as objects are not values; use unity.find(\"Name\"), ref(\"GameObject#12\") or a literal)",
         };
 
         // An expression that failed, e.g. ref("Crate"): a name where ref() takes a $ref; the agent's next step is unity.find.
         static string ErrorText(RqlError e) =>
-            (e.Detail ?? e.Code) + (e.Detail != null && e.Detail.IndexOf("reference", StringComparison.OrdinalIgnoreCase) >= 0
-                ? "; ref() takes a $ref from a query result (\"GameObject#12\"), not a name: find a GameObject by name with unity.find(\"Crate\")"
-                : "");
+            (e.Detail ?? e.Code) + Runtime.Rql.ToolFormat.RqlToolBindingCore.RefByNameHint(MalformedRef(e.Detail));
+
+        // The 'Spawner' of "malformed reference 'Spawner' (expected Type#id …)": a ref that held a name or path, not a $ref.
+        static string? MalformedRef(string? detail) =>
+            detail != null && System.Text.RegularExpressions.Regex.Match(detail, "malformed reference '([^'#@]+)'") is var m && m.Success
+                ? m.Groups[1].Value : null;
 
         // ------------------------------------------------------------ full mode: the declared types
 

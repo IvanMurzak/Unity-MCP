@@ -285,9 +285,31 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
                 || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), target, out result, out _)));
             if (!ok)
-                throw new ArgumentException($"'{parameter.Name}': {error}. Expected {TypeText(target)}");
+                throw new ArgumentException($"'{parameter.Name}': {error}{RefByNameHint(NameInRef(text))}. Expected {TypeText(target)}");
             converted = result;
             return true;
+        }
+
+        // ref("Spawner") / ref('Spawner'): a name where ref() takes a $ref (Type#id / Type@handle). Group 2 is the name.
+        private static readonly System.Text.RegularExpressions.Regex RefByName =
+            new System.Text.RegularExpressions.Regex(@"\bref\(\s*([""'])([^""'#@]+)\1\s*\)");
+
+        /// <summary>The name in the first <c>ref("Name")</c> of <paramref name="text"/> that holds no <c>#</c> / <c>@</c>; null when there is none.</summary>
+        public static string? NameInRef(string? text) =>
+            text != null && RefByName.Match(text) is var m && m.Success ? m.Groups[2].Value : null;
+
+        /// <summary>
+        /// For a failed argument whose <c>ref()</c> holds a name: what ref takes and the call that finds the object by name
+        /// (<c>unity.find</c>, in the Editor and in players), or for an asset path the path as text; empty when
+        /// <paramref name="name"/> is null.
+        /// </summary>
+        public static string RefByNameHint(string? name)
+        {
+            if (name == null) return "";
+            const string Takes = "; ref() takes a $ref from a query result (\"GameObject#12\"), not ";
+            return name.StartsWith("Assets/", StringComparison.Ordinal) || name.StartsWith("Packages/", StringComparison.Ordinal)
+                ? Takes + $"a path: write an asset as its path, \"{name}\" (in the Editor)"
+                : Takes + $"a name: find a GameObject by name or path with unity.find(\"{name}\")";
         }
 
         /// <summary>One type as the agent sees it in a tool's schema (for error messages).</summary>

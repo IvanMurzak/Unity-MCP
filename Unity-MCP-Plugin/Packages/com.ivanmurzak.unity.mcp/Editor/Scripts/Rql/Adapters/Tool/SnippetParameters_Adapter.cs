@@ -24,16 +24,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters
         public SnippetParameters_Adapter() : base(typeof(SnippetParameters)) { }
 
         public override string? Description =>
-            "named values {go: unity.find(\"Player\"), n: 6, label: \"x\"}; in snippet mode each is a variable of its value's type " +
-            "(a struct as {$type: \"Vector3\", x: 1, y: 2, z: 3}), in full mode each goes to the method's parameter of that name " +
-            "and takes its declared type (Vector3 pos: [1, 2, 3])";
+            "named values {go: unity.find(\"Player\"), n: 6, label: \"x\", \"Vector3 at\": [1, 2, 3]}; in snippet mode each is a variable " +
+            "of the type written before its name, else of its value's type (a Unity object's, string, bool, int, float); in full mode " +
+            "each goes to the method's parameter of that name and takes its declared type (Vector3 pos: [1, 2, 3])";
 
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
         {
             result = null;
             reason = null;
             if (!(value is ObjectValue named)) return AdapterOutcome.NotHandled;
-            result = new SnippetParameters(named, kernel);
+            if (!SnippetParameters.TryCreate(named, kernel, out var parameters, out reason)) return AdapterOutcome.Failed;
+            result = parameters;
             return AdapterOutcome.Ok;
         }
     }

@@ -136,9 +136,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "`parameters` is an RQL map of values by name, as in rql-mutate: " +
             "`{go: unity.find(\"Player\"), item: ref(\"GameObject#12\"), n: 6, speed: 2.5, label: \"x\"}` " +
             "(`ref()` takes a `$ref` from a query result, not a name).\n\n" +
-            "- **Snippet**: each becomes a variable of its value's type: a Unity object's own type (`go` is a GameObject), " +
-            "`string`, `bool`, `int` for a whole number, `float` otherwise, an array for a list of one type. A struct or class " +
-            "value names its type: `{$type: \"Vector3\", x: 1, y: 2, z: 3}`.\n" +
+            "- **Snippet**: each becomes a variable of the type written before its name (quote the key): " +
+            "`{\"Vector3 at\": [1, 2, 3], \"Color tint\": \"#ff8800\", \"float speed\": 2, \"int[] ids\": [1, 2]}`. Without a type, " +
+            "it takes its value's: a Unity object's own type (`go` is a GameObject), `string`, `bool`, `int` for a whole number, " +
+            "`float` otherwise, an array for a list of one type (a list of 2 to 4 numbers needs its type: a vector or an array?).\n" +
             "- **Full code**: values go to the method's parameters by name, converted to the declared types " +
             "(`{pos: [1, 2, 3]}` for `Vector3 pos`, `{color: \"red\"}` for `Color color`); parameters with a default may be left out.")]
         [Description("Compiles and runs C# in the Unity Editor: plain statements with the last expression as the result " +
@@ -194,8 +195,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                     ?? Array.Empty<SnippetParameters.Bound>();
             request.Parameters = bound.Select(p => new SnippetParameter(p.Name, p.Type, null)).ToList();
             var prepared = Runner.Value.Prepare(request);
-            if (!prepared.Succeeded)
-                throw new Exception(Describe(Runner.Value.Run(prepared))); // Run only returns the failure: no main-thread hop
+            if (!prepared.Succeeded) // Run only returns the failure: no main-thread hop
+            {
+                var failure = Describe(Runner.Value.Run(prepared));
+                var hint = SnippetParameters.ConversionHint(bound, failure);
+                throw new Exception(hint == null ? failure : failure + "\n" + hint);
+            }
 
             // Values are coerced (Unity objects, adapters) and the snippet runs on the main thread; awaits inside resume there.
             return await MainThread.Instance.RunAsync(() => RunOnMainThread(prepared, parameters, bound)).Unwrap();
@@ -209,8 +214,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "Full: 'public class Script { public static int Main() { return 42; } }'.";
         const string ArgClassName = "Full mode: the class whose static method runs (namespace-qualified or not).";
         const string ArgMethodName = "Full mode: the static method to run.";
-        const string ArgParameters = "Values for the snippet's variables / the method's parameters by name, e.g. {go: unity.find(\"Player\"), n: 6}. " +
-            "Leave empty if there are none.";
+        const string ArgParameters = "Values for the snippet's variables / the method's parameters by name, e.g. {go: unity.find(\"Player\"), n: 6}; " +
+            "in a snippet, a struct's type goes before the name: {\"Vector3 at\": [1, 2, 3]}. Leave empty if there are none.";
         const string ArgIsMethodBody = "Force snippet mode even when the code declares 'className'.";
         const string ArgUsings = "Extra namespaces for snippet mode, e.g. [\"MyGame.Gameplay\"].";
         const string ArgInclude = "Helper .cs files or folders (recursive) compiled with the code, relative to <Project>/.ai-game-dev/snippets.";

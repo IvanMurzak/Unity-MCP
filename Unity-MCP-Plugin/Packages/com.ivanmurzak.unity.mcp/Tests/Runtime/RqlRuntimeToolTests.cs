@@ -139,6 +139,22 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             StringAssert.Contains("request", string.Join("\n", response.Content.Select(c => c.Text)) + response.GetMessage());
         }
 
+        // Eval: parent: ref("Spawner") (a name in ref) points to unity.find, in a player too.
+        [UnityTest]
+        public IEnumerator ANameInRefPointsToUnityFind()
+        {
+            LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
+            var args = new Dictionary<string, JsonElement>
+            {
+                ["request"] = JsonSerializer.SerializeToElement($"{{name: \"Crate\", parent: ref(\"{ParentName}\")}}"),
+            };
+            var call = _tools.RunCallTool(new RequestCallTool(Spawn, args));
+            yield return Wait(call);
+            var response = call.Result.Value!;
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+            StringAssert.Contains($"unity.find(\"{ParentName}\")", string.Join("\n", response.Content.Select(c => c.Text)) + response.GetMessage());
+        }
+
         [Test]
         public void AnObjectKeptAcrossSceneLoadsIsReachable()
         {

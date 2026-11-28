@@ -31,6 +31,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
 
         private const string Items = "binding-items";
         private const string Optionals = "binding-optionals";
+        private const string Spawn = "binding-spawn";
         private McpToolManager _local = null!;
 
         // These tests install the binding on the plugin's tools themselves and restore it after each test.
@@ -53,6 +54,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
                 [Echo] = RunTool.CreateFromStaticMethod(reflector, null, Echo, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Echo))!),
                 [Items] = RunTool.CreateFromStaticMethod(reflector, null, Items, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Items))!),
                 [Optionals] = RunTool.CreateFromStaticMethod(reflector, null, Optionals, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Optionals))!),
+                [Spawn] = RunTool.CreateFromStaticMethod(reflector, null, Spawn, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Spawn))!),
             };
             _local = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, tools) { ToolBinding = RqlToolBinding.Instance };
             Plugin.ToolBinding = RqlToolBinding.Instance;
@@ -151,11 +153,112 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         {
             var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId, JsonSerializer.Serialize(new
             {
-                csharpCode = "$\"{go.name} {n + 1} {(speed * 2).ToString(System.Globalization.CultureInfo.InvariantCulture)} {at.y} {ns.Sum()} {label.Length}\"",
-                parameters = "{go: unity.find(\"Alpha\"), n: 6, speed: 1.25, at: {$type: \"Vector3\", x: 1, y: 5, z: 3}, ns: [1, 2, 3], label: \"abc\"}",
+                csharpCode = "$\"{go.name} {n + 1} {(speed * 2).ToString(System.Globalization.CultureInfo.InvariantCulture)} {at.y} {ns.Sum()} {label.Length} {names.Length}\"",
+                parameters = "{go: unity.find(\"Alpha\"), n: 6, speed: 1.25, at: {$type: \"Vector3\", x: 1, y: 5, z: 3}, ns: [1, 2, 3, 4, 5], label: \"abc\", names: [\"a\", \"b\"]}",
             }));
             Assert.AreEqual(ResponseStatus.Success, r.Status, text);
-            Assert.AreEqual("Alpha 7 2.5 5 6 3", text);
+            Assert.AreEqual("Alpha 7 2.5 5 15 3 2", text);
+        }
+
+        // Snippet mode, eval: {target: [-3.5, 1.25, 4.75]} meant a Vector3 and compiled as float[]. The type written before the
+        // name (as Godot-MCP takes it) gives the variable's type; without it, a list of 2 to 4 numbers says how to write one.
+        [Test]
+        public void CSharpExecSnippetVariablesTakeTheTypeWrittenBeforeTheirName()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // the tool logs its error responses
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId, JsonSerializer.Serialize(new
+            {
+                csharpCode = "$\"{target.z.ToString(System.Globalization.CultureInfo.InvariantCulture)} {tint.r} {speed / 4} {ids.Length}\"",
+                parameters = "{\"Vector3 target\": [-3.5, 1.25, 4.75], \"Color tint\": \"#ff0000\", \"float speed\": 2, \"int[] ids\": [1, 2]}",
+            }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("4.75 1 0.5 2", text);
+
+            var (untyped, untypedText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "transform.position = target;", parameters = "{target: [-3.5, 1.25, 4.75]}" }));
+            Assert.AreEqual(ResponseStatus.Error, untyped.Status, untypedText);
+            StringAssert.Contains("\"Vector3 target\"", untypedText);
+
+            var (unknown, unknownText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "at", parameters = "{\"Vectr3 at\": [1, 2, 3]}" }));
+            Assert.AreEqual(ResponseStatus.Error, unknown.Status, unknownText);
+            StringAssert.Contains("no type named 'Vectr3'", unknownText);
+
+            var (badName, badNameText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{\"Vector3 a-b\": [1, 2, 3]}" }));
+            Assert.AreEqual(ResponseStatus.Error, badName.Status, badNameText);
+            StringAssert.Contains("not a parameter name", badNameText);
+            var (keyword, keywordText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{\"float fixed\": 1}" }));
+            Assert.AreEqual(ResponseStatus.Error, keyword.Status, keywordText);
+            StringAssert.Contains("@name", keywordText);
+        }
+
+        // Object / Random written before a name are UnityEngine's, as in the snippet.
+        [Test]
+        public void CSharpExecWrittenObjectIsUnityEngines()
+        {
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "o.name", parameters = "{\"Object o\": unity.find(\"Alpha\")}" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("Alpha", text);
+        }
+
+        // A C# keyword is a name written as @name.
+        [Test]
+        public void CSharpExecTakesAKeywordWrittenAsAtName()
+        {
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "$\"{@fixed + 1}\"", parameters = "{\"int @fixed\": 3}" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("4", text);
+        }
+
+        // A list of lists is an array of arrays (only a whole value of 2 to 4 numbers needs its type).
+        [Test]
+        public void CSharpExecNestedListsAreArrays()
+        {
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "pts[1][2]", parameters = "{pts: [[1, 2, 3], [4, 5, 6]]}" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("6", text);
+        }
+
+        // A compile error that converts an inferred variable's type names the variables' types and the typed form.
+        [Test]
+        public void CSharpExecCompileErrorOfAnInferredTypeSaysHowToWriteAnother()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // the tool logs its error response
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "Vector3 v = speed; v", parameters = "{speed: 2.5}" }));
+            Assert.AreEqual(ResponseStatus.Error, r.Status, text);
+            StringAssert.Contains("Compilation failed", text);
+            StringAssert.Contains("speed is float", text);
+            StringAssert.Contains("\"Vector3 speed\"", text);
+            // A conversion that involves no parameter's type gets no such note.
+            var (other, otherText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "int x = \"s\"; x + go.name.Length", parameters = "{go: unity.find(\"Alpha\")}" }));
+            Assert.AreEqual(ResponseStatus.Error, other.Status, otherText);
+            StringAssert.Contains("CS0029", otherText);
+            StringAssert.DoesNotContain("without a written type", otherText);
+        }
+
+        // Any tool argument (eval: spawnParent: ref("Spawner")): a name in ref() says what ref takes and points to unity.find.
+        [Test]
+        public void ANameInRefPointsToUnityFindForEveryToolArgument()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
+            var (r, text) = Call(_local, Spawn, JsonSerializer.Serialize(new { request = "{name: \"Crate\", spawnParent: ref(\"Alpha\")}" }));
+            Assert.AreEqual(ResponseStatus.Error, r.Status, text);
+            var message = text + r.GetMessage();
+            StringAssert.Contains("unity.find(\"Alpha\")", message);
+            var (quoted, quotedText) = Call(_local, Spawn, JsonSerializer.Serialize(new { request = "{name: \"Crate\", spawnParent: ref('Alpha')}" }));
+            Assert.AreEqual(ResponseStatus.Error, quoted.Status, quotedText);
+            StringAssert.Contains("unity.find(\"Alpha\")", quotedText + quoted.GetMessage());
+
+            var (ok, okText) = Call(_local, Spawn, JsonSerializer.Serialize(new { request = "{name: \"Crate\", spawnParent: unity.find(\"Alpha\")}" }));
+            Assert.AreEqual(ResponseStatus.Success, ok.Status, okText);
+            StringAssert.Contains("Crate under Alpha", okText);
         }
 
         // The result is the plain object RQL presents: a struct with its members, not a serialized-member envelope.
