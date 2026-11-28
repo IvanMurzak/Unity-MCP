@@ -65,12 +65,12 @@ public static class Prompt_ScriptingCode
 
 ## Runtime (dentro del juego)
 
-**Desactivado por defecto:** las builds del juego no contienen código ni DLL de Unity-MCP. Para incluirlo, activa **Include in game builds** en `Window/AI Game Dev` (añade `UNITY_MCP_RUNTIME` a los Scripting Define Symbols de todos los build targets), o define `UNITY_MCP_RUNTIME` tú mismo: en Player Settings, en un Build Profile o, para una sola build, en `BuildPlayerOptions.extraScriptingDefines`. Cada build indica en el log si incluye Unity-MCP. El código del juego que usa tipos de Unity-MCP también debe compilar sin él: envuélvelo en `#if UNITY_MCP_RUNTIME ... #endif`, como abajo. El Editor (modos Edit y Play) siempre tiene el plugin.
+**Desactivado por defecto:** las builds del juego no contienen código ni DLL de Unity-MCP. Para incluirlo, activa **Include in game builds** en `Window/AI Game Dev` (añade `UNITY_MCP_RUNTIME` a los Scripting Define Symbols de todos los build targets), o define `UNITY_MCP_RUNTIME` tú mismo: en Player Settings, en un Build Profile o, para una sola build, en `BuildPlayerOptions.extraScriptingDefines`. Cada build indica en el log si incluye Unity-MCP. El código del juego que usa tipos de Unity-MCP también debe compilar sin él: envuélvelo en `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, como abajo. El Editor (modos Edit y Play) siempre tiene el plugin.
 
 El plugin también se ejecuta dentro de un juego compilado. En runtime no hay herramientas predeterminadas; registras las tuyas. En el Editor (modos Edit y Play) el plugin del editor se configura desde `UserSettings/AI-Game-Developer-Config.json`; en una build, configúralo desde el código:
 
 ```csharp
-#if UNITY_MCP_RUNTIME
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {

@@ -373,7 +373,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             toggle.tooltip = $"Ship Unity-MCP (its runtime, the extensions' runtime and their DLLs) in player builds: adds " +
                              $"{PlayerBuildOptIn.Define} to the Scripting Define Symbols of every build target.\n\nOff (default): player " +
                              $"builds contain none of it; the Editor always has it. Game code that uses Unity-MCP types belongs in " +
-                             $"#if {PlayerBuildOptIn.Define} ... #endif. A Build Profile or BuildPlayerOptions.extraScriptingDefines " +
+                             $"#if UNITY_EDITOR || {PlayerBuildOptIn.Define} ... #endif. A Build Profile or BuildPlayerOptions.extraScriptingDefines " +
                              $"can add the define to one build instead.";
             toggle.RegisterValueChangedCallback(evt =>
             {

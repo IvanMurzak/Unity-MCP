@@ -77,7 +77,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// <param name="referencesOf">Assembly references of an installed assembly, by assembly name.</param>
         /// <param name="foreignReferences">The assembly names referenced by DLLs outside the install folder that go
         /// into player builds.</param>
-        /// <param name="providedByUnity">Does Unity give players this assembly without our copy?</param>
+        /// <param name="providedByUnity">Does Unity provide this assembly (<c>UnityAssemblyResolver.Provides</c>: a player
+        /// compile reference outside the install folder that the Editor loads too)? Such an assembly is not forced into
+        /// every build for a foreign DLL: Unity's own copy satisfies it.</param>
         public static Dictionary<string, BuildInclusion> Classify(
             IReadOnlyDictionary<string, string> owners,
             ICollection<string> runtimePackages,

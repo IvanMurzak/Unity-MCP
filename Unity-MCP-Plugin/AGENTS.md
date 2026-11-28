@@ -9,7 +9,7 @@ Open this folder in Unity (2022.3+ minimum; compiles automatically).
 - `Editor/Scripts/API/{Tool,Prompt,Resource,SystemTool}/` — MCP endpoints; tools are partial
   classes, one operation per file.
 - `Editor/Scripts/` — editor singleton, `Startup`, server manager, UI and services.
-- `Runtime/` — runtime singleton and shared data/converters (also used in game builds).
+- `Runtime/` — runtime singleton and shared data/converters (in game builds only with the `UNITY_MCP_RUNTIME` define).
 - `Tests/Editor` (EditMode), `Tests/Runtime` (PlayMode) — run via Unity Test Runner.
 - `Tests~/EngineFree/` — Unity-free xUnit project over selected plugin sources (`dotnet test`).
 - `Assets/` — demo setup and bundled NuGet DLLs; `Commands/` — helper scripts

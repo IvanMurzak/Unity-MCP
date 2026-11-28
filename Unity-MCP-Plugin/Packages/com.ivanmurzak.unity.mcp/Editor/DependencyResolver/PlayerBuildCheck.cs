@@ -26,7 +26,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     /// excluding build fails into messages that say what to do:
     /// <list type="bullet">
     ///   <item>game code that uses a Unity-MCP type (or System.Text.Json, which only Unity-MCP's NuGet folder gave it)
-    ///   without <c>#if UNITY_MCP_RUNTIME</c>: the compiler only reports CS0234/CS0246;</item>
+    ///   without <c>#if UNITY_EDITOR || UNITY_MCP_RUNTIME</c>: the compiler only reports CS0234/CS0246;</item>
     ///   <item>NuGet DLL importers not configured for this plugin version yet (CI uses the committed .meta files and
     ///   never reconfigures them).</item>
     /// </list>
@@ -38,11 +38,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         const string Tag = "[Unity-MCP]";
         const string Define = NuGetConfig.RuntimeOptInDefine;
 
-        /// <summary>Names in a compiler error that show the failing code needs Unity-MCP or a DLL only it ships.</summary>
+        /// <summary>
+        /// Names that show the code behind a compiler error needs Unity-MCP or a DLL only it ships, in the error or in
+        /// the source line it points at (the compiler may only name the first segment: "The type or namespace name
+        /// 'com' could not be found").
+        /// </summary>
         static readonly string[] OurNames =
         {
-            "'com.IvanMurzak", "com.IvanMurzak.Unity.MCP", "com.IvanMurzak.McpPlugin", "'McpPlugin", "'ReflectorNet", "'R3'", "'R3.",
-            "'Microsoft.AspNetCore", "'SignalR'", "'Microsoft.Extensions", "'System.Text.Json", "'Json' does not exist in the namespace 'System.Text'",
+            "com.IvanMurzak", "McpPlugin", "ReflectorNet", "'R3'", "R3.", "using R3;", "Microsoft.AspNetCore", "SignalR",
+            "Microsoft.Extensions", "System.Text.Json", "'Json' does not exist in the namespace 'System.Text'",
         };
 
         static readonly HashSet<string> CompilerErrorCodes = new() { "CS0234", "CS0246", "CS0103", "CS0012", "CS1069" };
@@ -110,20 +114,35 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             if (!excludingBuild || !BuildPipeline.isBuildingPlayer)
                 return;
             var ours = messages
-                .Where(m => m.type == CompilerMessageType.Error
-                            && CompilerErrorCodes.Any(code => m.message.Contains("error " + code))
-                            && OurNames.Any(name => m.message.Contains(name)))
+                .Where(m => m.type == CompilerMessageType.Error && CompilerErrorCodes.Any(code => m.message.Contains("error " + code)))
+                .Select(m => (Message: m.message, Text: m.message + " | " + SourceLine(m)))
+                .Where(m => OurNames.Any(m.Text.Contains))
                 .ToList();
             var assembly = Path.GetFileNameWithoutExtension(assemblyPath);
             if (ours.Count == 0 || !hintedAssemblies.Add(assembly))
                 return;
-            var json = ours.Any(m => m.message.Contains("'Json'") || m.message.Contains("System.Text.Json"))
+            var json = ours.Any(m => m.Text.Contains("'Json'") || m.Text.Contains("System.Text.Json"))
                 ? " System.Text.Json came from Unity-MCP's NuGet folder: code that needs it without Unity-MCP must bring its own copy " +
                   "(Unity 6.6 and newer ship one)."
                 : "";
-            Debug.LogError($"{Tag} {assembly} uses Unity-MCP ({ours.Count} error(s), first: {ours[0].message}), which this player build " +
-                           $"excludes: {Define} is not defined. Either wrap that code in #if {Define} ... #endif, or include Unity-MCP in " +
+            Debug.LogError($"{Tag} {assembly} uses Unity-MCP ({ours.Count} error(s), first: {ours[0].Message}), which this player build " +
+                           $"excludes: {Define} is not defined. Either wrap that code in #if UNITY_EDITOR || {Define} ... #endif, or include Unity-MCP in " +
                            $"player builds: {PlayerBuildOptIn.HowToInclude}.{json}");
+        }
+
+        /// <summary>The source line a compiler message points at, or empty.</summary>
+        static string SourceLine(CompilerMessage message)
+        {
+            try
+            {
+                return message.line > 0 && File.Exists(message.file)
+                    ? File.ReadLines(message.file).Skip(message.line - 1).FirstOrDefault() ?? ""
+                    : "";
+            }
+            catch (Exception)
+            {
+                return "";
+            }
         }
     }
 }

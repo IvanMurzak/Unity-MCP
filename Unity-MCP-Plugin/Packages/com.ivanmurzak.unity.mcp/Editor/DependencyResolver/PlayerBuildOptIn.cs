@@ -45,8 +45,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 int with = 0, total = 0;
                 RecompileGate.ForEachTarget(target =>
                 {
-                    total++;
-                    if (IsDefinedInPlayerSettings(target))
+                    var defined = IsDefinedInPlayerSettings(target);
+                    if (defined != null)
+                        total++;
+                    if (defined == true)
                         with++;
                     return false;
                 });
@@ -62,8 +64,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         {
             var changed = RecompileGate.ForEachTarget(target =>
             {
-                if (IsDefinedInPlayerSettings(target) == enabled)
-                    return false;
+                var defined = IsDefinedInPlayerSettings(target);
+                if (defined == null || defined == enabled)
+                    return false; // a target this Editor cannot read, or already as wanted
                 try
                 {
                     PlayerSettings.GetScriptingDefineSymbols(target, out var defines);
@@ -80,7 +83,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                                       $"{string.Join(", ", changed)}. Player builds {(enabled ? "now include" : "now exclude")} Unity-MCP.");
         }
 
-        static bool IsDefinedInPlayerSettings(NamedBuildTarget target)
+        /// <summary><c>null</c>: a target this Editor cannot read the defines of.</summary>
+        static bool? IsDefinedInPlayerSettings(NamedBuildTarget target)
         {
             try
             {
@@ -89,7 +93,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             }
             catch (Exception)
             {
-                return false;
+                return null;
             }
         }
 
@@ -102,7 +106,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         {
             var sources = new List<string>();
             var target = NamedBuildTargetOf(report);
-            if (IsDefinedInPlayerSettings(target))
+            if (IsDefinedInPlayerSettings(target) == true)
                 sources.Add($"Player Settings ({target.TargetName})");
 #if UNITY_6000_0_OR_NEWER
             var profile = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
@@ -120,7 +124,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         static NamedBuildTarget NamedBuildTargetOf(BuildReport report)
         {
             var group = report.summary.platformGroup;
-            if (group == BuildTargetGroup.Standalone && EditorUserBuildSettings.standaloneBuildSubtarget == StandaloneBuildSubtarget.Server)
+            // The build's own subtarget: a scripted build sets BuildPlayerOptions.subtarget without the Editor setting.
+            if (group == BuildTargetGroup.Standalone && report.summary.GetSubtarget<StandaloneBuildSubtarget>() == StandaloneBuildSubtarget.Server)
                 return NamedBuildTarget.Server;
             return NamedBuildTarget.FromBuildTargetGroup(group);
         }

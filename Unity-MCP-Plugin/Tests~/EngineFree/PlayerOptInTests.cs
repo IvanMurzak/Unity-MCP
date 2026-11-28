@@ -64,7 +64,9 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
             Assert.True(asmdefs.Count >= 25, $"expected the plugin, all ten modules and the template, found {asmdefs.Count}");
             foreach (var (path, root) in asmdefs)
             {
-                var constraints = root.GetProperty("defineConstraints").EnumerateArray().Select(c => c.GetString()).ToList();
+                var constraints = root.TryGetProperty("defineConstraints", out var array)
+                    ? array.EnumerateArray().Select(c => c.GetString()).ToList()
+                    : new List<string?>();
                 Assert.True(constraints.Contains(NuGetConfig.PlayerBuildDefineConstraint),
                     $"{path} compiles into players without \"{NuGetConfig.PlayerBuildDefineConstraint}\": a player build without the " +
                     "opt-in would compile it while the plugin's Runtime assembly is left out (CS0246)");
@@ -82,7 +84,7 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
         }
 
         [Fact]
-        public void AnAssemblyNeedsNoPlayerSettingsPackageAnyMore()
+        public void NoAssemblyNeedsThePlayerPrefsExPackageAnyMore()
         {
             // PlayerPrefsEx was a runtime dependency only the Editor UI used.
             foreach (var path in Directory.GetFiles(Path.Combine(RepoRoot, "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp"), "*.asmdef", SearchOption.AllDirectories))

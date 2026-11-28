@@ -19,23 +19,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
     /// A per-project Editor UI setting (the selected AI agent, foldout states, the first-run window) in
     /// <see cref="EditorPrefs"/>. Plugin versions up to 1.15 kept them in <see cref="PlayerPrefs"/> through the
     /// PlayerPrefsEx package (key <c>"&lt;type&gt;:&lt;key&gt;"</c>), which the game's own <c>PlayerPrefs.DeleteAll()</c>
-    /// erased and which tied a runtime package to the plugin; such a value moves here on its first read.
+    /// erased and which tied a runtime package to the plugin; such a value is copied here on its first read (and left in
+    /// place, so an older plugin still reads it). The scope is the one Editor PlayerPrefs have: company and product name.
     /// </summary>
     static class EditorPrefsValue
     {
-        /// <summary>Setting key -> its EditorPrefs key, for the keys already resolved (and moved) this session.</summary>
+        /// <summary>Setting key -> its EditorPrefs key, for the keys already resolved (and copied) this session.</summary>
         static readonly Dictionary<string, string> projectKeys = new();
 
         /// <summary>
         /// The EditorPrefs key of <paramref name="key"/> (EditorPrefs are shared by every project). On the first call for
-        /// a key it moves the PlayerPrefsEx value (<c>"&lt;legacyType&gt;:&lt;key&gt;"</c>) over. Not called from a
+        /// a key it copies the PlayerPrefsEx value (<c>"&lt;legacyType&gt;:&lt;key&gt;"</c>) over. Not called from a
         /// constructor: the settings are static fields of windows, and Unity refuses its API in their initializers.
         /// </summary>
         internal static string Resolve(string key, string legacyType, bool isBool)
         {
             if (projectKeys.TryGetValue(key, out var projectKey))
                 return projectKey;
-            projectKeys[key] = projectKey = $"Unity-MCP:{PlayerSettings.productGUID:N}:{key}";
+            projectKeys[key] = projectKey = $"Unity-MCP:{PlayerSettings.companyName}/{PlayerSettings.productName}:{key}";
             var legacy = $"{legacyType}:{key}";
             if (EditorPrefs.HasKey(projectKey) || !PlayerPrefs.HasKey(legacy))
                 return projectKey;
@@ -43,7 +44,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 EditorPrefs.SetBool(projectKey, PlayerPrefs.GetInt(legacy) == 1);
             else
                 EditorPrefs.SetString(projectKey, PlayerPrefs.GetString(legacy));
-            PlayerPrefs.DeleteKey(legacy);
             return projectKey;
         }
     }

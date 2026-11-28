@@ -75,14 +75,14 @@ public static class Prompt_ScriptingCode
 
 ## وقت التشغيل (داخل اللعبة)
 
-**معطّل افتراضيًا:** لا تحتوي بُنى اللعبة (player builds) على أي شيفرة أو DLL من Unity-MCP. لتضمينه، فعّل **Include in game builds** في `Window/AI Game Dev` (يضيف `UNITY_MCP_RUNTIME` إلى Scripting Define Symbols لكل أهداف البناء)، أو عرّف `UNITY_MCP_RUNTIME` بنفسك: في Player Settings، أو في Build Profile، أو لبناء واحد فقط في `BuildPlayerOptions.extraScriptingDefines`. يذكر كل بناء في السجل ما إذا كان يتضمن Unity-MCP. يجب أن تُترجم شيفرة اللعبة التي تستخدم أنواع Unity-MCP بدونه أيضًا: ضعها داخل `#if UNITY_MCP_RUNTIME ... #endif` كما في المثال أدناه. يحتوي المحرر (وضعا Edit وPlay) على الإضافة دائمًا.
+**معطّل افتراضيًا:** لا تحتوي بُنى اللعبة (player builds) على أي شيفرة أو DLL من Unity-MCP. لتضمينه، فعّل **Include in game builds** في `Window/AI Game Dev` (يضيف `UNITY_MCP_RUNTIME` إلى Scripting Define Symbols لكل أهداف البناء)، أو عرّف `UNITY_MCP_RUNTIME` بنفسك: في Player Settings، أو في Build Profile، أو لبناء واحد فقط في `BuildPlayerOptions.extraScriptingDefines`. يذكر كل بناء في السجل ما إذا كان يتضمن Unity-MCP. يجب أن تُترجم شيفرة اللعبة التي تستخدم أنواع Unity-MCP بدونه أيضًا: ضعها داخل `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` كما في المثال أدناه. يحتوي المحرر (وضعا Edit وPlay) على الإضافة دائمًا.
 
 تعمل الإضافة أيضًا داخل لعبة مبنية. لا توجد أدوات افتراضية في وقت التشغيل؛ بل تسجّل أدواتك بنفسك. في المحرر (وضعا Edit وPlay) تُضبط إضافة المحرر من `UserSettings/AI-Game-Developer-Config.json`؛ أما في النسخة المبنية فاضبطها من الشيفرة:
 
 </div>
 
 ```csharp
-#if UNITY_MCP_RUNTIME
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {

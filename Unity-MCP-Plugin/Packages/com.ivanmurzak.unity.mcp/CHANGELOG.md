@@ -9,7 +9,7 @@
   **A game that uses Unity-MCP at runtime** (`UnityMcpPluginRuntime`, runtime tools) must turn on **Include in game
   builds** in `Window/AI Game Dev` (it adds `UNITY_MCP_RUNTIME` to the Scripting Define Symbols of every build target)
   or define `UNITY_MCP_RUNTIME` itself (Player Settings, a Build Profile, or `BuildPlayerOptions.extraScriptingDefines`
-  for one build). Game code that uses Unity-MCP types must compile without it: `#if UNITY_MCP_RUNTIME ... #endif`.
+  for one build). Game code that uses Unity-MCP types must compile without it: `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
   The Editor (Edit and Play mode) always has the plugin.
   - Every player build logs whether it includes Unity-MCP. A build without it that fails on a Unity-MCP type (CS0234 /
     CS0246), or on System.Text.Json that only Unity-MCP's NuGet folder supplied, logs what to do.
@@ -21,6 +21,12 @@
     every build, so such a build keeps working without the define. An existing project is reconfigured on its first
     Editor load; a CI project needs the updated `Assets/Plugins/NuGet/*.meta` files committed (`docs/ci-disable.md`),
     and until then its build log warns.
+  - Game code that used a DLL only Unity-MCP's NuGet folder supplied (System.Text.Json, R3, Microsoft.Extensions.*:
+    they are auto-referenced) needs the define or its own copy in a player build without Unity-MCP. The Roslyn stack
+    (System.Collections.Immutable, System.Reflection.Metadata, System.Text.Encoding.CodePages) is in no player any more.
+  - Going back to an earlier plugin version keeps the define constraint on the `Assets/Plugins/NuGet` DLLs (the earlier
+    resolver does not clear it): define `UNITY_MCP_RUNTIME`, or delete `Assets/Plugins/NuGet` so that version restores
+    it.
   - IL2CPP: Unity-MCP's `link.xml` is merged into `Assets/packages-merged-link` only for a build that includes it, so a
     build without it no longer keeps Unity's own BCL assemblies that `link.xml` lists (Unity 6.6 and newer).
   - The NuGet gate generation moves to `UNITY_MCP_DEPS_54` (no pin change). An extension built for an earlier plugin has
@@ -30,7 +36,9 @@
     assemblies, as the extension template now has.
 - **The `extensions.unity.playerprefsex` dependency is removed.** Only the Editor UI used it. The selected AI agent, the
   foldout states and the first-run flag of the windows are now per-project EditorPrefs (a game's
-  `PlayerPrefs.DeleteAll()` no longer resets them); a value saved by an earlier version moves over on its first read.
+  `PlayerPrefs.DeleteAll()` no longer resets them), scoped like before by company and product name; a value saved by an
+  earlier version is copied over on its first read and left in place for that version. A project whose own code uses
+  PlayerPrefsEx (it came in with the plugin) adds `extensions.unity.playerprefsex` to its `Packages/manifest.json`.
 
 ### Added
 

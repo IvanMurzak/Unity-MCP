@@ -27,9 +27,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     ///   3. We provide the DLL + we need it in builds → include everywhere
     ///   4. We provide the DLL + editor-only → editor only
     ///
-    /// Case 1 is critical: assemblies like System.Diagnostics.DiagnosticSource are
-    /// available in the Unity Editor but NOT included in player builds automatically.
-    /// Our NuGet copy must be included in builds while excluded from editor to avoid duplicates.
+    /// Case 1: Unity's player compile references the assembly (a BCL facade such as System.Memory) and the Editor
+    /// loads it, so our copy only joins builds (Exclude Editor) to avoid duplicates in the Editor.
     ///
     /// "Needed in builds" is <see cref="BuildInclusion"/>: what the runtime packages need reaches players only
     /// with the opt-in define <see cref="NuGetConfig.RuntimeOptInDefine"/> (a define constraint on the DLL),
@@ -186,7 +185,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             .ToArray();
 
         static bool GoesIntoPlayers(PluginImporter importer)
-            => importer.GetCompatibleWithAnyPlatform() || PlayerTargets.Any(importer.GetCompatibleWithPlatform);
+            => importer.GetCompatibleWithAnyPlatform()
+                ? PlayerTargets.Any(target => !importer.GetExcludeFromAnyPlatform(target))
+                : PlayerTargets.Any(importer.GetCompatibleWithPlatform);
 
         /// <summary>
         /// Configures a single DLL's PluginImporter settings.

@@ -65,12 +65,12 @@ public static class Prompt_ScriptingCode
 
 ## ランタイム (ゲーム内)
 
-**既定ではオフ:** プレイヤービルドには Unity-MCP のコードも DLL も含まれません。ゲームに含めるには、`Window/AI Game Dev` の **Include in game builds** をオンにする (すべてのビルドターゲットの Scripting Define Symbols に `UNITY_MCP_RUNTIME` を追加します) か、`UNITY_MCP_RUNTIME` を自分で定義します: Player Settings、Build Profile、または 1 回のビルドだけなら `BuildPlayerOptions.extraScriptingDefines` です。各ビルドは Unity-MCP を含むかどうかをログに出力します。Unity-MCP の型を使うゲームコードは、それがなくてもコンパイルできる必要があります: 下の例のように `#if UNITY_MCP_RUNTIME ... #endif` で囲んでください。エディター (Edit モードと Play モード) では常にプラグインが有効です。
+**既定ではオフ:** プレイヤービルドには Unity-MCP のコードも DLL も含まれません。ゲームに含めるには、`Window/AI Game Dev` の **Include in game builds** をオンにする (すべてのビルドターゲットの Scripting Define Symbols に `UNITY_MCP_RUNTIME` を追加します) か、`UNITY_MCP_RUNTIME` を自分で定義します: Player Settings、Build Profile、または 1 回のビルドだけなら `BuildPlayerOptions.extraScriptingDefines` です。各ビルドは Unity-MCP を含むかどうかをログに出力します。Unity-MCP の型を使うゲームコードは、それがなくてもコンパイルできる必要があります: 下の例のように `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` で囲んでください。エディター (Edit モードと Play モード) では常にプラグインが有効です。
 
 プラグインはビルドしたゲームの中でも動作します。ランタイムにはデフォルトのツールはなく、独自のツールを登録します。Editor (Edit モードと Play モード) では、エディタープラグインは `UserSettings/AI-Game-Developer-Config.json` から設定されます。ビルドではコードから設定します:
 
 ```csharp
-#if UNITY_MCP_RUNTIME
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
