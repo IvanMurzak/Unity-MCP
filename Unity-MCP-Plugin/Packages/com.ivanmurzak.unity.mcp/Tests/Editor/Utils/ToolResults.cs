@@ -38,7 +38,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Utils
             return System.Convert.FromBase64String(image.Data ?? "");
         }
 
-        /// <summary>The value wrapped as ReflectorNet's {"result": value} JSON text, for tests that parse that shape.</summary>
+        /// <summary>The value wrapped as {"result": value} JSON text, for tests that parse that shape.</summary>
         public static string ResultJson(ResponseCallTool response) => new JsonObject { ["result"] = Data(response)?.DeepClone() }.ToJsonString();
 
         public static JsonNode? Data(ResponseCallTool response)

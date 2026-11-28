@@ -10,7 +10,6 @@
 
 #nullable enable
 using com.IvanMurzak.ReflectorNet;
-using Microsoft.Extensions.Logging;
 
 namespace com.IvanMurzak.Unity.MCP
 {
@@ -23,15 +22,8 @@ namespace com.IvanMurzak.Unity.MCP
         /// </summary>
         public Reflector CreateDefaultReflector()
         {
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
             var reflector = new Reflector();
             reflector.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
-
-            stopwatch.Stop();
-            _logger.LogDebug("Created default reflector in {elapsedMilliseconds} ms.",
-                stopwatch.ElapsedMilliseconds);
-
             return reflector;
         }
     }

@@ -151,11 +151,24 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         /// </summary>
         private static object? ResolveStableRef(string type, string id)
         {
-            foreach (var go in AllGameObjects())
+#if UNITY_6000_5_OR_NEWER
+            if (!ulong.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var wanted)) return null;
+            static bool Is(Object o, ulong wanted) => EntityId.ToULong(o.GetEntityId()) == wanted;
+#else
+            if (!int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var wanted)) return null;
+            static bool Is(Object o, int wanted) => o.GetInstanceID() == wanted;
+#endif
+            // Every component of the loaded scenes (one native call per root); a GameObject is its Transform's.
+            var components = new List<Component>();
+            foreach (var root in RootGameObjects())
             {
-                if (IdOf(go) == id) return go;
-                foreach (var c in go.GetComponents<Component>())
-                    if (c != null && IdOf(c) == id) return c;
+                root.GetComponentsInChildren(true, components);
+                foreach (var c in components)
+                {
+                    if (c == null) continue; // a missing script
+                    if (c is Transform && Is(c.gameObject, wanted)) return c.gameObject;
+                    if (Is(c, wanted)) return c;
+                }
             }
             return null;
         }

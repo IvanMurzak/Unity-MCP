@@ -291,11 +291,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
             }
         }
 
-        /// <summary>
-        /// <c>unity.find("Player")</c> / <c>unity.find("Level/Pillar_1")</c> on the Editor engine (see
-        /// <see cref="RqlRuntime.FindGameObject"/>).
-        /// </summary>
-        public static object? FindGameObject(object?[] args) => RqlRuntime.FindGameObject(args, Engine);
 
         /// <summary><c>unity.asset("Assets/…/Red.mat")</c>: the main asset at a path; an error when there is none.</summary>
         public static object? LoadAsset(object?[] args)

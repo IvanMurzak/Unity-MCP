@@ -49,7 +49,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         /// </summary>
         static readonly Lazy<CodeRunner> Runner = new Lazy<CodeRunner>(() => new CodeRunner(new RoslynCSharpCompiler(), new CodeRunnerOptions
         {
-            DefaultUsings = DefaultUsings(),
+            DefaultUsings = SnippetUsings.Value,
             IncludeRoot = Path.GetFullPath(Path.Combine(".ai-game-dev", "snippets")),
             ValueConverter = value => value, // Mono keeps the assembly loaded: RQL presents the live value
             LogCaptures = new List<ILogCapture>(), // Debug.Log stays in the Unity console
@@ -177,14 +177,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 Include = include ?? Array.Empty<string>(),
                 TimeoutMs = SnippetTimeoutMs(UnityMcpPluginEditor.EffectiveToolTimeoutMs, timeout),
             };
-            var entryType = isMethodBody ? null : FullSourceEntryType(csharpCode, className, methodName);
+            TypeDeclarationSyntax? entryDeclaration = null;
+            var entryType = isMethodBody ? null : FullSourceEntryType(csharpCode, className, methodName, out entryDeclaration);
             if (entryType != null)
             {
                 request.EntryType = entryType;
                 request.EntryMethod = methodName;
             }
             // Full mode: the declared parameter types; snippet mode (or overloads none of which takes that many): the values' own.
-            var declared = entryType == null ? null : SnippetParameters.DeclaredBy(csharpCode, entryType, methodName, parameters?.Values.Count ?? 0);
+            var declared = entryDeclaration == null ? null : SnippetParameters.DeclaredBy(entryDeclaration, methodName, parameters?.Values.Count ?? 0);
             var bound = declared != null
                 ? SnippetParameters.ForMethod(parameters, declared, $"{className}.{methodName}")
                 : parameters?.ForSnippet(SnippetUsings.Value.Concat(extraUsings).ToList())
@@ -257,7 +258,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (DeferForReload())
                 throw ReloadPending(); // run nothing: the reload goes first
             if (bound.Count > 0)
-                prepared = prepared.WithValues(bound.Select(p => SnippetParameters.Coerce(parameters, p)).ToList());
+                prepared = prepared.WithValues(bound.Select(p => p.Value == Type.Missing || parameters == null ? p.Value : parameters.Coerce(p)).ToList());
 
             var (result, stoppedForReload) = await RunHoldingReload(prepared);
             if (stoppedForReload)
@@ -337,8 +338,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         /// Code with top-level statements is always a snippet (its own helper types may reuse the name); code with only
         /// type declarations and none of them the entry point is an error, since as a snippet nothing would run.
         /// </summary>
-        internal static string? FullSourceEntryType(string code, string className, string methodName)
+        internal static string? FullSourceEntryType(string code, string className, string methodName) =>
+            FullSourceEntryType(code, className, methodName, out _);
+
+        /// <param name="declaration">The entry class's declaration (its method's parameters type the values); null for a snippet.</param>
+        internal static string? FullSourceEntryType(string code, string className, string methodName, out TypeDeclarationSyntax? declaration)
         {
+            declaration = null;
             // Parsed as a script, the way the snippet writer reads it: anything but a type or namespace is snippet code.
             var script = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(code, ScriptParseOptions).GetRoot();
             if (script.Members.Any(m => !(m is BaseNamespaceDeclarationSyntax || m is BaseTypeDeclarationSyntax || m is DelegateDeclarationSyntax)))
@@ -354,17 +360,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 var fullName = RuntimeName(type);
                 if (type.Identifier.Text != className && fullName != className)
                     continue;
-                if (type.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName && m.Modifiers.Any(SyntaxKind.StaticKeyword)))
+                if (EntryMethods(type, methodName).Any())
+                {
+                    declaration = type;
                     return fullName;
+                }
                 throw new Exception($"Class '{className}' is declared, but it has no static method '{methodName}'.");
             }
             throw new Exception($"'csharpCode' declares no class '{className}' and has no statements to run. " +
                 "Set 'className' / 'methodName' to the entry point, or write plain statements.");
         }
 
+        /// <summary>The static methods named <paramref name="methodName"/> of <paramref name="type"/> (the entry point's overloads).</summary>
+        internal static IEnumerable<MethodDeclarationSyntax> EntryMethods(TypeDeclarationSyntax type, string methodName) =>
+            type.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName && m.Modifiers.Any(SyntaxKind.StaticKeyword));
+
         static readonly CSharpParseOptions ScriptParseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, SourceCodeKind.Script);
 
-        internal static string RuntimeName(TypeDeclarationSyntax type)
+        static string RuntimeName(TypeDeclarationSyntax type)
         {
             var name = type.Identifier.Text;
             for (var parent = type.Parent; parent != null; parent = parent.Parent)

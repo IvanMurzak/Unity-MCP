@@ -14,7 +14,6 @@ using System.Collections.Generic;
 using System.Linq;
 using com.IvanMurzak.ReflectorNet.Utils;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rql.Execution;
 
@@ -53,17 +52,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         /// </summary>
         internal static IReadOnlyList<Bound> ForMethod(SnippetParameters? given, IReadOnlyList<DeclaredParameter> declared, string method)
         {
-            var values = given?.Values ?? Array.Empty<KeyValuePair<string, object?>>();
+            var values = new Dictionary<string, object?>();
+            foreach (var kv in given?.Values ?? Array.Empty<KeyValuePair<string, object?>>()) values[kv.Key] = kv.Value;
             var names = string.Join(", ", declared.Select(p => p.Name));
-            foreach (var kv in values)
-                if (!declared.Any(p => p.Name == kv.Key))
-                    throw new ArgumentException($"'parameters': {method} has no parameter '{kv.Key}' (it takes: {(names.Length == 0 ? "none" : names)}).");
+            var known = new HashSet<string>(declared.Select(p => p.Name));
+            foreach (var name in values.Keys)
+                if (!known.Contains(name))
+                    throw new ArgumentException($"'parameters': {method} has no parameter '{name}' (it takes: {(names.Length == 0 ? "none" : names)}).");
             return declared.Select(p =>
             {
-                var i = values.Select(kv => kv.Key).ToList().IndexOf(p.Name);
-                if (i < 0 && !p.HasDefault)
+                if (values.TryGetValue(p.Name, out var value)) return new Bound(p.Name, p.Type ?? Unresolved(p), value);
+                if (!p.HasDefault)
                     throw new ArgumentException($"'parameters': give a value for '{p.Name}' ({method} takes: {names}).");
-                return i < 0 ? new Bound(p.Name, p.Type ?? typeof(object), Type.Missing) : new Bound(p.Name, p.Type ?? Unresolved(p), values[i].Value);
+                return new Bound(p.Name, p.Type ?? typeof(object), Type.Missing);
             }).ToList();
         }
 
@@ -71,16 +72,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             throw new ArgumentException($"'parameters': the type '{p.TypeName}' of '{p.Name}' is not in a loaded assembly; " +
                 "a value of a type the code itself declares cannot be passed in (build it in the code).");
 
-        /// <summary>
-        /// The value coerced to its parameter's type on the main thread (Unity objects, adapters); <see cref="Type.Missing"/>
-        /// (a parameter left out in full mode) stays as it is.
-        /// </summary>
-        internal static object? Coerce(SnippetParameters? given, Bound parameter)
+        /// <summary>The value coerced to its parameter's type on the main thread (Unity objects, adapters).</summary>
+        internal object? Coerce(Bound parameter)
         {
-            if (parameter.Value == Type.Missing || given == null) return parameter.Value;
             if (parameter.Value is RqlError error)
                 throw new ArgumentException($"'parameters': '{parameter.Name}': {ErrorText(error)}");
-            if (given._kernel.TryCoerce(parameter.Value, parameter.Type, out var result, out var reason)) return result;
+            if (_kernel.TryCoerce(parameter.Value, parameter.Type, out var result, out var reason)) return result;
             throw new ArgumentException($"'parameters': '{parameter.Name}' is not a {TypeModel.FriendlyName(parameter.Type)}: {reason}");
         }
 
@@ -154,20 +151,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         // ------------------------------------------------------------ full mode: the declared types
 
         /// <summary>
-        /// The parameters of static method <paramref name="methodName"/> of <paramref name="entryType"/> (a runtime name, "A.B+C")
-        /// in <paramref name="code"/> with <paramref name="count"/> parameters or, when no overload has that many, the only
-        /// overload. Types resolve through the code's usings and enclosing namespaces; null when the code declares none.
+        /// The parameters of static method <paramref name="methodName"/> of the entry class <paramref name="type"/> with
+        /// <paramref name="count"/> parameters or, when no overload has that many, the only overload. Types resolve through the
+        /// code's usings and enclosing namespaces; null when the class declares no such method.
         /// </summary>
-        internal static IReadOnlyList<DeclaredParameter>? DeclaredBy(string code, string entryType, string methodName, int count)
+        internal static IReadOnlyList<DeclaredParameter>? DeclaredBy(TypeDeclarationSyntax type, string methodName, int count)
         {
-            var root = CSharpSyntaxTree.ParseText(code).GetRoot();
-            var type = root.DescendantNodes().OfType<TypeDeclarationSyntax>().FirstOrDefault(t => Tool_Script.RuntimeName(t) == entryType);
-            var methods = type?.Members.OfType<MethodDeclarationSyntax>()
-                .Where(m => m.Identifier.Text == methodName && m.Modifiers.Any(SyntaxKind.StaticKeyword)).ToList();
-            if (methods == null || methods.Count == 0) return null;
+            var methods = Tool_Script.EntryMethods(type, methodName).ToList();
+            if (methods.Count == 0) return null;
             var method = methods.Count == 1 ? methods[0] : methods.FirstOrDefault(m => m.ParameterList.Parameters.Count == count);
             if (method == null) return null; // several overloads, none with that count: Code-Exec reports it
-            var namespaces = Namespaces(type!);
+            var namespaces = Namespaces(type);
             return method.ParameterList.Parameters.Select(p =>
             {
                 var typeName = p.Type?.ToString() ?? "object";
