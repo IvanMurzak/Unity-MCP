@@ -70,7 +70,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// skipped anyway (it names its plugin release); the move skips a third-party one too, until it is rebuilt
         /// on the extension template.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "54";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "55";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -143,18 +143,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.17.0: AiAgentConfigurator.SupportsTransport (Claude Desktop is stdio-only), GetRestartNotice and
             // AgentConfiguratorSettings.NormalizeLocalHost (portless loopback Server URL repair).
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
-            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.0", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.1", includeInBuild: true),
             // Pinned explicitly so the resolver doesn't drift below the version
-            // bundled in this package. The atomic API surface (TryModifyAt,
-            // TryPatch, TryReadAt, View, Grep) introduced in 5.1.0 is exercised
-            // by the EditMode tests under Tests/Editor/AtomicApi/, which
-            // compile-fail against 5.0.0. 5.1.1 adds defensive try/catch around
-            // reflection so the documented no-throw contract on Try* methods holds.
+            // bundled in this package. Only McpPlugin's MethodWrapper (tool invocation,
+            // parameter plumbing) and its standard .NET JSON use it: tool values go through RQL.
             // 5.5.0 (McpPlugin 8.11.1 depends on it) makes ReflectorNet's default MainThread recognize the
             // main thread by its SynchronizationContext, not managed thread id 1. The plugin replaces
             // MainThread.Instance with UnityMainThread (MainThreadDispatcher.MainThreadId), so Unity's
             // main-thread detection, including Unity 7 CoreCLR's id-2 main thread, does not rely on it.
-            new NuGetPackage("com.IvanMurzak.ReflectorNet",                           "5.6.1", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.ReflectorNet",                           "5.7.0", includeInBuild: true),
             // SignalR 8.0.33 requires 8.0.6; match the resolved version to avoid repeated restores.
             new NuGetPackage("System.Text.Json",                                      "8.0.6",  includeInBuild: true),
             // Keep SignalR on the patched v8 line (CVE-2026-70159).
@@ -175,11 +172,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             new NuGetPackage("Microsoft.Extensions.Caching.Abstractions",             "8.0.0",  includeInBuild: true),
             new NuGetPackage("Microsoft.Extensions.Hosting.Abstractions",             "8.0.1",  includeInBuild: true),
             new NuGetPackage("R3",                                                    "1.3.1",  includeInBuild: true),
+            // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
+            // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
+            // System.Text.Json 8.0.5, satisfied by the newer pin above.
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0",  includeInBuild: true),
 
             // --- Editor-only dependencies (excluded from builds) ---
-            // RQL (the query language of rql-query / rql-mutate and the tools' data layer): Editor-only, so it never
-            // reaches player builds. Its only dependency is System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0"),
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
             // Pinned to 4.8.0 so transitive System.Collections.Immutable stays at 7.0.0
             // (forward-compatible with Unity 6.6's built-in 8.0.0). Roslyn 4.14 requires

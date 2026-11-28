@@ -239,11 +239,10 @@ Unity 環境に統合されます。`Unity-MCP-Common` を使用して、リフ�
    - Unity の Update ループでのキューベース実行
    - スレッドセーフな MCP 操作実行のための重要なコンポーネント
 
-3. **Unity 型のシリアライゼーション** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/)、[Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - Unity 型（GameObject、Component、Transform、Vector3、Quaternion など）のカスタム JSON シリアライゼーション
-   - instanceID トラッキングによる Unity オブジェクトの参照形式（`GameObjectRef`、`ComponentRef`）への変換
-   - オブジェクト内省とコンポーネントシリアライゼーションのための ReflectorNet との統合
-   - MCP プロトコル型定義のための JSON スキーマを提供
+3. **ツールの値: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - ツールのスキーマ、引数、結果は RQL の値です（`RqlToolBindingCore`）。Editor でもゲームビルドでも同じです
+   - Unity の型（GameObject、Component、Transform、Vector3、Color、Scene など）の型アダプターは Editor とプレイヤーで共有され、Editor は Undo、プレハブ、アセットのメンバーを追加します
+   - McpPlugin はツールメソッドを ReflectorNet（MethodWrapper）で呼び出します。Unity の型の ReflectorNet コンバーターはありません
 
 4. **ロギング & 診断** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)、[Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging を色分けされたレベルで Unity Console にブリッジ

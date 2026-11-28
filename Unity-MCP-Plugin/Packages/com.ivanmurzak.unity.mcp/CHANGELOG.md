@@ -29,7 +29,7 @@
     it.
   - IL2CPP: Unity-MCP's `link.xml` is merged into `Assets/packages-merged-link` only for a build that includes it, so a
     build without it no longer keeps Unity's own BCL assemblies that `link.xml` lists (Unity 6.6 and newer).
-  - The NuGet gate generation moves to `UNITY_MCP_DEPS_54` (no pin change). An extension built for an earlier plugin has
+  - The NuGet gate generation moves to `UNITY_MCP_DEPS_55` (no pin change). An extension built for an earlier plugin has
     a Runtime assembly without the constraint, which would compile into a player that no longer has the plugin's Runtime
     assembly: Unity skips it instead (first-party extensions are re-released for this plugin; the startup check moves
     them). A third-party extension needs the new generation and `UNITY_EDITOR || UNITY_MCP_RUNTIME` on its Runtime

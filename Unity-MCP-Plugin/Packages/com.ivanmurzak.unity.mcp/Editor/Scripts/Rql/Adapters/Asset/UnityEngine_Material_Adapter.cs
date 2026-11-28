@@ -50,7 +50,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters
         {
             result = null;
             reason = null;
-            if (!(value is string text) || UnityEngine_Object_Adapter.TryAssetPath(text, out _))
+            if (!(value is string text) || Runtime.Rql.Adapters.UnityEngine_Object_Adapter.TryAssetPath(text, out _))
                 return AdapterOutcome.NotHandled; // refs and asset paths: the Object adapter
             var name = Array.Find(Builtins, n => string.Equals(n, text.Trim(), StringComparison.OrdinalIgnoreCase));
             result = name == null ? null : BuiltinMaterial(name);

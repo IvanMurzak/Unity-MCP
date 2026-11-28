@@ -17,7 +17,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 {
     /// <summary>
     /// A per-project Editor UI setting (the selected AI agent, foldout states, the first-run window) in
-    /// <see cref="EditorPrefs"/>. Plugin versions up to 1.15 kept them in <see cref="PlayerPrefs"/> through the
+    /// <see cref="EditorPrefs"/>. Plugin versions up to 1.16 kept them in <see cref="PlayerPrefs"/> through the
     /// PlayerPrefsEx package (key <c>"&lt;type&gt;:&lt;key&gt;"</c>), which the game's own <c>PlayerPrefs.DeleteAll()</c>
     /// erased and which tied a runtime package to the plugin; such a value is copied here on its first read (and left in
     /// place, so an older plugin still reads it). The scope is the one Editor PlayerPrefs have: company and product name.

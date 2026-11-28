@@ -277,11 +277,10 @@ graph LR
    - اجرای مبتنی بر صف در حلقه Update یونیتی
    - برای اجرای thread-safe عملیات MCP حیاتی است
 
-3. **سریال‌سازی نوع‌های Unity** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/)، [Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - سریال‌سازی سفارشی JSON برای نوع‌های Unity (GameObject، Component، Transform، Vector3، Quaternion و غیره)
-   - اشیای Unity را به قالب ارجاع (`GameObjectRef`، `ComponentRef`) با ردیابی instanceID تبدیل می‌کند
-   - با ReflectorNet برای درون‌نگری اشیا و سریال‌سازی کامپوننت‌ها یکپارچه می‌شود
-   - JSON schemaها را برای تعریف نوع‌ها در پروتکل MCP فراهم می‌کند
+3. **مقادیر ابزارها: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - اسکیما، آرگومان‌ها و نتیجهٔ ابزارها مقادیر RQL هستند (`RqlToolBindingCore`)، هم در ادیتور و هم در بیلد بازی
+   - آداپتورهای نوع برای نوع‌های Unity (GameObject، Component، Transform، Vector3، Color، Scene و غیره) بین ادیتور و پلیر مشترک‌اند؛ ادیتور اعضای Undo، پریفب و اَست را اضافه می‌کند
+   - McpPlugin متدهای ابزار را از طریق ReflectorNet (MethodWrapper) فراخوانی می‌کند؛ برای نوع‌های Unity هیچ مبدل ReflectorNet وجود ندارد
 
 4. **لاگ‌گیری و عیب‌یابی** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)، [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging را با سطوح رنگ‌بندی‌شده به Console یونیتی پل می‌زند

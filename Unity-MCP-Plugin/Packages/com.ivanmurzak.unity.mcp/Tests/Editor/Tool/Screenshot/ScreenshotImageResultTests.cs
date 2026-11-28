@@ -21,9 +21,8 @@ using UnityEngine;
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests
 {
     /// <summary>
-    /// What the agent receives from a screenshot tool called through the tool manager, in each data layer: an MCP
-    /// <c>image</c> content block with a PNG, not text. Both layers run in every suite run (the binding is switched here),
-    /// so the RQL layer cannot drop the image without the Json layer noticing, or the reverse.
+    /// What the agent receives from a screenshot tool called through the tool manager: an MCP <c>image</c> content block
+    /// with a PNG, not text.
     /// </summary>
     [RequiresGraphicsDevice]
     public class ScreenshotImageResultTests : BaseTest
@@ -50,26 +49,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         [TearDown]
         public void RestoreBinding() => Tools.ToolBinding = _savedBinding;
 
-        [TestCase("Json")]
-        [TestCase("Rql")]
-        public void ScreenshotCamera_ReturnsAPngImageBlock(string layer) =>
-            AssertPngImage(Call(layer, Tool_Screenshot.ScreenshotCameraToolId, @"{ ""width"": 64, ""height"": 48 }"));
+        [Test]
+        public void ScreenshotCamera_ReturnsAPngImageBlock() =>
+            AssertPngImage(Call(Tool_Screenshot.ScreenshotCameraToolId, @"{ ""width"": 64, ""height"": 48 }"));
 
-        [TestCase("Json")]
-        [TestCase("Rql")]
-        public void ScreenshotIsolated_ReturnsAPngImageBlock(string layer)
-        {
-            // A GameObjectRef in each layer's own argument format: JSON in the Json layer, RQL text in the RQL one.
-            var target = layer == "Rql"
-                ? $@"""unity.find(\""{Target}\"")"""
-                : $@"{{ ""name"": ""{Target}"" }}";
-            AssertPngImage(Call(layer, Tool_Screenshot.ScreenshotIsolatedToolId, $@"{{ ""gameObjectRef"": {target}, ""resolution"": 64 }}"));
-        }
+        [Test]
+        public void ScreenshotIsolated_ReturnsAPngImageBlock() =>
+            AssertPngImage(Call(Tool_Screenshot.ScreenshotIsolatedToolId, $@"{{ ""gameObjectRef"": ""unity.find(\""{Target}\"")"", ""resolution"": 64 }}"));
 
-        ResponseCallTool Call(string layer, string tool, string json)
+        ResponseCallTool Call(string tool, string json)
         {
             // Apply prebuilds the RQL signatures on this (main) thread, as the plugin does, before the binding is installed.
-            RqlToolBinding.Apply(Tools, layer == "Rql" ? ToolPresentationFormat.Rql : ToolPresentationFormat.Json, RqlToolBinding.Instance.Escaping);
+            RqlToolBinding.Apply(Tools, RqlToolBinding.Instance.Escaping);
             return RunTool(tool, json).Value!;
         }
 

@@ -304,15 +304,5 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             button.tooltip = tooltip;
             button.RegisterCallback<ClickEvent>(evt => Application.OpenURL(url));
         }
-
-        private static void SetupDebugButtons(VisualElement root)
-        {
-            var btnCheckSerialization = root.Q<Button>("btnCheckSerialization");
-            if (btnCheckSerialization != null)
-            {
-                btnCheckSerialization.tooltip = "Open Serialization Check window";
-                btnCheckSerialization.RegisterCallback<ClickEvent>(evt => SerializationCheckWindow.ShowWindow());
-            }
-        }
     }
 }

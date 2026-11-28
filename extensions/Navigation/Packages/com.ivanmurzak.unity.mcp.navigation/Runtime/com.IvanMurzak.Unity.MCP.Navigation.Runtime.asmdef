@@ -13,7 +13,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_54",
+        "UNITY_MCP_DEPS_55",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_EDITOR || UNITY_MCP_RUNTIME",
         "UNITY_MCP_CORE_MATCH"
@@ -21,7 +21,7 @@
     "versionDefines": [
         {
             "name": "com.ivanmurzak.unity.mcp",
-            "expression": "[1.15.0]",
+            "expression": "[1.16.0]",
             "define": "UNITY_MCP_CORE_MATCH"
         }
     ],

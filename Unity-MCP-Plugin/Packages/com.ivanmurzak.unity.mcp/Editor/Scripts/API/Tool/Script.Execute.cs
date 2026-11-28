@@ -19,7 +19,6 @@ using System.Threading.Tasks;
 using com.IvanMurzak.CodeExec;
 using com.IvanMurzak.CodeExec.Roslyn;
 using com.IvanMurzak.McpPlugin;
-using com.IvanMurzak.ReflectorNet.Model;
 using com.IvanMurzak.ReflectorNet.Utils;
 using com.IvanMurzak.Unity.MCP.Utils;
 using Microsoft.CodeAnalysis;
@@ -50,9 +49,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         /// </summary>
         static readonly Lazy<CodeRunner> Runner = new Lazy<CodeRunner>(() => new CodeRunner(new RoslynCSharpCompiler(), new CodeRunnerOptions
         {
-            DefaultUsings = DefaultUsings(),
+            DefaultUsings = SnippetUsings.Value,
             IncludeRoot = Path.GetFullPath(Path.Combine(".ai-game-dev", "snippets")),
-            ValueConverter = value => value, // Mono keeps the assembly loaded: the reflector serializes the live value
+            ValueConverter = value => value, // Mono keeps the assembly loaded: RQL presents the live value
             LogCaptures = new List<ILogCapture>(), // Debug.Log stays in the Unity console
             DefaultTimeoutMs = DefaultSnippetTimeoutMs, // never "no bound": every request also sets its own budget
             MaxTimeoutMs = MaxSnippetTimeoutMs,
@@ -102,9 +101,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "- `isMethodBody=true` forces snippet mode.\n\n" +
             "Compile errors point at your own lines (`snippet.cs(2,5)`).\n\n" +
             "## Result and output\n\n" +
-            "- The result is bounded: a string to 20000 characters, a collection to 1000 items; a result over 131072 " +
-            "characters as JSON comes back as the first 20000 characters of that JSON; errors to 20000 characters and 20 " +
-            "compile errors (a note says what was cut). Return a selection or a summary instead of everything.\n" +
+            "- The result comes back as an RQL value (as in rql-query): a number or text as it is, a Unity object or a class " +
+            "with its members, a collection as rows. It is bounded: a string to 20000 characters, a collection to 1000 items " +
+            "and to the first items that fit about 64 KB of text (`N results (of M)`); a result over 131072 characters as text " +
+            "comes back as its first 20000 characters; errors to 20000 characters and 20 compile errors (a note says what was " +
+            "cut). Return a selection or a summary instead of everything.\n" +
             "- `Debug.Log` / `Console.WriteLine` output is not part of the result: `Debug.Log` goes to the Unity Console " +
             "(read it with rql-query `console | sort sequence desc | first 10 | select logType message`).\n" +
             "- Code runs on the main thread with a time budget of 30 s; `timeout` (in seconds) sets another one, at most 290 s and " +
@@ -131,18 +132,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "- `usings`: extra namespaces, e.g. `[\"MyGame.Gameplay\"]`.\n" +
             "- `include`: helper `.cs` files or folders (recursive) inside `<Project>/.ai-game-dev/snippets` (paths relative to it), " +
             "compiled with the snippet.\n\n" +
-            "## Passing Unity objects as parameters\n\n" +
-            "Parameters become the snippet's variables (or the method's arguments, in order):\n\n" +
-            "- `UnityEngine.GameObject` — resolves an actual GameObject from value `{\"instanceID\": N}`, `{\"name\": \"...\"}`, or `{\"path\": \"...\"}`.\n" +
-            "- `UnityEngine.Component` (or any component subtype) — resolves from `{\"instanceID\": N}`.\n" +
-            "- `AIGD.GameObjectRef` — passes a `GameObjectRef` POCO directly; call `goRef.FindGameObject()` to resolve it.\n" +
-            "- `AIGD.ComponentRef` — passes a `ComponentRef` POCO.\n" +
-            "- `AIGD.ObjectRef` — passes a base `ObjectRef` POCO.")]
+            "## Parameters\n\n" +
+            "`parameters` is an RQL map of values by name, as in rql-mutate: " +
+            "`{go: unity.find(\"Player\"), item: ref(\"GameObject#12\"), n: 6, speed: 2.5, label: \"x\"}` " +
+            "(`ref()` takes a `$ref` from a query result, not a name).\n\n" +
+            "- **Snippet**: each becomes a variable of the type written before its name (quote the key): " +
+            "`{\"Vector3 at\": [1, 2, 3], \"Color tint\": \"#ff8800\", \"float speed\": 2, \"int[] ids\": [1, 2]}`. Without a type, " +
+            "it takes its value's: a Unity object's own type (`go` is a GameObject), `string`, `bool`, `int` for a whole number, " +
+            "`float` otherwise, an array for a list of one type (a list of 2 to 4 numbers needs its type: a vector or an array?).\n" +
+            "- **Full code**: values go to the method's parameters by name, converted to the declared types " +
+            "(`{pos: [1, 2, 3]}` for `Vector3 pos`, `{color: \"red\"}` for `Color color`); parameters with a default may be left out.")]
         [Description("Compiles and runs C# in the Unity Editor: plain statements with the last expression as the result " +
             "(own usings, local classes, await allowed), or a declared class 'className' with static method 'methodName' (that code writes its own using lines). " +
             "After writing and importing a .cs file, use its types in a later call (scripts reload after this one). " +
             com.IvanMurzak.Unity.MCP.Editor.Rql.RqlGuide.DeleteRule + " " + com.IvanMurzak.Unity.MCP.Editor.Rql.RqlGuide.PackagesRule)]
-        public static async Task<SerializedMember?> Execute
+        public static async Task<object?> Execute
         (
             [Description(ArgCsharpCode)]
             string csharpCode,
@@ -151,8 +155,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             [Description(ArgMethodName)]
             string methodName = "Main",
             [Description(ArgParameters)]
-            [Rql.ToolFormat.RqlArgument(ArgParametersRql)]
-            SerializedMemberList? parameters = null,
+            SnippetParameters? parameters = null,
             [Description(ArgIsMethodBody)]
             bool isMethodBody = false,
             [Description(ArgUsings)]
@@ -168,37 +171,51 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
             // Compile on the calling thread (MCP calls arrive off the main thread): only the parameter TYPES are needed
             // here. On the main thread (e.g. tests) everything simply runs inline, as before.
+            var extraUsings = usings ?? Array.Empty<string>();
             var request = new ExecuteRequest
             {
                 Code = csharpCode,
-                Usings = WithHostAliases(csharpCode, usings ?? Array.Empty<string>()),
+                Usings = WithHostAliases(csharpCode, extraUsings),
                 Include = include ?? Array.Empty<string>(),
-                Parameters = parameters?.Select((p, i) => new SnippetParameter(ParameterName(p, i), ParameterType(p, i), null)).ToList()
-                    ?? (IReadOnlyList<SnippetParameter>)Array.Empty<SnippetParameter>(),
                 TimeoutMs = SnippetTimeoutMs(UnityMcpPluginEditor.EffectiveToolTimeoutMs, timeout),
             };
-            if (!isMethodBody && FullSourceEntryType(csharpCode, className, methodName) is { } entryType)
+            TypeDeclarationSyntax? entryDeclaration = null;
+            var entryType = isMethodBody ? null : FullSourceEntryType(csharpCode, className, methodName, out entryDeclaration);
+            if (entryType != null)
             {
                 request.EntryType = entryType;
                 request.EntryMethod = methodName;
             }
+            // Full mode: the declared parameter types; snippet mode (or overloads none of which takes that many): the values' own.
+            var declared = entryDeclaration == null ? null
+                : SnippetParameters.DeclaredBy(entryDeclaration, methodName, parameters?.Values.Select(kv => kv.Key).ToList() ?? new List<string>());
+            var bound = declared != null
+                ? SnippetParameters.ForMethod(parameters, declared, $"{className}.{methodName}")
+                : parameters?.ForSnippet(SnippetUsings.Value.Concat(extraUsings).ToList())
+                    ?? Array.Empty<SnippetParameters.Bound>();
+            request.Parameters = bound.Select(p => new SnippetParameter(p.Name, p.Type, null)).ToList();
             var prepared = Runner.Value.Prepare(request);
-            if (!prepared.Succeeded)
-                throw new Exception(Describe(Runner.Value.Run(prepared))); // Run only returns the failure: no main-thread hop
+            if (!prepared.Succeeded) // Run only returns the failure: no main-thread hop
+            {
+                var failure = Describe(Runner.Value.Run(prepared));
+                var hint = SnippetParameters.ConversionHint(bound, failure);
+                throw new Exception(hint == null ? failure : failure + "\n" + hint);
+            }
 
-            // Unity object references deserialize and the snippet runs on the main thread; awaits inside resume there.
-            return await MainThread.Instance.RunAsync(() => RunOnMainThread(prepared, parameters)).Unwrap();
+            // Values are coerced (Unity objects, adapters) and the snippet runs on the main thread; awaits inside resume there.
+            return await MainThread.Instance.RunAsync(() => RunOnMainThread(prepared, parameters, bound)).Unwrap();
         }
+
+        // The snippet's default usings, where a $type name in the parameters is looked up too.
+        static readonly Lazy<string[]> SnippetUsings = new Lazy<string[]>(DefaultUsings);
 
         // The parameter descriptions, shared by csharp-exec and its deprecated alias so both take the same input schema.
         const string ArgCsharpCode = "C# code. Snippet: 'var go = GameObject.Find(\"Player\");\\ngo.transform.position'. " +
             "Full: 'public class Script { public static int Main() { return 42; } }'.";
         const string ArgClassName = "Full mode: the class whose static method runs (namespace-qualified or not).";
         const string ArgMethodName = "Full mode: the static method to run.";
-        const string ArgParameters = "Parameters, each with 'name' and 'typeName': the snippet's variables or the method's arguments in order. " +
-            "Unity object types and value formats: see the skill. Leave empty when none.";
-        const string ArgParametersRql = "Values for the snippet's / method's parameters by name, e.g. {go: ref(\"GameObject#12\"), n: 6}. " +
-            "Leave empty if there are none.";
+        const string ArgParameters = "Values for the snippet's variables / the method's parameters by name, e.g. {go: unity.find(\"Player\"), n: 6}; " +
+            "in a snippet, a struct's type goes before the name: {\"Vector3 at\": [1, 2, 3]}. Leave empty if there are none.";
         const string ArgIsMethodBody = "Force snippet mode even when the code declares 'className'.";
         const string ArgUsings = "Extra namespaces for snippet mode, e.g. [\"MyGame.Gameplay\"].";
         const string ArgInclude = "Helper .cs files or folders (recursive) compiled with the code, relative to <Project>/.ai-game-dev/snippets.";
@@ -223,7 +240,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             Visible = false
         )]
         [Description("DEPRECATED, use csharp-exec (the same tool under its new name). Compiles and runs C# in the Unity Editor.")]
-        public static Task<SerializedMember?> ExecuteDeprecatedName
+        public static Task<object?> ExecuteDeprecatedName
         (
             [Description(ArgCsharpCode)]
             string csharpCode,
@@ -232,8 +249,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             [Description(ArgMethodName)]
             string methodName = "Main",
             [Description(ArgParameters)]
-            [Rql.ToolFormat.RqlArgument(ArgParametersRql)]
-            SerializedMemberList? parameters = null,
+            SnippetParameters? parameters = null,
             [Description(ArgIsMethodBody)]
             bool isMethodBody = false,
             [Description(ArgUsings)]
@@ -244,14 +260,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             double? timeout = null
         ) => Execute(csharpCode, className, methodName, parameters, isMethodBody, usings, include, timeout);
 
-        static async Task<SerializedMember?> RunOnMainThread(PreparedSnippet prepared, SerializedMemberList? parameters)
+        static async Task<object?> RunOnMainThread(PreparedSnippet prepared, SnippetParameters? parameters, IReadOnlyList<SnippetParameters.Bound> bound)
         {
             if (DeferForReload())
                 throw ReloadPending(); // run nothing: the reload goes first
-            var logger = UnityLoggerFactory.LoggerFactory.CreateLogger("Tool_Script.Execute");
-            var reflector = UnityMcpPluginEditor.Instance.Reflector ?? throw new ToolUnavailableException("Reflector is not available.");
-            if (parameters != null)
-                prepared = prepared.WithValues(parameters.Select(p => reflector.Deserialize(data: p, logger: logger)).ToList());
+            if (bound.Count > 0)
+                prepared = prepared.WithValues(bound.Select(p => p.Value == Type.Missing || parameters == null ? p.Value : parameters.Coerce(p)).ToList());
 
             var (result, stoppedForReload) = await RunHoldingReload(prepared);
             if (stoppedForReload)
@@ -263,58 +277,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (!result.Success)
                 throw new Exception(Describe(result));
 
+            // Nothing returned reads "Success"; a typed null "null".
             if (result.Value is null)
-            {
-                // Typed null reports the result type (C# name from Code-Exec) with a JSON null (not the string "null");
-                // nothing returned is System.Void "Success".
-                var isVoid = result.ReturnType == "System.Void";
-                return Scalar(result.ReturnType ?? JsonSchema.Object, isVoid ? "\"Success\"" : "null");
-            }
-            if (result.Value is SerializedMember serialized)
-                return serialized;
+                return result.ReturnType == "System.Void" ? "Success" : "null";
 
-            // JSON has no NaN / Infinity: serializing one fails the whole call with a JSON writer error.
+            // The agent text has no NaN / Infinity number: their name.
             if ((result.Value is double d && !double.IsFinite(d)) || (result.Value is float f && !float.IsFinite(f)))
-                return Scalar(result.Value.GetType().FullName!, System.Text.Json.JsonSerializer.Serialize(Convert.ToString(result.Value, CultureInfo.InvariantCulture)));
+                return Convert.ToString(result.Value, CultureInfo.InvariantCulture);
 
-            // Code-Exec clips only text values; the live object Unity's converter passes through is bounded here, as JSON.
-            // A collection of large items keeps the share of its items that fits (with the "… more items" note): whole items
-            // beat the first characters of the JSON.
-            // Only a counted collection is shaped again: a lazy query would run (and repeat its side effects) once more.
-            var (serializedResult, json, count) = SerializeShaped(ResultValue.MaxItems);
-            if (json.Length > ResultValue.MaxSerializedChars && ResultValue.IsCounted(result.Value) && count > ResultValue.MinItems)
-                (serializedResult, json, _) = SerializeShaped(Math.Max(ResultValue.MinItems, (int)(count * 0.9 * ResultValue.MaxSerializedChars / json.Length)));
-            return json.Length <= ResultValue.MaxSerializedChars
-                ? serializedResult
-                : Scalar(serializedResult.typeName ?? JsonSchema.Object, System.Text.Json.JsonSerializer.Serialize(
-                    OutputLimits.Clip(json, OutputLimits.DefaultValueChars, "this is the result as JSON; " + OutputLimits.ValueHint)));
-
-            // The shaped result, its JSON and how many items it holds (-1: not a collection).
-            (SerializedMember, string, int) SerializeShaped(int maxItems)
-            {
-                var shaped = ResultValue.Shape(result.Value, maxItems);
-                var member = reflector.Serialize(obj: shaped, logger: logger);
-                if (string.IsNullOrEmpty(member.name))
-                    member.name = JsonSchema.Result;
-                return (member, System.Text.Json.JsonSerializer.Serialize(member, Compact(reflector.JsonSerializerOptions)),
-                    shaped is System.Collections.ICollection items ? items.Count : -1);
-            }
+            // Code-Exec clips only text values; the live object is bounded here: at most MaxItems items, presented ONCE by RQL
+            // (as any tool's result), which keeps whole items up to its output budget ("N results (of M)"). The text is what the
+            // binding would show for the object; one value too large even so (a huge nested list) returns its beginning.
+            var shaped = ResultValue.Shape(result.Value);
+            if (!Rql.ToolFormat.RqlToolBinding.Instance.TryPresent(shaped, out var text))
+                return shaped; // RQL cannot present it: the binding reports that as the error
+            return text.Length <= ResultValue.MaxSerializedChars
+                ? text
+                : OutputLimits.Clip(text, OutputLimits.DefaultValueChars, "this is the result as text; " + OutputLimits.ValueHint);
         }
-
-        // The reflector's options without indentation, built once per options instance (System.Text.Json caches its
-        // metadata per instance, so a fresh copy per call would rebuild it every time).
-        static (System.Text.Json.JsonSerializerOptions Source, System.Text.Json.JsonSerializerOptions Compact)? _compact;
-
-        static System.Text.Json.JsonSerializerOptions Compact(System.Text.Json.JsonSerializerOptions source)
-        {
-            if (_compact is { } c && ReferenceEquals(c.Source, source)) return c.Compact;
-            var compact = new System.Text.Json.JsonSerializerOptions(source) { WriteIndented = false };
-            _compact = (source, compact);
-            return compact;
-        }
-
-        static SerializedMember Scalar(string typeName, string json) =>
-            new SerializedMember { name = JsonSchema.Result, typeName = typeName }.SetJsonValue(json);
 
         /// <summary>
         /// With the default usings System and UnityEngine, <c>Object</c> and <c>Random</c> are ambiguous (CS0104) — the two
@@ -338,15 +318,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
         static readonly (string Name, string Target)[] HostAliases = { ("Object", "UnityEngine.Object"), ("Random", "UnityEngine.Random") };
 
-        static string ParameterName(SerializedMember parameter, int index) => parameter.name ?? $"param{index}";
-
-        /// <summary>An unknown type name fails here, by name, instead of surfacing as an untyped <c>object</c> variable.</summary>
-        static Type ParameterType(SerializedMember parameter, int index) =>
-            string.IsNullOrEmpty(parameter.typeName)
-                ? typeof(object)
-                : TypeUtils.GetType(parameter.typeName)
-                    ?? throw new Exception($"Parameter '{ParameterName(parameter, index)}': type '{parameter.typeName}' not found.");
-
         static string[] DefaultUsings()
         {
             var usings = new List<string>
@@ -366,8 +337,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         /// Code with top-level statements is always a snippet (its own helper types may reuse the name); code with only
         /// type declarations and none of them the entry point is an error, since as a snippet nothing would run.
         /// </summary>
-        internal static string? FullSourceEntryType(string code, string className, string methodName)
+        internal static string? FullSourceEntryType(string code, string className, string methodName) =>
+            FullSourceEntryType(code, className, methodName, out _);
+
+        /// <param name="declaration">The entry class's declaration (its method's parameters type the values); null for a snippet.</param>
+        internal static string? FullSourceEntryType(string code, string className, string methodName, out TypeDeclarationSyntax? declaration)
         {
+            declaration = null;
             // Parsed as a script, the way the snippet writer reads it: anything but a type or namespace is snippet code.
             var script = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(code, ScriptParseOptions).GetRoot();
             if (script.Members.Any(m => !(m is BaseNamespaceDeclarationSyntax || m is BaseTypeDeclarationSyntax || m is DelegateDeclarationSyntax)))
@@ -383,13 +359,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 var fullName = RuntimeName(type);
                 if (type.Identifier.Text != className && fullName != className)
                     continue;
-                if (type.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName && m.Modifiers.Any(SyntaxKind.StaticKeyword)))
+                if (EntryMethods(type, methodName).Any())
+                {
+                    declaration = type;
                     return fullName;
+                }
                 throw new Exception($"Class '{className}' is declared, but it has no static method '{methodName}'.");
             }
             throw new Exception($"'csharpCode' declares no class '{className}' and has no statements to run. " +
                 "Set 'className' / 'methodName' to the entry point, or write plain statements.");
         }
+
+        /// <summary>The static methods named <paramref name="methodName"/> of <paramref name="type"/> (the entry point's overloads).</summary>
+        internal static IEnumerable<MethodDeclarationSyntax> EntryMethods(TypeDeclarationSyntax type, string methodName) =>
+            type.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName && m.Modifiers.Any(SyntaxKind.StaticKeyword));
 
         static readonly CSharpParseOptions ScriptParseOptions = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, SourceCodeKind.Script);
 

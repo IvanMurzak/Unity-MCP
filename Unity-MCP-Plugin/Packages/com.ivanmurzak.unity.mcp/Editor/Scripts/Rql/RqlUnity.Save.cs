@@ -133,7 +133,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
                     // Two targets saving to one prefab path (one GameObject reached twice included): the second save would fail
                     // after the first one happened.
                     case "SaveAsPrefab" when record.Item is GameObject && record.Args[0] is string text:
-                        var path = UnityEngine_GameObject_Adapter.PrefabPath(text);
+                        var path = UnityEngine_GameObject_EditorAdapter.PrefabPath(text);
                         if (prefabPaths.TryGetValue(path, out var earlier))
                             return $"'{path}' is also the path of {Engine.RefOf(earlier)} in this call: give each GameObject its own prefab path";
                         prefabPaths[path] = record.Item;
@@ -228,7 +228,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
             var removed = new HashSet<Component>();
             foreach (var target in destroying)
             {
-                var blockers = UnityEngine_Component_Adapter.Blockers(target);
+                var blockers = UnityEngine_Component_EditorAdapter.Blockers(target);
                 foreach (var (blocker, reason) in blockers)
                     if (!destroying.Contains(blocker))
                         return Refused(target, reason + " (or in the same call)");

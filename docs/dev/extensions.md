@@ -14,7 +14,7 @@ the player opt-in constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`, like the core'
 player build without `UNITY_MCP_RUNTIME` leaves the core's Runtime assembly out, and a module Runtime
 assembly without the constraint would then fail that build (CS0246).
 `Tests~/EngineFree/PlayerOptInTests.cs` checks it for the core, every module and the template. The
-gate generation moved to 54 with it, so a module built for an earlier core is skipped, not compiled
+gate generation moved to 55 with it, so a module built for an earlier core is skipped, not compiled
 into such a player.
 
 Why the core version and not only the gate defines: the defines live in the consumer's

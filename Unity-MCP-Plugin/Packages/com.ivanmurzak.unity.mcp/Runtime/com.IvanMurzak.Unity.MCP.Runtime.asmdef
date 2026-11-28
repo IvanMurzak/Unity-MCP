@@ -16,15 +16,24 @@
         "Microsoft.Extensions.Logging.Abstractions.dll",
         "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "Microsoft.AspNetCore.SignalR.Client.dll",
-        "Microsoft.AspNetCore.SignalR.Client.Core.dll"
+        "Microsoft.AspNetCore.SignalR.Client.Core.dll",
+        "Rql.Contracts.dll",
+        "Rql.Parser.dll",
+        "Rql.Execution.dll"
     ],
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_54",
+        "UNITY_MCP_DEPS_55",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_EDITOR || UNITY_MCP_RUNTIME"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_RQL_PHYSICS"
+        }
+    ],
     "noEngineReferences": false
 }

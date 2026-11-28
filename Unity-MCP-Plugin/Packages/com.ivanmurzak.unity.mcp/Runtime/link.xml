@@ -9,6 +9,50 @@
   <assembly fullname="com.IvanMurzak.McpPlugin.Common" preserve="all"/>
   <assembly fullname="com.IvanMurzak.ReflectorNet" preserve="all"/>
 
+  <!-- RQL: the value layer of the runtime tools (tool arguments and results); it reaches members by reflection -->
+  <assembly fullname="Rql.Contracts" preserve="all"/>
+  <assembly fullname="Rql.Parser" preserve="all"/>
+  <assembly fullname="Rql.Execution" preserve="all"/>
+
+  <!--
+    Engine members that only RQL's reflection reaches would be stripped from players (IL2CPP strips engine code at every
+    level). Kept for the engine types the plugin's RQL adapters configure (their member lists must exist, e.g. the Scene
+    whitelist) and the values tools pass most. A game whose tools read other engine components fully adds its own
+    link.xml, e.g. <assembly fullname="UnityEngine.CoreModule" preserve="all"/> (about 5 MB more on WebGL).
+  -->
+  <assembly fullname="UnityEngine.CoreModule">
+    <type fullname="UnityEngine.Object" preserve="all"/>
+    <type fullname="UnityEngine.GameObject" preserve="all"/>
+    <type fullname="UnityEngine.Component" preserve="all"/>
+    <type fullname="UnityEngine.Behaviour" preserve="all"/>
+    <type fullname="UnityEngine.MonoBehaviour" preserve="all"/>
+    <type fullname="UnityEngine.Transform" preserve="all"/>
+    <type fullname="UnityEngine.Renderer" preserve="all"/>
+    <type fullname="UnityEngine.MeshRenderer" preserve="all"/>
+    <type fullname="UnityEngine.MeshFilter" preserve="all"/>
+    <type fullname="UnityEngine.Mesh" preserve="all"/>
+    <type fullname="UnityEngine.Material" preserve="all"/>
+    <type fullname="UnityEngine.Camera" preserve="all"/>
+    <type fullname="UnityEngine.Light" preserve="all"/>
+    <type fullname="UnityEngine.SceneManagement.Scene" preserve="all"/>
+    <type fullname="UnityEngine.Vector2" preserve="all"/>
+    <type fullname="UnityEngine.Vector3" preserve="all"/>
+    <type fullname="UnityEngine.Vector4" preserve="all"/>
+    <type fullname="UnityEngine.Vector2Int" preserve="all"/>
+    <type fullname="UnityEngine.Vector3Int" preserve="all"/>
+    <type fullname="UnityEngine.Quaternion" preserve="all"/>
+    <type fullname="UnityEngine.Color" preserve="all"/>
+    <type fullname="UnityEngine.Color32" preserve="all"/>
+    <type fullname="UnityEngine.Bounds" preserve="all"/>
+    <type fullname="UnityEngine.BoundsInt" preserve="all"/>
+    <type fullname="UnityEngine.Rect" preserve="all"/>
+    <type fullname="UnityEngine.RectInt" preserve="all"/>
+    <type fullname="UnityEngine.LayerMask" preserve="all"/>
+    <type fullname="UnityEngine.Gradient" preserve="all"/>
+    <type fullname="UnityEngine.GradientColorKey" preserve="all"/>
+    <type fullname="UnityEngine.GradientAlphaKey" preserve="all"/>
+  </assembly>
+
   <!-- Dependency assemblies in Unity Project -->
   <assembly fullname="com.IvanMurzak.Unity.MCP.Runtime" preserve="all"/>
   <assembly fullname="com.IvanMurzak.Unity.MCP.Tests" preserve="all"/>

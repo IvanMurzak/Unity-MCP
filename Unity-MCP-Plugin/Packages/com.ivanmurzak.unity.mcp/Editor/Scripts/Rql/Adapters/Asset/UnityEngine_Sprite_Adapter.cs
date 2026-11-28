@@ -38,7 +38,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters
                     if (string.IsNullOrEmpty(path)) { reason = $"texture '{texture.name}' is not an asset"; return AdapterOutcome.Failed; }
                     break;
                 case string text:
-                    if (!UnityEngine_Object_Adapter.TryAssetPath(text, out path)) return AdapterOutcome.NotHandled;
+                    if (!Runtime.Rql.Adapters.UnityEngine_Object_Adapter.TryAssetPath(text, out path)) return AdapterOutcome.NotHandled;
                     int hash = path.LastIndexOf('#');
                     if (hash > 0) { name = path.Substring(hash + 1); path = path.Substring(0, hash); }
                     break;
