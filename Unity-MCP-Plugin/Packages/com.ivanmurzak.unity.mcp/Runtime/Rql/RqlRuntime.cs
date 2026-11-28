@@ -74,14 +74,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             var types = new List<Type> { typeof(UnityRuntimeModule) };
 #if UNITY_EDITOR
-            // An Editor-only asmdef need not reference UnityEditor (the compiler drops unused references): ask the pipeline.
-            // Not "compiled into players": that set follows the player defines, and an assembly behind UNITY_EDITOR ||
-            // UNITY_MCP_RUNTIME drops out of it without the opt-in. Test assemblies are left out as well. A precompiled
-            // DLL is in no list: it must not reference UnityEditor.
-            var editorOnly = UnityEditor.Compilation.CompilationPipeline
-                .GetAssemblies(UnityEditor.Compilation.AssembliesType.Editor)
-                .ToDictionary(a => a.name, a => (a.flags & UnityEditor.Compilation.AssemblyFlags.EditorAssembly) != 0);
-            bool EditorOnly(Assembly a) => editorOnly.TryGetValue(a.GetName().Name, out var editor)
+            // Test assemblies are left out as well. A precompiled DLL is in no list: it must not reference UnityEditor.
+            var compiled = EditorOnlyByAssemblyName();
+            bool EditorOnly(Assembly a) => compiled.TryGetValue(a.GetName().Name, out var editor)
                 ? editor || References(a, "nunit.framework")
                 : References(a, "UnityEditor");
 #else
@@ -99,6 +94,18 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             }
             return types;
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Every assembly Unity compiles in this project, by name, and whether it is Editor-only. An Editor-only asmdef need
+        /// not reference UnityEditor (the compiler drops unused references), so the pipeline is asked. Not "compiled into
+        /// players": that set follows the player defines, and an assembly behind UNITY_EDITOR || UNITY_MCP_RUNTIME drops out
+        /// of it without the opt-in.
+        /// </summary>
+        internal static Dictionary<string, bool> EditorOnlyByAssemblyName() => UnityEditor.Compilation.CompilationPipeline
+            .GetAssemblies(UnityEditor.Compilation.AssembliesType.Editor)
+            .ToDictionary(a => a.name, a => (a.flags & UnityEditor.Compilation.AssemblyFlags.EditorAssembly) != 0, StringComparer.Ordinal);
+#endif
 
         private static bool References(Assembly assembly, string name) =>
             assembly.GetReferencedAssemblies().Any(a => a.Name == name || (a.Name?.StartsWith(name + ".", StringComparison.Ordinal) ?? false));

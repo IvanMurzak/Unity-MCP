@@ -45,7 +45,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// </summary>
         static readonly string[] OurNames =
         {
-            "com.IvanMurzak", "McpPlugin", "ReflectorNet", "'R3'", "R3.", "using R3;", "Microsoft.AspNetCore", "SignalR",
+            "com.IvanMurzak", "McpPlugin", "ReflectorNet", "'Rql'", "Rql.", "'R3'", "R3.", "using R3;", "Microsoft.AspNetCore", "SignalR",
             "Microsoft.Extensions", "System.Text.Json", "'Json' does not exist in the namespace 'System.Text'",
         };
 

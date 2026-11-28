@@ -14,9 +14,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql;
 using Rql;
 using UnityEditor;
-using UnityEditor.Compilation;
 using UnityEditor.TestTools.TestRunner.Api;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql
@@ -96,13 +96,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
 
         static List<RqlTest> Discover()
         {
-            // PlayMode = not Editor-only, as the Test Framework decides it. Not "compiled into players": that set follows
-            // the player defines, and a PlayMode test assembly behind UNITY_EDITOR || UNITY_MCP_RUNTIME drops out of it.
-            var playerAssemblies = new HashSet<string>(
-                CompilationPipeline.GetAssemblies(AssembliesType.Editor)
-                    .Where(a => (a.flags & UnityEditor.Compilation.AssemblyFlags.EditorAssembly) == 0)
-                    .Select(a => a.name),
-                StringComparer.Ordinal);
+            // PlayMode = not Editor-only, as the Test Framework decides it.
+            var editorOnly = RqlRuntime.EditorOnlyByAssemblyName();
             var category = NUnit("Category");
             var categoryName = category?.GetProperty("Name");
             var explicitAttr = NUnit("Explicit");
@@ -149,7 +144,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
                             fixture = fixture.Name,
                             @namespace = fixture.Namespace ?? "",
                             assembly = assembly,
-                            mode = playerAssemblies.Contains(assembly) ? nameof(TestMode.PlayMode) : nameof(TestMode.EditMode),
+                            mode = editorOnly.TryGetValue(assembly, out var editor) && !editor ? nameof(TestMode.PlayMode) : nameof(TestMode.EditMode),
                             categories = Categories(method).Concat(info.categories).Distinct().ToList(),
                             parameterized = parameterized,
                             @explicit = info.@explicit || Has(method, explicitAttr),

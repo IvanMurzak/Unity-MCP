@@ -13,9 +13,9 @@ Every assembly a module compiles into players (its Runtime asmdef and its PlayMo
 the player opt-in constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`, like the core's Runtime assembly: a
 player build without `UNITY_MCP_RUNTIME` leaves the core's Runtime assembly out, and a module Runtime
 assembly without the constraint would then fail that build (CS0246).
-`Tests~/EngineFree/PlayerOptInTests.cs` checks it for the core, every module and the template. The
-gate generation moved to 55 with it, so a module built for an earlier core is skipped, not compiled
-into such a player.
+`Tests~/EngineFree/PlayerOptInTests.cs` checks it for the core, every module and the template. A
+third-party extension names no core release, so the gate generation moved with it (see
+`NuGetConfig.DependencyGenerationDefine`): one built before is skipped, not compiled into such a player.
 
 Why the core version and not only the gate defines: the defines live in the consumer's
 `ProjectSettings` and outlive a core update. Until the new core's resolver has run they still satisfy

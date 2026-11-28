@@ -24,8 +24,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
     /// <summary>
     /// Build preprocessor that extracts and merges link.xml files from all packages.
     /// This ensures proper code stripping preservation during IL2CPP builds (Unity reads link.xml files from Assets/
-    /// only): without it an IL2CPP player that includes Unity-MCP strips what SignalR needs and fails on start
-    /// (TypeInitializationException in HubConnection). Unity-MCP's own link.xml files are merged only into builds
+    /// only): without it an IL2CPP player that includes Unity-MCP strips what it reaches by reflection (SignalR:
+    /// TypeInitializationException in HubConnection; RQL and the engine members its values need). Unity-MCP's own link.xml files are merged only into builds
     /// that include it (<see cref="PlayerBuildOptIn"/>).
     /// </summary>
     public class LinkExtractor : IPreprocessBuildWithReport, IPostprocessBuildWithReport
@@ -44,8 +44,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             DeleteMergedFolder();
 
             // Without the player opt-in the build has no Unity-MCP assembly to preserve. Merging our link.xml anyway
-            // would make Unity keep its own copies of the BCL assemblies it lists (Microsoft.Extensions.*, Microsoft.Bcl.*
-            // from the BCLExtensions of Unity 6.6 and newer) in a player that never uses them. The link.xml files of
+            // would make Unity keep the engine types it lists, and its own copies of the BCL assemblies (Microsoft.Extensions.*,
+            // Microsoft.Bcl.* from the BCLExtensions of Unity 6.6 and newer), in a player that never uses them. The link.xml files of
             // other packages are still merged.
             CreateMergedLinkFromPackages(includeUnityMcp: PlayerBuildOptIn.IsIncludedIn(report));
         }

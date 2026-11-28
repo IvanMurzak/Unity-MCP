@@ -24,8 +24,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         public readonly string Version;
 
         /// <summary>
-        /// If true, this DLL is included in game builds (all platforms).
-        /// If false, the DLL is editor-only (excluded from builds via PluginImporter).
+        /// If true, the runtime plugin needs this package: its DLLs and everything they need reach game builds with the
+        /// player opt-in (<see cref="NuGetBuildInclusion"/>). If false, its DLLs stay in the Editor unless another package
+        /// brings them into builds.
         /// </summary>
         public readonly bool IncludeInBuild;
 

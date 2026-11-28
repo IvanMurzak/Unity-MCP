@@ -64,8 +64,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// constraint: the main assemblies are simply skipped, the compile SUCCEEDS, the domain
         /// reloads, and the new resolver restores the correct DLLs and adds this define — the same
         /// self-healing two-pass path a clean install already takes.</para>
-        /// <para>54 moved with no pin change: the player opt-in (<see cref="RuntimeOptInDefine"/>). An extension built
-        /// for 53 has a Runtime assembly without <see cref="PlayerBuildDefineConstraint"/>, which would compile into a
+        /// <para>55 moved with no pin change: the player opt-in (<see cref="RuntimeOptInDefine"/>). An extension built
+        /// for an earlier generation has a Runtime assembly without <see cref="PlayerBuildDefineConstraint"/>, which would compile into a
         /// player that no longer has the plugin's Runtime assembly (CS0246, a failed build). A first-party one is
         /// skipped anyway (it names its plugin release); the move skips a third-party one too, until it is rebuilt
         /// on the extension template.</para>
@@ -113,12 +113,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// Top-level NuGet package dependencies.
         /// Transitive dependencies are resolved automatically from .nuspec metadata.
         ///
-        /// includeInBuild: true  = DLL included in game builds (runtime dependency)
-        /// includeInBuild: false = editor-only DLL (excluded from builds)
+        /// includeInBuild: see <see cref="NuGetPackage.IncludeInBuild"/>
         /// </summary>
         public static readonly NuGetPackage[] Packages =
         {
-            // --- Runtime dependencies (included in game builds) ---
+            // --- Runtime dependencies (in game builds with the player opt-in) ---
             // v8 pinned to match what McpPlugin.dll (netstandard2.1) is compiled against.
             // Higher versions cause MissingMethodException at runtime in Unity versions
             // whose built-in BCL doesn't override our NuGet install (e.g. Unity 6.5).
@@ -177,7 +176,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // System.Text.Json 8.0.5, satisfied by the newer pin above.
             new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0",  includeInBuild: true),
 
-            // --- Editor-only dependencies (excluded from builds) ---
+            // --- Editor-only dependencies ---
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
             // Pinned to 4.8.0 so transitive System.Collections.Immutable stays at 7.0.0
             // (forward-compatible with Unity 6.6's built-in 8.0.0). Roslyn 4.14 requires

@@ -28,7 +28,8 @@
     resolver does not clear it): define `UNITY_MCP_RUNTIME`, or delete `Assets/Plugins/NuGet` so that version restores
     it.
   - IL2CPP: Unity-MCP's `link.xml` is merged into `Assets/packages-merged-link` only for a build that includes it, so a
-    build without it no longer keeps Unity's own BCL assemblies that `link.xml` lists (Unity 6.6 and newer).
+    build without it no longer keeps the engine types and Unity's own BCL assemblies (Unity 6.6 and newer) that
+    `link.xml` lists.
   - The NuGet gate generation moves to `UNITY_MCP_DEPS_55` (no pin change). An extension built for an earlier plugin has
     a Runtime assembly without the constraint, which would compile into a player that no longer has the plugin's Runtime
     assembly: Unity skips it instead (first-party extensions are re-released for this plugin; the startup check moves
