@@ -5,7 +5,7 @@ Packages/com.ivanmurzak.unity.mcp/
 ├── Runtime/
 │   ├── UnityMcpPluginRuntime.cs      # Runtime singleton (+ .Static.cs)
 │   ├── Data/                         # ObjectRef hierarchy, GameObjectData, etc.
-│   ├── Converter/                    # Json/ and Reflection/ converters
+│   ├── Rql/                          # RQL value layer shared with players: adapters, UnityRuntimeModule, RqlRuntime, ToolFormat/ (tool binding)
 │   ├── Logger/                       # UnityLogger, factory, provider
 │   ├── Extensions/                   # Extension methods
 │   └── Utils/                        # MainThread dispatcher
@@ -24,7 +24,7 @@ Packages/com.ivanmurzak.unity.mcp/
 ├── Tests/
 │   ├── Editor/                       # EditMode tests
 │   └── Runtime/                      # PlayMode tests
-└── Plugins/                          # Bundled DLLs (McpPlugin, ReflectorNet)
+└── Plugins/                          # Bundled DLLs (McpPlugin, ReflectorNet, Rql)
 ```
 
 ## Key Classes

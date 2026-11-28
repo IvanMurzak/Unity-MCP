@@ -47,7 +47,7 @@ Before performing any code review, you **MUST** read the project constitution: [
 - **Commands**: See [commands/](commands/) for utility scripts (release, tests).
 
 ## Project Conventions
-- **MCP Tools**: Implemented using attributes in the Plugin. Reflection-based access via `ReflectorNet`.
+- **MCP Tools**: Implemented using attributes in the Plugin; McpPlugin invokes them through `ReflectorNet` (MethodWrapper). Tool arguments and results are RQL values (`Runtime/Rql`, `Editor/Scripts/Rql`).
 - **Documentation**:
     - [Unity-MCP.wiki](Unity-MCP.wiki/) for user docs.
     - [docs/](docs/) for translations and repo docs.

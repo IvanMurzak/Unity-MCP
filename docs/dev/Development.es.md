@@ -239,11 +239,10 @@ El componente Runtime proporciona la infraestructura principal compartida entre 
    - Ejecución basada en cola en el bucle Update de Unity
    - Fundamental para la ejecución segura de operaciones MCP
 
-3. **Serialización de tipos Unity** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/), [Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - Serialización JSON personalizada para tipos de Unity (GameObject, Component, Transform, Vector3, Quaternion, etc.)
-   - Convierte objetos de Unity a formato de referencia (`GameObjectRef`, `ComponentRef`) con seguimiento de instanceID
-   - Se integra con ReflectorNet para la introspección de objetos y la serialización de componentes
-   - Proporciona esquemas JSON para las definiciones de tipos del protocolo MCP
+3. **Valores de las herramientas: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - Los esquemas, argumentos y resultados de las herramientas son valores RQL (`RqlToolBindingCore`), en el Editor y en las builds del juego
+   - Los adaptadores de tipos de Unity (GameObject, Component, Transform, Vector3, Color, Scene, etc.) se comparten entre el Editor y el reproductor; el Editor añade los miembros de Undo, prefabs y assets
+   - McpPlugin invoca los métodos de las herramientas mediante ReflectorNet (MethodWrapper); no hay convertidores de ReflectorNet para tipos de Unity
 
 4. **Registro y diagnósticos** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Conecta Microsoft.Extensions.Logging con la consola de Unity con niveles codificados por color

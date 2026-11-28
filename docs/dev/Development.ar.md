@@ -289,11 +289,10 @@ graph LR
    - تنفيذ قائم على قائمة انتظار في حلقة Update الخاصة بـ Unity
    - ضروري لتنفيذ عمليات MCP بأمان من حيث الخيوط
 
-3. **تسلسل أنواع Unity** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/)، [Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - تسلسل JSON مخصص لأنواع Unity (GameObject وComponent وTransform وVector3 وQuaternion وغيرها)
-   - يحوّل كائنات Unity إلى صيغة مرجعية (`GameObjectRef`، `ComponentRef`) مع تتبع instanceID
-   - يتكامل مع ReflectorNet لفحص الكائنات وتسلسل المكوّنات
-   - يوفر مخططات JSON لتعريفات الأنواع في بروتوكول MCP
+3. **قيم الأدوات: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - مخططات الأدوات ووسائطها ونتائجها قيم RQL (`RqlToolBindingCore`)، في المحرر وفي بنيات اللعبة
+   - محوّلات الأنواع لأنواع Unity (GameObject وComponent وTransform وVector3 وColor وScene وغيرها) مشتركة بين المحرر والمشغّل؛ ويضيف المحرر أعضاء Undo والقوالب الجاهزة والأصول
+   - يستدعي McpPlugin توابع الأدوات عبر ReflectorNet (MethodWrapper)؛ لا توجد محوّلات ReflectorNet لأنواع Unity
 
 4. **التسجيل والتشخيص** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)، [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - يربط Microsoft.Extensions.Logging بـ Unity Console مع مستويات مرمّزة بالألوان
