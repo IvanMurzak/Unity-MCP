@@ -21,7 +21,6 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
-using com.IvanMurzak.ReflectorNet.Model;
 using MethodUtils = com.IvanMurzak.ReflectorNet.Utils.MethodUtils;
 using Rql;
 using Rql.Execution;
@@ -107,7 +106,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat
             var required = new JsonArray();
             foreach (var p in AgentParameters(method))
             {
-                var text = (p.GetCustomAttribute<RqlArgumentAttribute>()?.Description ?? p.GetCustomAttribute<DescriptionAttribute>()?.Description)?.Trim();
+                var text = p.GetCustomAttribute<DescriptionAttribute>()?.Description?.Trim();
                 var schema = Simple(p.ParameterType);
                 if (schema == null)
                 {
@@ -311,21 +310,32 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat
                     return response;
                 case string s:
                     return ResponseCallTool.Success(s);
-                case SerializedMember member:
-                    return ResponseCallTool.Success(Render(member));
                 default:
-                    return com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() =>
-                    {
-                        var presented = Engine.Present(value);
-                        // A value RQL could not present is reported as an error, not as success with error text.
-                        if (!presented.Ok) return ResponseCallTool.Error(Show(presented));
-                        // One object (not a list) reads as the object itself, without a "1 result" header.
-                        return ResponseCallTool.Success(Engine.Types.Info(value.GetType()).Kind != TypeKind.List && presented.Items is { Count: 1 } one
-                            ? AgentFormat.Cell(one[0])
-                            : Show(presented));
-                    });
+                    var (ok, text) = Present(value);
+                    // A value RQL could not present is reported as an error, not as success with error text.
+                    return ok ? ResponseCallTool.Success(text) : ResponseCallTool.Error(text);
             }
         }
+
+        /// <summary>A returned value as the agent text of its result (a string as it is), e.g. to measure it first.</summary>
+        internal string Text(object? value) => value switch
+        {
+            null => "null",
+            string s => s,
+            _ => Present(value).text,
+        };
+
+        // The value as RQL presents it; false = RQL could not present it (the text is the error).
+        private (bool ok, string text) Present(object value) =>
+            com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() =>
+            {
+                var presented = Engine.Present(value);
+                if (!presented.Ok) return (false, Show(presented));
+                // One object (not a list) reads as the object itself, without a "1 result" header.
+                return (true, Engine.Types.Info(value.GetType()).Kind != TypeKind.List && presented.Items is { Count: 1 } one
+                    ? AgentFormat.Cell(one[0])
+                    : Show(presented));
+            });
 
         /// <summary>
         /// A presented value as text: a list of flat objects as rows ("2 results / name|count / a|1 …", like rql-query
@@ -354,20 +364,5 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat
             && (block.MimeType == com.IvanMurzak.McpPlugin.Common.Consts.MimeType.TextJson || block.Text == json);
 
         private static ContentBlock Text(string text) => new ContentBlock { Type = com.IvanMurzak.McpPlugin.Common.Consts.ContentType.Text, Text = text };
-
-        /// <summary>csharp-exec's result: "System.Int32: 42"; nested fields / properties as compact text.</summary>
-        private string Render(SerializedMember member)
-        {
-            var value = member.valueJsonElement is JsonElement e && e.ValueKind != JsonValueKind.Undefined ? JsonSerializer.SerializeToNode(e) : null;
-            var text = member.typeName + ": " + _compact.Render(value);
-            if (member.fields is { Count: > 0 } || member.props is { Count: > 0 })
-            {
-                var nested = new JsonObject();
-                foreach (var f in (member.fields ?? new SerializedMemberList()).Concat(member.props ?? new SerializedMemberList()))
-                    nested[f.name ?? "?"] = f.valueJsonElement is JsonElement fe ? JsonSerializer.SerializeToNode(fe) : null;
-                text += "\n" + _compact.Render(nested);
-            }
-            return text;
-        }
     }
 }

@@ -11,11 +11,11 @@
 #nullable enable
 using System;
 using System.Collections;
+using System.Linq;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.Unity.MCP.Editor.API;
 using com.IvanMurzak.Unity.MCP.Editor.Tests.Utils;
 using com.IvanMurzak.ReflectorNet;
-using com.IvanMurzak.ReflectorNet.Model;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -25,14 +25,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
     public class CSharpExecTests : BaseTest
     {
         const string GO_ABC = "ABC";
-
-#if UNITY_6000_5_OR_NEWER
-        static ulong GetGameObjectInstanceId(GameObject go)
-            => UnityEngine.EntityId.ToULong(go.GetEntityId());
-#else
-        static int GetGameObjectInstanceId(GameObject go)
-            => go.GetInstanceID();
-#endif
 
         [Test]
         public void Script_Execute_DisablesGameObject()
@@ -238,18 +230,11 @@ public class Script
                     toolMethod: typeof(Tool_Script).GetMethod(nameof(Tool_Script.Execute)),
                     jsonProvider: () =>
                     {
-                        var instanceId = GetGameObjectInstanceId(gameObjectEx.GameObject!);
                         return $@"{{
                             ""csharpCode"": {JsonEscape(csharpCode)},
                             ""className"": ""Script"",
                             ""methodName"": ""Main"",
-                            ""parameters"": [
-                                {{
-                                    ""name"": ""goRef"",
-                                    ""typeName"": ""AIGD.GameObjectRef"",
-                                    ""value"": {{ ""instanceID"": {instanceId} }}
-                                }}
-                            ]
+                            ""parameters"": {JsonEscape($"{{goRef: ref(\"{com.IvanMurzak.Unity.MCP.Editor.Rql.RqlUnity.Engine.RefOf(gameObjectEx.GameObject!)}\")}}")}
                         }}";
                     }))
                 .AddChild(new ValidateToolResultExecutor())
@@ -283,19 +268,12 @@ if (go != null)
                     toolMethod: typeof(Tool_Script).GetMethod(nameof(Tool_Script.Execute)),
                     jsonProvider: () =>
                     {
-                        var instanceId = GetGameObjectInstanceId(gameObjectEx.GameObject!);
                         return $@"{{
                             ""csharpCode"": {JsonEscape(methodBody)},
                             ""className"": ""Script"",
                             ""methodName"": ""Main"",
                             ""isMethodBody"": true,
-                            ""parameters"": [
-                                {{
-                                    ""name"": ""goRef"",
-                                    ""typeName"": ""AIGD.GameObjectRef"",
-                                    ""value"": {{ ""instanceID"": {instanceId} }}
-                                }}
-                            ]
+                            ""parameters"": {JsonEscape($"{{goRef: {{$type: \"GameObjectRef\", Name: \"{GO_ABC}\"}}}}")}
                         }}";
                     }))
                 .AddChild(new ValidateToolResultExecutor())
@@ -333,18 +311,11 @@ public class Script
                     toolMethod: typeof(Tool_Script).GetMethod(nameof(Tool_Script.Execute)),
                     jsonProvider: () =>
                     {
-                        var instanceId = GetGameObjectInstanceId(gameObjectEx.GameObject!);
                         return $@"{{
                             ""csharpCode"": {JsonEscape(csharpCode)},
                             ""className"": ""Script"",
                             ""methodName"": ""Main"",
-                            ""parameters"": [
-                                {{
-                                    ""name"": ""go"",
-                                    ""typeName"": ""UnityEngine.GameObject"",
-                                    ""value"": {{ ""instanceID"": {instanceId} }}
-                                }}
-                            ]
+                            ""parameters"": {JsonEscape($"{{go: unity.find(\"{GO_ABC}\")}}")}
                         }}";
                     }))
                 .AddChild(new ValidateToolResultExecutor())
@@ -374,19 +345,12 @@ Debug.Log(""Disabled: "" + go.name);";
                     toolMethod: typeof(Tool_Script).GetMethod(nameof(Tool_Script.Execute)),
                     jsonProvider: () =>
                     {
-                        var instanceId = GetGameObjectInstanceId(gameObjectEx.GameObject!);
                         return $@"{{
                             ""csharpCode"": {JsonEscape(methodBody)},
                             ""className"": ""Script"",
                             ""methodName"": ""Main"",
                             ""isMethodBody"": true,
-                            ""parameters"": [
-                                {{
-                                    ""name"": ""go"",
-                                    ""typeName"": ""UnityEngine.GameObject"",
-                                    ""value"": {{ ""instanceID"": {instanceId} }}
-                                }}
-                            ]
+                            ""parameters"": {JsonEscape($"{{go: unity.find(\"{GO_ABC}\")}}")}
                         }}";
                     }))
                 .AddChild(new ValidateToolResultExecutor())
@@ -624,7 +588,7 @@ public class Script
                     var jsonResult = result.ToJson(reflector)!;
                     Debug.Log($"Void return result:\n{jsonResult}");
 
-                    Assert.IsTrue(jsonResult.Contains("System.Void"), "Result should contain System.Void");
+                    Assert.AreEqual("Success", string.Join("\n", result.Value!.Content.Select(c => c.Text)), "nothing returned reads Success");
 
                     return result;
                 });
@@ -667,7 +631,7 @@ public class Script
                     var jsonResult = result.ToJson(reflector)!;
                     Debug.Log($"Null return result:\n{jsonResult}");
 
-                    Assert.IsTrue(jsonResult.Contains("String") || jsonResult.Contains("string"), "Result should contain string type");
+                    Assert.AreEqual("null", string.Join("\n", result.Value!.Content.Select(c => c.Text)), "a typed null reads null");
 
                     return result;
                 });

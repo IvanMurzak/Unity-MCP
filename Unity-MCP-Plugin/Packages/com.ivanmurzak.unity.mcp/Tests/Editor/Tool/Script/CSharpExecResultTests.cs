@@ -126,7 +126,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
                      {
                          $"a string to {OutputLimits.DefaultValueChars} characters",
                          $"a collection to {Tool_Script.ResultValue.MaxItems} items",
-                         $"over {Tool_Script.ResultValue.MaxSerializedChars} characters as JSON comes back as the first {OutputLimits.DefaultValueChars}",
+                         $"over {Tool_Script.ResultValue.MaxSerializedChars} characters as text comes back as its first {OutputLimits.DefaultValueChars}",
                          $"errors to {OutputLimits.DefaultErrorChars} characters and {OutputLimits.MaxDiagnostics} compile errors",
                          $"a time budget of {Tool_Script.DefaultSnippetTimeoutMs / 1000} s",
                          $"at most {Tool_Script.MaxSnippetTimeoutMs / 1000} s and {Tool_Script.ToolTimeoutMarginMs / 1000} s less than the tool timeout",
@@ -176,8 +176,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         public static string DeferredForReload() => throw Tool_Script.ReloadPending();
 
         [Test]
-        public void ATypedNullIsNullNotTheStringNull() =>
-            Assert.AreEqual("System.String: null", Run("(string)null"));
+        public void ATypedNullReadsNullAndNothingReturnedSuccess()
+        {
+            Assert.AreEqual("null", Run("(string)null"));
+            Assert.AreEqual("Success", Run("var x = 1;"));
+        }
 
         [Test]
         public void NonFiniteNumbersAreReturned()
@@ -251,23 +254,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         }
 
         [Test]
-        public void AGraphTooLargeToSerializeWholeReturnsItsBeginning()
+        public void AGraphTooLargeToShowWholeIsBounded()
         {
-            // One object (not a collection) whose JSON is 270 000+ characters: only its beginning fits.
+            // One object (not a collection) holding 270 000+ characters: RQL's presentation keeps it within the result bound.
             var text = Run("new { items = Enumerable.Range(0, 900).Select(i => new { a = i, b = new string('y', 300) }).ToList() }");
-            StringAssert.Contains($"[truncated: {OutputLimits.DefaultValueChars} of ", text);
-            Assert.Less(text.Length, OutputLimits.DefaultValueChars + 2000); // + the quotes the JSON string escapes
+            StringAssert.StartsWith("{items:[{a:0,", text);
+            Assert.Less(text.Length, Tool_Script.ResultValue.MaxSerializedChars + 2000);
         }
 
         // A collection whose items are too large together keeps whole items and says how many it left out, instead of the
-        // first characters of its JSON (which lost the "more items" note and every item past the cut).
+        // first characters of its text (which would lose every item past the cut).
         [Test]
         public void ACollectionOfLargeItemsKeepsTheItemsThatFit()
         {
             var text = Run("Enumerable.Range(0, 900).Select(i => new { a = i, b = new string('y', 300) }).ToList()");
             StringAssert.DoesNotContain("[truncated:", text);
-            StringAssert.IsMatch(@"… \d+ more items \(first \d+ of 900 shown\)", text);
-            var shown = int.Parse(System.Text.RegularExpressions.Regex.Match(text, @"first (\d+) of 900").Groups[1].Value);
+            var shown = int.Parse(System.Text.RegularExpressions.Regex.Match(text, @"^(\d+) results \(of 900\)").Groups[1].Value);
             Assert.That(shown, Is.InRange(Tool_Script.ResultValue.MinItems, 899));
             Assert.Less(text.Length, Tool_Script.ResultValue.MaxSerializedChars);
         }
@@ -304,8 +306,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         public void EveryRunStartsWithFreshStatics()
         {
             const string code = "public static class Counter { public static int N; }\n++Counter.N";
-            StringAssert.Contains(": 1", Run(code));
-            StringAssert.Contains(": 1", Run(code));
+            Assert.AreEqual("1", Run(code));
+            Assert.AreEqual("1", Run(code));
         }
 
         // Mono never unloads: a snippet with a readonly lookup table (not state, Code-Exec 0.3.1) reuses its assembly, while
@@ -315,10 +317,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         public void OnlySnippetsWithStaticStateLoadAnAssemblyPerRun(string code, bool loadsPerRun)
         {
             const int runs = 3;
-            StringAssert.Contains(": 2", Run(code));
+            Assert.AreEqual("2", Run(code));
             var before = SnippetAssemblies();
             for (var i = 0; i < runs; i++)
-                StringAssert.Contains(": 2", Run(code));
+                Assert.AreEqual("2", Run(code));
             Assert.AreEqual(loadsPerRun ? runs : 0, SnippetAssemblies() - before);
         }
 

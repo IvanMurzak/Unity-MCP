@@ -111,13 +111,65 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         [Test]
         public void CSharpExecTakesNamedRqlParametersIncludingLiveObjects()
         {
-            StringAssert.Contains("RQL: SerializedMemberList", Listed(Plugin, Tool_Script.CSharpExecToolId).InputSchema.GetRawText());
+            StringAssert.Contains("RQL: SnippetParameters", Listed(Plugin, Tool_Script.CSharpExecToolId).InputSchema.GetRawText());
             var code = "public class Script { public static string Main(UnityEngine.GameObject go, int n) { return go.name + \":\" + (n * 7); } }";
             var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
                 JsonSerializer.Serialize(new { csharpCode = code, parameters = "{go: unity.find(\"Alpha\"), n: 6}" }));
             Assert.AreEqual(ResponseStatus.Success, r.Status, text);
-            StringAssert.Contains("System.String", text);
-            StringAssert.Contains("Alpha:42", text);
+            Assert.AreEqual("Alpha:42", text);
+        }
+
+        // Full mode: each value goes to the parameter of its name, coerced to the declared type (as rql-mutate's set does);
+        // a parameter with a default may be left out.
+        [Test]
+        public void CSharpExecCoercesValuesToTheDeclaredParameterTypes()
+        {
+            var code = "using UnityEngine; public class Script { public static string Main(Vector3 pos, Color color, GameObject go, float scale = 2) " +
+                "{ return (pos * scale).ToString(\"F1\") + \" \" + color.r + \" \" + go.name; } }";
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = code, parameters = "{go: unity.find(\"Alpha\"), color: {r: 1, g: 0, b: 0, a: 1}, pos: [1, 2, 3]}" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("(2.0, 4.0, 6.0) 1 Alpha", text);
+        }
+
+        // Snippet mode: each value is a variable of its own type; a typed literal names a struct's type, a list of one type is an array.
+        [Test]
+        public void CSharpExecSnippetVariablesTakeTheValuesTypes()
+        {
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId, JsonSerializer.Serialize(new
+            {
+                csharpCode = "$\"{go.name} {n + 1} {(speed * 2).ToString(System.Globalization.CultureInfo.InvariantCulture)} {at.y} {ns.Sum()} {label.Length}\"",
+                parameters = "{go: unity.find(\"Alpha\"), n: 6, speed: 1.25, at: {$type: \"Vector3\", x: 1, y: 5, z: 3}, ns: [1, 2, 3], label: \"abc\"}",
+            }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            Assert.AreEqual("Alpha 7 2.5 5 6 3", text);
+        }
+
+        // The result is the plain object RQL presents: a struct with its members, not a serialized-member envelope.
+        [Test]
+        public void CSharpExecReturnsThePresentedValue()
+        {
+            var (r, text) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "new Vector3(1, 2, 3)" }));
+            Assert.AreEqual(ResponseStatus.Success, r.Status, text);
+            StringAssert.DoesNotContain("typeName", text);
+            StringAssert.Contains("1", text);
+            StringAssert.Contains("3", text);
+        }
+
+        [Test]
+        public void CSharpExecNamesAParameterTheMethodDoesNotTake()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // the tool logs its error response
+            var code = "public class Script { public static int Main(int count) { return count; } }";
+            var (unknown, unknownText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = code, parameters = "{cuont: 1}" }));
+            Assert.AreEqual(ResponseStatus.Error, unknown.Status, unknownText);
+            StringAssert.Contains("no parameter 'cuont'", unknownText);
+            StringAssert.Contains("count", unknownText);
+            var (missing, missingText) = Call(Plugin, Tool_Script.CSharpExecToolId, JsonSerializer.Serialize(new { csharpCode = code }));
+            Assert.AreEqual(ResponseStatus.Error, missing.Status, missingText);
+            StringAssert.Contains("give a value for 'count'", missingText);
         }
 
         // A null parameter is passed as null (its JSON is "null"), not a NullReferenceException.
@@ -131,8 +183,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             StringAssert.Contains("no label", text);
         }
 
-        // A parameter expression that names nothing (e.g. the objects source used as a value) and a list each get a reason the
-        // agent can act on, not "Missing values are not supported".
+        // A parameter expression that names nothing (e.g. the objects source used as a value), a list without one item type
+        // and an untyped object literal in snippet mode each get a reason the agent can act on.
         [Test]
         public void CSharpExecExplainsParametersItCannotPass()
         {
@@ -140,12 +192,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             var (missing, missingText) = Call(Plugin, Tool_Script.CSharpExecToolId,
                 JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{x: objects.first(name == \"Alpha\")}" }));
             Assert.AreEqual(ResponseStatus.Error, missing.Status, missingText);
-            StringAssert.Contains("parameter 'x' has no value", missingText);
+            StringAssert.Contains("'x'", missingText);
             StringAssert.Contains("unity.find", missingText);
             var (list, listText) = Call(Plugin, Tool_Script.CSharpExecToolId,
-                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{x: [1, 2]}" }));
+                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{x: [1, \"a\"]}" }));
             Assert.AreEqual(ResponseStatus.Error, list.Status, listText);
-            StringAssert.Contains("lists are not supported", listText);
+            StringAssert.Contains("one common type", listText);
+            var (untyped, untypedText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{x: {a: 1}}" }));
+            Assert.AreEqual(ResponseStatus.Error, untyped.Status, untypedText);
+            StringAssert.Contains("$type", untypedText);
+            // A name in ref() (eval: ref("Crate")) says what ref takes and points to unity.find.
+            var (byName, byNameText) = Call(Plugin, Tool_Script.CSharpExecToolId,
+                JsonSerializer.Serialize(new { csharpCode = "x", parameters = "{x: ref(\"Alpha\")}" }));
+            Assert.AreEqual(ResponseStatus.Error, byName.Status, byNameText);
+            StringAssert.Contains("unity.find", byNameText);
+            StringAssert.DoesNotContain("RqlError", byNameText);
         }
 
         // Required = no default, not [Optional] and not nullable (NRT string? / GameObjectRef? or Nullable<int>); nullability
