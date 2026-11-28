@@ -27,6 +27,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// <summary>The scripting define that ships Unity-MCP in player builds.</summary>
         public const string Define = NuGetConfig.RuntimeOptInDefine;
 
+        /// <summary>What a developer does to ship Unity-MCP in player builds (for messages).</summary>
+        public const string HowToInclude = "enable 'Include in game builds' in Window/AI Game Dev, or add " + Define +
+                                           " to the Scripting Define Symbols (Player Settings, a Build Profile or BuildPlayerOptions.extraScriptingDefines)";
+
         /// <summary>How many build targets carry <see cref="Define"/> in Player Settings.</summary>
         public enum State { None, Some, All }
 
@@ -58,13 +62,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         {
             var changed = RecompileGate.ForEachTarget(target =>
             {
+                if (IsDefinedInPlayerSettings(target) == enabled)
+                    return false;
                 try
                 {
                     PlayerSettings.GetScriptingDefineSymbols(target, out var defines);
-                    if (defines.Contains(Define) == enabled)
-                        return false;
-                    var next = enabled ? defines.Append(Define) : defines.Where(d => d != Define);
-                    PlayerSettings.SetScriptingDefineSymbols(target, next.ToArray());
+                    PlayerSettings.SetScriptingDefineSymbols(target, (enabled ? defines.Append(Define) : defines.Where(d => d != Define)).ToArray());
                     return true;
                 }
                 catch (Exception)

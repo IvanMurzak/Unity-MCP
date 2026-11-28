@@ -9,6 +9,7 @@
 */
 
 #nullable enable
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -22,30 +23,28 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
     /// </summary>
     static class EditorPrefsValue
     {
-        /// <summary>The EditorPrefs key: EditorPrefs are shared by every project, the settings belong to one.</summary>
-        internal static string ProjectKey(string key) => $"Unity-MCP:{PlayerSettings.productGUID:N}:{key}";
+        /// <summary>Setting key -> its EditorPrefs key, for the keys already resolved (and moved) this session.</summary>
+        static readonly Dictionary<string, string> projectKeys = new();
 
-        /// <summary>The PlayerPrefsEx key of the value (its default, non-device-unique format).</summary>
-        internal static string LegacyKey(string typeName, string key) => $"{typeName}:{key}";
-
-        internal static void MoveLegacyBool(string key)
+        /// <summary>
+        /// The EditorPrefs key of <paramref name="key"/> (EditorPrefs are shared by every project). On the first call for
+        /// a key it moves the PlayerPrefsEx value (<c>"&lt;legacyType&gt;:&lt;key&gt;"</c>) over. Not called from a
+        /// constructor: the settings are static fields of windows, and Unity refuses its API in their initializers.
+        /// </summary>
+        internal static string Resolve(string key, string legacyType, bool isBool)
         {
-            var legacy = LegacyKey("Boolean", key);
-            var projectKey = ProjectKey(key);
+            if (projectKeys.TryGetValue(key, out var projectKey))
+                return projectKey;
+            projectKeys[key] = projectKey = $"Unity-MCP:{PlayerSettings.productGUID:N}:{key}";
+            var legacy = $"{legacyType}:{key}";
             if (EditorPrefs.HasKey(projectKey) || !PlayerPrefs.HasKey(legacy))
-                return;
-            EditorPrefs.SetBool(projectKey, PlayerPrefs.GetInt(legacy) == 1);
+                return projectKey;
+            if (isBool)
+                EditorPrefs.SetBool(projectKey, PlayerPrefs.GetInt(legacy) == 1);
+            else
+                EditorPrefs.SetString(projectKey, PlayerPrefs.GetString(legacy));
             PlayerPrefs.DeleteKey(legacy);
-        }
-
-        internal static void MoveLegacyString(string key)
-        {
-            var legacy = LegacyKey("String", key);
-            var projectKey = ProjectKey(key);
-            if (EditorPrefs.HasKey(projectKey) || !PlayerPrefs.HasKey(legacy))
-                return;
-            EditorPrefs.SetString(projectKey, PlayerPrefs.GetString(legacy));
-            PlayerPrefs.DeleteKey(legacy);
+            return projectKey;
         }
     }
 
@@ -61,14 +60,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             this.defaultValue = defaultValue;
         }
 
+        string ProjectKey => EditorPrefsValue.Resolve(key, "Boolean", isBool: true);
+
         public bool Value
         {
-            get
-            {
-                EditorPrefsValue.MoveLegacyBool(key);
-                return EditorPrefs.GetBool(EditorPrefsValue.ProjectKey(key), defaultValue);
-            }
-            set => EditorPrefs.SetBool(EditorPrefsValue.ProjectKey(key), value);
+            get => EditorPrefs.GetBool(ProjectKey, defaultValue);
+            set => EditorPrefs.SetBool(ProjectKey, value);
         }
     }
 
@@ -84,14 +81,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             this.defaultValue = defaultValue;
         }
 
+        string ProjectKey => EditorPrefsValue.Resolve(key, "String", isBool: false);
+
         public string Value
         {
-            get
-            {
-                EditorPrefsValue.MoveLegacyString(key);
-                return EditorPrefs.GetString(EditorPrefsValue.ProjectKey(key), defaultValue);
-            }
-            set => EditorPrefs.SetString(EditorPrefsValue.ProjectKey(key), value);
+            get => EditorPrefs.GetString(ProjectKey, defaultValue);
+            set => EditorPrefs.SetString(ProjectKey, value);
         }
     }
 }

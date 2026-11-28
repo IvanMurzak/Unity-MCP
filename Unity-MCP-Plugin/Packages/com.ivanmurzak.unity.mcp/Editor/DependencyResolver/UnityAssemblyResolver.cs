@@ -76,6 +76,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         }
 
         /// <summary>
+        /// Does Unity provide <paramref name="assemblyName"/> so that our copy at <paramref name="dllPath"/> can leave the
+        /// Editor? A player-profile reference alone is not enough on CoreCLR editors (Unity 7+): the editor runtime must
+        /// be able to load it too.
+        /// </summary>
+        public static bool Provides(string assemblyName, string dllPath)
+            => IsAlreadyImported(assemblyName) && IsResolvableInEditorRuntime(assemblyName, dllPath);
+
+        /// <summary>
         /// Returns true if the given assembly name is already provided by Unity
         /// (either as a BCL assembly or from another installed package).
         /// </summary>

@@ -146,20 +146,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             return names;
         }
 
+        /// <summary>A stream name: null-terminated, padded to a 4-byte boundary.</summary>
         static string ReadAligned(BinaryReader r)
         {
-            var bytes = new List<byte>();
-            byte b;
-            while ((b = r.ReadByte()) != 0)
-                bytes.Add(b);
-            var read = bytes.Count + 1;
+            var name = ReadNullTerminated(r);
+            var read = Encoding.UTF8.GetByteCount(name) + 1;
             r.BaseStream.Position += (4 - read % 4) % 4;
-            return Encoding.ASCII.GetString(bytes.ToArray());
+            return name;
         }
 
         static string ReadString(BinaryReader r, long at)
         {
             r.BaseStream.Position = at;
+            return ReadNullTerminated(r);
+        }
+
+        static string ReadNullTerminated(BinaryReader r)
+        {
             var bytes = new List<byte>();
             byte b;
             while ((b = r.ReadByte()) != 0)

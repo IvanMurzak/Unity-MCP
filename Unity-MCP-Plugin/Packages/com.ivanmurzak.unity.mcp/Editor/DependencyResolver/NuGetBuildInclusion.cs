@@ -40,36 +40,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// adds none; <see cref="Classify"/> follows the assembly references as well, which need no cache.
         /// </summary>
         public static HashSet<string> PackageClosure(IEnumerable<string> roots, Func<string, IEnumerable<string>?> dependenciesOf)
-        {
-            var closure = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<string>(roots);
-            while (pending.Count > 0)
-            {
-                var id = pending.Pop();
-                if (!closure.Add(id))
-                    continue;
-                foreach (var dependency in dependenciesOf(id) ?? Enumerable.Empty<string>())
-                    pending.Push(dependency);
-            }
-            return closure;
-        }
+            => Closure(roots, id => dependenciesOf(id) ?? Enumerable.Empty<string>());
 
         /// <summary>
         /// The assemblies of <paramref name="ours"/> that <paramref name="start"/> reaches through assembly references
         /// (<paramref name="referencesOf"/>, by assembly name), the start assemblies themselves included when they are ours.
         /// </summary>
         public static HashSet<string> AssemblyClosure(IEnumerable<string> start, Func<string, IEnumerable<string>> referencesOf, ICollection<string> ours)
+            => Closure(start.Where(ours.Contains), name => referencesOf(name).Where(ours.Contains));
+
+        static HashSet<string> Closure(IEnumerable<string> start, Func<string, IEnumerable<string>> next)
         {
             var closure = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<string>(start.Where(ours.Contains));
+            var pending = new Stack<string>(start);
             while (pending.Count > 0)
             {
-                var name = pending.Pop();
-                if (!closure.Add(name))
+                var item = pending.Pop();
+                if (!closure.Add(item))
                     continue;
-                foreach (var reference in referencesOf(name))
-                    if (ours.Contains(reference))
-                        pending.Push(reference);
+                foreach (var following in next(item))
+                    pending.Push(following);
             }
             return closure;
         }

@@ -81,9 +81,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         /// <summary>The plugin and its extensions (<c>com.ivanmurzak.unity.mcp</c>, <c>com.ivanmurzak.unity.mcp.*</c>).</summary>
         internal static bool IsUnityMcpPackage(string packageName)
-            => packageName == UnityMcpPackageName || packageName.StartsWith(UnityMcpPackageName + ".", System.StringComparison.Ordinal);
-
-        const string UnityMcpPackageName = "com.ivanmurzak.unity.mcp";
+            => packageName == ServerBinaryUpdateWatcher.UnityMcpPackageName
+               || packageName.StartsWith(ServerBinaryUpdateWatcher.UnityMcpPackageName + ".", System.StringComparison.Ordinal);
 
         List<string> CollectLinkXmlFiles(IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
         {

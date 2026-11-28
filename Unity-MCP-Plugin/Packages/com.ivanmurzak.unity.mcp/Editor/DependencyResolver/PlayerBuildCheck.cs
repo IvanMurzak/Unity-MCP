@@ -36,7 +36,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     sealed class PlayerBuildCheck : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
         const string Tag = "[Unity-MCP]";
-        const string Define = PlayerBuildOptIn.Define;
+        const string Define = NuGetConfig.RuntimeOptInDefine;
 
         /// <summary>Names in a compiler error that show the failing code needs Unity-MCP or a DLL only it ships.</summary>
         static readonly string[] OurNames =
@@ -71,8 +71,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 return;
             }
             Debug.Log($"{Tag} Unity-MCP is EXCLUDED from this {target} player build: {Define} is not defined for it. The Editor " +
-                      $"keeps it. To ship it in players, enable 'Include in game builds' in Window/AI Game Dev, or add {Define} to the " +
-                      "Scripting Define Symbols (Player Settings, a Build Profile or BuildPlayerOptions.extraScriptingDefines).");
+                      $"keeps it. To ship it in players, {PlayerBuildOptIn.HowToInclude}.");
             CheckNuGetImporters();
         }
 
@@ -88,10 +87,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             var needed = new List<string>();
             foreach (var dll in NuGetPluginConfigurator.ClassifyInstalled())
             {
-                switch (NuGetPluginConfigurator.Misconfigured(dll.AssetPath, dll.Inclusion))
+                switch (NuGetPluginConfigurator.StateOf(dll))
                 {
-                    case true: stale.Add(dll.Name); break;
-                    case false: needed.Add(dll.Name); break;
+                    case NuGetPluginConfigurator.ImporterState.InPlayersWithoutOptIn: stale.Add(dll.Name); break;
+                    case NuGetPluginConfigurator.ImporterState.MissingFromPlayers: needed.Add(dll.Name); break;
                 }
             }
             const string reconfigure = "Open the project in the Editor (outside CI: the importers are configured on every domain reload) " +
@@ -124,7 +123,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 : "";
             Debug.LogError($"{Tag} {assembly} uses Unity-MCP ({ours.Count} error(s), first: {ours[0].message}), which this player build " +
                            $"excludes: {Define} is not defined. Either wrap that code in #if {Define} ... #endif, or include Unity-MCP in " +
-                           $"player builds ('Include in game builds' in Window/AI Game Dev, or add {Define} to the Scripting Define Symbols).{json}");
+                           $"player builds: {PlayerBuildOptIn.HowToInclude}.{json}");
         }
     }
 }

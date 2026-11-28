@@ -186,6 +186,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         }
 
         /// <summary>
+        /// The assembly name of an installed DLL (<paramref name="fileName"/>, a name or a path): without the package
+        /// version tail its name may carry (e.g. "System.Memory.10.0.3.dll" is System.Memory).
+        /// </summary>
+        public static string AssemblyNameOf(string fileName)
+            => TryParseInstalledDllName(Path.GetFileName(fileName), out var stem, out _) && stem != null
+                ? stem
+                : Path.GetFileNameWithoutExtension(fileName);
+
+        /// <summary>
         /// Splits a versioned install filename of the form
         /// <c>{stem}.{version}.dll</c> back into its stem and version parts.
         /// Returns false for canonical unversioned names (e.g. <c>System.Memory.dll</c>)
