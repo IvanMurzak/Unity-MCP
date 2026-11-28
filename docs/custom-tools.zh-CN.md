@@ -23,6 +23,8 @@
 
 Unity API 必须在主线程上运行：请将这部分代码包裹在 `MainThread.Instance.Run(...)` 中。不涉及 Unity API 的工作可以留在后台线程上执行。
 
+只供编辑器使用的工具请放在 `Editor` 文件夹中。其他位置的代码也会编译进玩家构建，而玩家构建默认不包含 Unity-MCP（见下方 Runtime 一节）：请用 `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` 包裹。
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -101,6 +103,7 @@ static void SetupMcp()
 让模型在国际象棋游戏中扮演机器人一方。用 `[AiToolType(Target = ToolTarget.Runtime)]`（`using com.IvanMurzak.McpPlugin.Common;`）标记仅限游戏使用的工具：只有游戏会注册它们，即使编辑器已连接，MCP 服务器也会将对它们的调用发送到正在运行的游戏。
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -118,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` 会关闭初始化；此时 `Initialize` 会抛出异常。参见[在 CI 中禁用](ci-disable.zh-CN.md)。

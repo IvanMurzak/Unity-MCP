@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-Prompts, runtime (in-game) tools and a full example: **[Custom tools and runtime](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/custom-tools.md)**.
+Keep editor-only tools in an `Editor` folder; elsewhere wrap them in `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, because player builds leave Unity-MCP out by default. Prompts, runtime (in-game) tools and a full example: **[Custom tools and runtime](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/custom-tools.md)**.
 
 ## Client setup
 

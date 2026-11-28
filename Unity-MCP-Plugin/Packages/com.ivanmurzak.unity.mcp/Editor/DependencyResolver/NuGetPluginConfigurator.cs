@@ -293,7 +293,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             Configured,
             /// <summary>In players without the opt-in define, though it should not be.</summary>
             InPlayersWithoutOptIn,
-            /// <summary>Behind the opt-in define, though a DLL outside the install folder needs it in every build.</summary>
+            /// <summary>Behind the opt-in define or in no player, though a DLL outside the install folder needs it in every build.</summary>
             MissingFromPlayers,
         }
 
@@ -303,12 +303,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// </summary>
         internal static ImporterState StateOf(InstalledDll dll)
         {
-            if (!(AssetImporter.GetAtPath(dll.AssetPath) is PluginImporter importer) || !importer.GetCompatibleWithAnyPlatform())
-                return ImporterState.Configured; // in no player
+            if (!(AssetImporter.GetAtPath(dll.AssetPath) is PluginImporter importer))
+                return ImporterState.Configured;
+            var inPlayers = importer.GetCompatibleWithAnyPlatform();
             var constrained = (importer.DefineConstraints ?? Array.Empty<string>()).Contains(NuGetConfig.PlayerBuildDefineConstraint);
             if (dll.Inclusion == BuildInclusion.Always)
-                return constrained ? ImporterState.MissingFromPlayers : ImporterState.Configured;
-            return constrained ? ImporterState.Configured : ImporterState.InPlayersWithoutOptIn;
+                return inPlayers && !constrained ? ImporterState.Configured : ImporterState.MissingFromPlayers;
+            return constrained || !inPlayers ? ImporterState.Configured : ImporterState.InPlayersWithoutOptIn;
         }
 
         /// <summary>

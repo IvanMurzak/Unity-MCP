@@ -25,6 +25,8 @@
 
 يجب أن تعمل واجهات Unity البرمجية على الخيط الرئيسي: ضع ذلك الجزء داخل `MainThread.Instance.Run(...)`. أما العمل الذي لا يلمس واجهات Unity فيمكن أن يبقى على خيط الخلفية.
 
+ضع الأدوات التي يحتاجها المحرر فقط في مجلد `Editor`. أما الشيفرة في أي مكان آخر فتُترجَم أيضًا ضمن نسخ اللعبة المبنية، وهي لا تتضمن Unity-MCP افتراضيًا (راجع قسم Runtime أدناه): ضعها داخل `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
+
 </div>
 
 ```csharp
@@ -117,6 +119,7 @@ static void SetupMcp()
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -134,6 +137,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 <div dir="rtl">

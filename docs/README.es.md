@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-Prompts, herramientas en runtime (en el juego) y un ejemplo completo: **[Herramientas propias y runtime](custom-tools.es.md)**.
+Guarda las herramientas solo para el Editor en una carpeta `Editor`; en otro sitio envuélvelas en `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, porque las builds del juego no incluyen Unity-MCP por defecto. Prompts, herramientas en runtime (en el juego) y un ejemplo completo: **[Herramientas propias y runtime](custom-tools.es.md)**.
 
 ## Configuración de clientes
 

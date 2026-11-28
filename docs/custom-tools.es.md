@@ -23,6 +23,8 @@ El plugin los encuentra por su atributo y los envía al servidor MCP, de modo qu
 
 Las API de Unity deben ejecutarse en el hilo principal: envuelve esa parte en `MainThread.Instance.Run(...)`. El trabajo que no toca las API de Unity puede quedarse en el hilo en segundo plano.
 
+Pon las herramientas que solo necesita el Editor en una carpeta `Editor`. El código que esté en otro sitio también se compila en las builds del juego, que por defecto no incluyen Unity-MCP (consulta Runtime más abajo): envuélvelo en `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -101,6 +103,7 @@ Pon el método en cualquier clase. Espacios de nombres usados en esta página: `
 Deja que el modelo juegue en el lado del bot en una partida de ajedrez. Marca las herramientas exclusivas del juego con `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): solo el juego las registra, y el servidor MCP envía sus llamadas al juego en ejecución incluso mientras el Editor está conectado.
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -118,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` desactiva la inicialización; en ese caso `Initialize` lanza una excepción. Consulta [Desactivar en CI](ci-disable.es.md).

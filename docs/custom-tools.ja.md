@@ -23,6 +23,8 @@
 
 Unity API はメインスレッドで実行する必要があります。その部分を `MainThread.Instance.Run(...)` で囲んでください。Unity API に触れない処理はバックグラウンドスレッドのままで構いません。
 
+Editor でしか使わないツールは `Editor` フォルダーに置いてください。それ以外の場所のコードはプレイヤービルドにもコンパイルされますが、プレイヤービルドにはデフォルトで Unity-MCP が含まれません (下の Runtime を参照)。`#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` で囲んでください。
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -101,6 +103,7 @@ static void SetupMcp()
 チェスゲームのボット側をモデルにプレイさせます。ゲーム専用のツールには `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) を付けます。これらはゲームだけが登録し、Editor が接続している間でも MCP サーバーはその呼び出しを実行中のゲームに送ります。
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -118,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` は初期化をオフにします。その場合 `Initialize` は例外をスローします。[CI での無効化](ci-disable.ja.md)を参照してください。

@@ -23,6 +23,8 @@
 
 Unity API को मुख्य थ्रेड पर चलना चाहिए: उस हिस्से को `MainThread.Instance.Run(...)` में लपेटें। जो कार्य Unity API को नहीं छूता, वह बैकग्राउंड थ्रेड पर रह सकता है।
 
+जो टूल केवल Editor को चाहिए, उन्हें `Editor` फ़ोल्डर में रखें। बाकी जगह का कोड प्लेयर बिल्ड में भी कंपाइल होता है, जिनमें डिफ़ॉल्ट रूप से Unity-MCP नहीं होता (नीचे Runtime देखें): उसे `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` में लपेटें।
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -101,6 +103,7 @@ static void SetupMcp()
 मॉडल को शतरंज के खेल में बॉट की ओर से खेलने दें। केवल-गेम वाले टूल्स को `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) से चिह्नित करें: केवल गेम उन्हें रजिस्टर करता है, और MCP सर्वर उनके कॉल्स को चल रहे गेम तक भेजता है, भले ही Editor कनेक्टेड हो।
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -118,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` इनिशियलाइज़ेशन बंद कर देता है; तब `Initialize` एक्सेप्शन फेंकता है। देखें [CI में अक्षम करें](ci-disable.hi.md)।

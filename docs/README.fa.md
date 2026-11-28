@@ -178,7 +178,7 @@ public class Tool_Score
 
 <div dir="rtl">
 
-پرامپت‌ها، ابزارهای Runtime (درون بازی) و یک نمونه کامل: **[ابزارهای سفارشی و Runtime](custom-tools.fa.md)**.
+ابزارهای مخصوص ویرایشگر را در یک پوشه `Editor` نگه دارید؛ در جاهای دیگر آن‌ها را در `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` قرار دهید، چون buildهای بازی به‌طور پیش‌فرض Unity-MCP را ندارند. پرامپت‌ها، ابزارهای Runtime (درون بازی) و یک نمونه کامل: **[ابزارهای سفارشی و Runtime](custom-tools.fa.md)**.
 
 ## پیکربندی کلاینت
 

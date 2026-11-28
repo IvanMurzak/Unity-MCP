@@ -23,6 +23,8 @@ The plugin finds these by attribute and sends them to the MCP server, so every c
 
 Unity APIs must run on the main thread: wrap that part in `MainThread.Instance.Run(...)`. Work that does not touch Unity APIs can stay on the background thread.
 
+Put tools that only the Editor needs in an `Editor` folder. Code elsewhere also compiles into player builds, which leave Unity-MCP out by default (see [Runtime](#runtime-in-game)): wrap it in `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -101,6 +103,7 @@ Put the method in any class. Namespaces used on this page: `com.IvanMurzak.Unity
 Let the model play the bot side of a chess game. Mark game-only tools with `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): only the game registers them, and the MCP server sends their calls to the running game even while the Editor is connected.
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -118,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` turns initialization off; `Initialize` then throws. See [Disable in CI](ci-disable.md).

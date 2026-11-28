@@ -135,7 +135,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             for (var t = 0; t < AssemblyRefTable; t++)
                 position += (long)rows[t] * layout.RowSize(t);
 
-            var names = new List<string>(rows[AssemblyRefTable]);
+            var names = new List<string>(); // no capacity: the count is unvalidated
             var rowSize = layout.RowSize(AssemblyRefTable);
             for (var i = 0; i < rows[AssemblyRefTable]; i++)
             {

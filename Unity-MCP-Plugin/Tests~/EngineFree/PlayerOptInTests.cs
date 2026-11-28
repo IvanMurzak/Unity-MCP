@@ -16,6 +16,7 @@ using System.Linq;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using Xunit;
 
@@ -230,6 +231,18 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
                                             "Microsoft.AspNetCore.SignalR.Client", "Microsoft.AspNetCore.SignalR.Protocols.Json", "Microsoft.Bcl.AsyncInterfaces",
                                             "System.IO.Pipelines", "Microsoft.Extensions.Logging" })
                 Assert.Equal(BuildInclusion.OptIn, result[runtime]);
+            foreach (var rql in new[] { "Rql.Contracts", "Rql.Parser", "Rql.Execution" }) // the runtime tools' value layer
+                Assert.Equal(BuildInclusion.OptIn, result[rql]);
+            // The committed importers (NuGetPluginConfigurator wrote them) carry it: a pin that becomes a runtime package
+            // without its .meta files reconfigured goes into every player.
+            foreach (var (name, inclusion) in result)
+            {
+                var meta = File.ReadAllText(Path.Combine(NuGetFolder, name + ".dll.meta"));
+                var constrained = meta.Contains("- " + NuGetConfig.PlayerBuildDefineConstraint);
+                var anyPlatform = Regex.IsMatch(meta, @"Any:\s+second:\s+enabled: 1");
+                Assert.True(constrained == (inclusion == BuildInclusion.OptIn) && anyPlatform == (inclusion == BuildInclusion.OptIn),
+                    $"{name}.dll.meta: {inclusion}, constrained={constrained}, anyPlatform={anyPlatform}");
+            }
             // Nothing a runtime assembly references is left in the Editor.
             foreach (var name in result.Where(r => r.Value == BuildInclusion.OptIn).Select(r => r.Key))
                 foreach (var reference in RefsOf(name).Where(owners.ContainsKey))

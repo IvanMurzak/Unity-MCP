@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
+Editor 専用のツールは `Editor` フォルダーに置き、それ以外の場所では `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` で囲んでください (プレイヤービルドにはデフォルトで Unity-MCP が含まれません)。プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
 
 ## クライアント設定
 

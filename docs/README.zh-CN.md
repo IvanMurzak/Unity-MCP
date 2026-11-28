@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-提示词、运行时(游戏内)工具和完整示例:**[自定义工具与运行时](custom-tools.zh-CN.md)**。
+仅编辑器使用的工具请放在 `Editor` 文件夹中；其他位置请用 `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` 包裹，因为玩家构建默认不包含 Unity-MCP。提示词、运行时(游戏内)工具和完整示例:**[自定义工具与运行时](custom-tools.zh-CN.md)**。
 
 ## 客户端设置
 

@@ -25,6 +25,8 @@
 
 APIهای Unity باید روی main thread اجرا شوند: آن بخش را در `MainThread.Instance.Run(...)` قرار دهید. کاری که به APIهای Unity دست نمی‌زند می‌تواند روی thread پس‌زمینه بماند.
 
+ابزارهایی را که فقط ویرایشگر به آن‌ها نیاز دارد در یک پوشه `Editor` قرار دهید. کدِ بیرون از آن در buildهای بازی هم کامپایل می‌شود و این buildها به‌طور پیش‌فرض Unity-MCP را ندارند (بخش Runtime را در ادامه ببینید): آن را در `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` قرار دهید.
+
 </div>
 
 ```csharp
@@ -117,6 +119,7 @@ static void SetupMcp()
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -134,6 +137,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 <div dir="rtl">
