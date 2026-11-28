@@ -21,7 +21,6 @@
             "name": "package.openupm.com",
             "url": "https://package.openupm.com",
             "scopes": [
-                "extensions.unity",
                 "com.ivanmurzak"
             ]
         }

@@ -115,9 +115,11 @@ def validate(root=ROOT):
             if name.startswith('Tests/') and name.endswith(('.cs', '.asmdef')):
                 source = (package / name).read_bytes()
                 if name.endswith('.asmdef'):
-                    # Keep migration provenance immutable. Only the new opt-out constraint is permitted;
-                    # removing its exact added bytes must recover the original test assembly definition.
-                    source = re.sub(rb',\r?\n[ \t]*"!UNITY_MCP_EXCLUDE_FROM_COMPILATION"', b'', source)
+                    # Keep migration provenance immutable. Only the opt-out constraint and the player opt-in
+                    # constraint are permitted; removing their exact added bytes must recover the original test
+                    # assembly definition.
+                    source = re.sub(rb',\r?\n[ \t]*"(?:!UNITY_MCP_EXCLUDE_FROM_COMPILATION|UNITY_EDITOR \|\| UNITY_MCP_RUNTIME)"',
+                                    b'', source)
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
         installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})

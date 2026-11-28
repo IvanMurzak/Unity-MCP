@@ -51,7 +51,7 @@ The plugin registers its tools with an MCP server; your agent calls them through
 ✅ **C# and tests** — compile and run C# with Roslyn; run EditMode and PlayMode tests\
 ✅ **Skills or MCP** — generate Skills in one click, or connect as an MCP client\
 ✅ **Any agent** — Claude Code, Codex, Cursor, Copilot, Gemini and other MCP clients\
-✅ **Runtime** — the same tools inside your built game: NPC logic, live debugging\
+✅ **Runtime** — the same tools inside your built game (opt-in: `UNITY_MCP_RUNTIME`): NPC logic, live debugging\
 ✅ **Your own tools** — any C# method becomes a tool with one `[AiTool]` attribute\
 ✅ **CLI** — install, open, query, compile and test from the terminal or CI\
 ✅ **Extensions** — optional tool packs, from Animation to Timeline

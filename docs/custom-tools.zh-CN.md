@@ -65,9 +65,12 @@ public static class Prompt_ScriptingCode
 
 ## 运行时（游戏内）
 
+**默认关闭：**玩家构建（player build）中不包含任何 Unity-MCP 代码或 DLL。要随游戏发布它，请在 `Window/AI Game Dev` 中打开 **Include in game builds**（它会把 `UNITY_MCP_RUNTIME` 添加到每个构建目标的 Scripting Define Symbols），或自行定义 `UNITY_MCP_RUNTIME`：在 Player Settings 中、在 Build Profile 中，或仅对一次构建使用 `BuildPlayerOptions.extraScriptingDefines`。每次构建都会在日志中说明是否包含 Unity-MCP。使用 Unity-MCP 类型的游戏代码在没有它时也必须能编译：像下面这样用 `#if UNITY_MCP_RUNTIME ... #endif` 包裹。编辑器（Edit 和 Play 模式）始终包含该插件。
+
 插件也可以在构建出的游戏中运行。运行时没有默认工具；你需要注册自己的工具。在编辑器中（Edit 和 Play 模式），编辑器插件通过 `UserSettings/AI-Game-Developer-Config.json` 进行配置；在构建版本中，请通过代码进行配置：
 
 ```csharp
+#if UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -86,6 +89,7 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 ### 示例：国际象棋机器人

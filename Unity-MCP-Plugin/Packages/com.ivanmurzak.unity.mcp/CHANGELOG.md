@@ -2,6 +2,36 @@
 
 ## [Unreleased]
 
+### Changed (BREAKING)
+
+- **Unity-MCP is no longer in player builds by default.** A player build contains none of its code (the plugin's and
+  the extensions' Runtime assemblies) and none of its NuGet DLLs unless `UNITY_MCP_RUNTIME` is defined for that build.
+  **A game that uses Unity-MCP at runtime** (`UnityMcpPluginRuntime`, runtime tools) must turn on **Include in game
+  builds** in `Window/AI Game Dev` (it adds `UNITY_MCP_RUNTIME` to the Scripting Define Symbols of every build target)
+  or define `UNITY_MCP_RUNTIME` itself (Player Settings, a Build Profile, or `BuildPlayerOptions.extraScriptingDefines`
+  for one build). Game code that uses Unity-MCP types must compile without it: `#if UNITY_MCP_RUNTIME ... #endif`.
+  The Editor (Edit and Play mode) always has the plugin.
+  - Every player build logs whether it includes Unity-MCP. A build without it that fails on a Unity-MCP type (CS0234 /
+    CS0246), or on System.Text.Json that only Unity-MCP's NuGet folder supplied, logs what to do.
+  - NuGet DLLs (`Assets/Plugins/NuGet`): the runtime ones carry the define constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`.
+    The editor-only Roslyn stack of `csharp-exec` (Microsoft.CodeAnalysis, System.Reflection.Metadata,
+    System.Text.Encoding.CodePages) no longer goes into any player: every transitive dependency did before; now only
+    what the runtime packages reach through their .nuspec files and assembly references does. A NuGet DLL that a DLL
+    outside the install folder needs in players (your own System.Text.Json needs System.Text.Encodings.Web) stays in
+    every build, so such a build keeps working without the define. An existing project is reconfigured on its first
+    Editor load; a CI project needs the updated `Assets/Plugins/NuGet/*.meta` files committed (`docs/ci-disable.md`),
+    and until then its build log warns.
+  - IL2CPP: Unity-MCP's `link.xml` is merged into `Assets/packages-merged-link` only for a build that includes it, so a
+    build without it no longer keeps Unity's own BCL assemblies that `link.xml` lists (Unity 6.6 and newer).
+  - The NuGet gate generation moves to `UNITY_MCP_DEPS_54` (no pin change). An extension built for an earlier plugin has
+    a Runtime assembly without the constraint, which would compile into a player that no longer has the plugin's Runtime
+    assembly: Unity skips it instead (first-party extensions are re-released for this plugin; the startup check moves
+    them). A third-party extension needs the new generation and `UNITY_EDITOR || UNITY_MCP_RUNTIME` on its Runtime
+    assemblies, as the extension template now has.
+- **The `extensions.unity.playerprefsex` dependency is removed.** Only the Editor UI used it. The selected AI agent, the
+  foldout states and the first-run flag of the windows are now per-project EditorPrefs (a game's
+  `PlayerPrefs.DeleteAll()` no longer resets them); a value saved by an earlier version moves over on its first read.
+
 ### Added
 
 - **Several RQL statements in one call** (RQL 0.4.0). `rql-query` and `rql-mutate` take statements separated by `;` (at
@@ -214,6 +244,9 @@
 
 ### Fixed
 
+- Unity 7 (7000.0.0a11) compiles the plugin again: the Lighting RQL module and its tests used
+  `LightingSettings.Lightmapper.ProgressiveCPU`, which Unity 7 removed (error CS0619). On Unity 7 a bake in an Editor
+  without a graphics device is refused with a message that says so.
 - `screenshot-game-view` and `screenshot-scene-view` no longer return an all-black image: when nothing drew into the
   view (a Game View no camera renders to, e.g. in an editor started headless with no scene open) they answer with an
   error that names the cause and points at `screenshot-camera`. `screenshot-scene-view` places the Scene View's camera at

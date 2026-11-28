@@ -65,9 +65,12 @@ public static class Prompt_ScriptingCode
 
 ## Runtime (in-game)
 
+**Off by default:** player builds contain no Unity-MCP code or DLLs. To ship it, turn on **Include in game builds** in `Window/AI Game Dev` (it adds `UNITY_MCP_RUNTIME` to the Scripting Define Symbols of every build target), or define `UNITY_MCP_RUNTIME` yourself: in Player Settings, in a Build Profile, or for one build in `BuildPlayerOptions.extraScriptingDefines`. Every build logs whether it includes Unity-MCP. Game code that uses Unity-MCP types must also compile without it: wrap it in `#if UNITY_MCP_RUNTIME ... #endif`, as below. The Editor (Edit and Play mode) always has the plugin.
+
 The plugin also runs inside a built game. There are no default tools at runtime; you register your own. In the Editor (Edit and Play mode) the editor plugin is configured from `UserSettings/AI-Game-Developer-Config.json`; in a build, configure it from code:
 
 ```csharp
+#if UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -86,6 +89,7 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 ### Example: a chess bot

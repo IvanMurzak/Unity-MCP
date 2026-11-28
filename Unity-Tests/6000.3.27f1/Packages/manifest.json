@@ -73,8 +73,7 @@
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
       "scopes": [
-        "com.ivanmurzak",
-        "extensions.unity"
+        "com.ivanmurzak"
       ]
     }
   ]

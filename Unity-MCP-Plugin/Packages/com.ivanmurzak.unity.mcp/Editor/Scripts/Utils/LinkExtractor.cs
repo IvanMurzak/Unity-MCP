@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.PackageManager;
@@ -22,7 +23,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 {
     /// <summary>
     /// Build preprocessor that extracts and merges link.xml files from all packages.
-    /// This ensures proper code stripping preservation during IL2CPP builds.
+    /// This ensures proper code stripping preservation during IL2CPP builds (Unity reads link.xml files from Assets/
+    /// only): without it an IL2CPP player that includes Unity-MCP strips what SignalR needs and fails on start
+    /// (TypeInitializationException in HubConnection). Unity-MCP's own link.xml files are merged only into builds
+    /// that include it (<see cref="PlayerBuildOptIn"/>).
     /// </summary>
     public class LinkExtractor : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
@@ -36,7 +40,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            CreateMergedLinkFromPackages();
+            // A failed build skips OnPostprocessBuild: never let its merged file reach this one.
+            DeleteMergedFolder();
+
+            // Without the player opt-in the build has no Unity-MCP assembly to preserve. Merging our link.xml anyway
+            // would make Unity keep its own copies of the BCL assemblies it lists (Microsoft.Extensions.*, Microsoft.Bcl.*
+            // from the BCLExtensions of Unity 6.6 and newer) in a player that never uses them. The link.xml files of
+            // other packages are still merged.
+            CreateMergedLinkFromPackages(includeUnityMcp: PlayerBuildOptIn.IsIncludedIn(report));
         }
 
         public void OnPostprocessBuild(BuildReport report)
@@ -44,7 +55,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             CleanupTemporaryFiles();
         }
 
-        void CreateMergedLinkFromPackages()
+        void CreateMergedLinkFromPackages(bool includeUnityMcp)
         {
             var request = Client.List();
 
@@ -56,7 +67,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
             if (request.Status == StatusCode.Success)
             {
-                var linkXmlFiles = CollectLinkXmlFiles(request.Result);
+                var linkXmlFiles = CollectLinkXmlFiles(request.Result.Where(package => includeUnityMcp || !IsUnityMcpPackage(package.name)));
                 if (linkXmlFiles.Count == 0)
                     return;
 
@@ -68,7 +79,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             }
         }
 
-        List<string> CollectLinkXmlFiles(PackageCollection packages)
+        /// <summary>The plugin and its extensions (<c>com.ivanmurzak.unity.mcp</c>, <c>com.ivanmurzak.unity.mcp.*</c>).</summary>
+        internal static bool IsUnityMcpPackage(string packageName)
+            => packageName == UnityMcpPackageName || packageName.StartsWith(UnityMcpPackageName + ".", System.StringComparison.Ordinal);
+
+        const string UnityMcpPackageName = "com.ivanmurzak.unity.mcp";
+
+        List<string> CollectLinkXmlFiles(IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
         {
             var xmlPaths = new List<string>();
 
@@ -129,14 +146,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         void CleanupTemporaryFiles()
         {
+            DeleteMergedFolder();
+            UnityEditor.AssetDatabase.Refresh();
+        }
+
+        void DeleteMergedFolder()
+        {
             if (Directory.Exists(MergedFolder))
                 Directory.Delete(MergedFolder, recursive: true);
 
             var metaFilePath = MergedFolder + ".meta";
             if (File.Exists(metaFilePath))
                 File.Delete(metaFilePath);
-
-            UnityEditor.AssetDatabase.Refresh();
         }
     }
 }

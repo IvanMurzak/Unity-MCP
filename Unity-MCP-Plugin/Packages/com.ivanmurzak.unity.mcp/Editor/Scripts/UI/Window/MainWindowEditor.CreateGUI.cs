@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using com.IvanMurzak.Unity.MCP.Editor.Services;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -355,7 +356,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 SaveChanges($"[AI Game Developer] Tool Timeout Changed: {newValue} ms");
             });
 
+            SetupIncludeInBuildsToggle(root.Q<Toggle>("toggleIncludeInBuilds"));
+
             root.Q<TextField>("currentVersion").value = UnityMcpPlugin.Version;
+        }
+
+        /// <summary>
+        /// The player opt-in: adds or removes <see cref="PlayerBuildOptIn.Define"/> in the Scripting Define Symbols of
+        /// every build target. A mixed value means only some targets have it.
+        /// </summary>
+        static void SetupIncludeInBuildsToggle(Toggle toggle)
+        {
+            var state = PlayerBuildOptIn.PlayerSettingsState;
+            toggle.SetValueWithoutNotify(state == PlayerBuildOptIn.State.All);
+            toggle.showMixedValue = state == PlayerBuildOptIn.State.Some;
+            toggle.tooltip = $"Ship Unity-MCP (its runtime, the extensions' runtime and their DLLs) in player builds: adds " +
+                             $"{PlayerBuildOptIn.Define} to the Scripting Define Symbols of every build target.\n\nOff (default): player " +
+                             $"builds contain none of it; the Editor always has it. Game code that uses Unity-MCP types belongs in " +
+                             $"#if {PlayerBuildOptIn.Define} ... #endif. A Build Profile or BuildPlayerOptions.extraScriptingDefines " +
+                             $"can add the define to one build instead.";
+            toggle.RegisterValueChangedCallback(evt =>
+            {
+                toggle.showMixedValue = false;
+                PlayerBuildOptIn.SetInPlayerSettings(evt.newValue);
+            });
         }
 
         /// <summary>

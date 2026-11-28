@@ -23,16 +23,6 @@
   "changelogUrl": "https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md",
   "dependencies": {
     "com.unity.test-framework": "1.1.33",
-    "com.unity.modules.uielements": "1.0.0",
-    "extensions.unity.playerprefsex": "2.1.5"
-  },
-  "scopedRegistries": [
-    {
-      "name": "package.openupm.com",
-      "url": "https://package.openupm.com",
-      "scopes": [
-        "extensions.unity"
-      ]
-    }
-  ]
+    "com.unity.modules.uielements": "1.0.0"
+  }
 }

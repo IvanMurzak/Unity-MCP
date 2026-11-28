@@ -9,6 +9,14 @@ only for that core version (`UNITY_MCP_CORE_MATCH`). With any other core Unity s
 broken) and reports nothing: its tools are simply absent. So every core release re-releases all
 modules for itself (see "Published versions" below).
 
+Every assembly a module compiles into players (its Runtime asmdef and its PlayMode tests) also carries
+the player opt-in constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`, like the core's Runtime assembly: a
+player build without `UNITY_MCP_RUNTIME` leaves the core's Runtime assembly out, and a module Runtime
+assembly without the constraint would then fail that build (CS0246).
+`Tests~/EngineFree/PlayerOptInTests.cs` checks it for the core, every module and the template. The
+gate generation moved to 54 with it, so a module built for an earlier core is skipped, not compiled
+into such a player.
+
 Why the core version and not only the gate defines: the defines live in the consumer's
 `ProjectSettings` and outlive a core update. Until the new core's resolver has run they still satisfy
 a module built for the previous core, so after a core-only update (Package Manager, a manifest edit,

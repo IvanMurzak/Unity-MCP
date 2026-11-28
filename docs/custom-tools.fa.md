@@ -75,11 +75,14 @@ public static class Prompt_ScriptingCode
 
 ## Runtime (درون بازی)
 
+**به‌طور پیش‌فرض خاموش است:** buildهای بازی هیچ کد یا DLL از Unity-MCP ندارند. برای قرار دادن آن در بازی، گزینه **Include in game builds** را در `Window/AI Game Dev` روشن کنید (این گزینه `UNITY_MCP_RUNTIME` را به Scripting Define Symbols همه build targetها اضافه می‌کند)، یا خودتان `UNITY_MCP_RUNTIME` را تعریف کنید: در Player Settings، در یک Build Profile، یا فقط برای یک build در `BuildPlayerOptions.extraScriptingDefines`. هر build در لاگ می‌نویسد که Unity-MCP را دارد یا نه. کد بازی که از typeهای Unity-MCP استفاده می‌کند باید بدون آن هم کامپایل شود: آن را مانند نمونه زیر در `#if UNITY_MCP_RUNTIME ... #endif` قرار دهید. Editor (حالت‌های Edit و Play) همیشه پلاگین را دارد.
+
 پلاگین درون یک بازیِ ساخته‌شده هم اجرا می‌شود. در runtime هیچ ابزار پیش‌فرضی وجود ندارد؛ ابزارهای خودتان را ثبت می‌کنید. در ویرایشگر (حالت‌های Edit و Play) پلاگین ویرایشگر از `UserSettings/AI-Game-Developer-Config.json` پیکربندی می‌شود؛ در یک build، آن را از کد پیکربندی کنید:
 
 </div>
 
 ```csharp
+#if UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -98,6 +101,7 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 <div dir="rtl">

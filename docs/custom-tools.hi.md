@@ -65,9 +65,12 @@ public static class Prompt_ScriptingCode
 
 ## रनटाइम (गेम के अंदर)
 
+**डिफ़ॉल्ट रूप से बंद:** प्लेयर बिल्ड में Unity-MCP का कोई कोड या DLL नहीं होता। इसे गेम के साथ भेजने के लिए `Window/AI Game Dev` में **Include in game builds** चालू करें (यह हर बिल्ड टारगेट के Scripting Define Symbols में `UNITY_MCP_RUNTIME` जोड़ता है), या `UNITY_MCP_RUNTIME` खुद परिभाषित करें: Player Settings में, किसी Build Profile में, या केवल एक बिल्ड के लिए `BuildPlayerOptions.extraScriptingDefines` में। हर बिल्ड लॉग में बताता है कि उसमें Unity-MCP है या नहीं। Unity-MCP के टाइप इस्तेमाल करने वाला गेम कोड इसके बिना भी कंपाइल होना चाहिए: उसे नीचे की तरह `#if UNITY_MCP_RUNTIME ... #endif` में रखें। Editor (Edit और Play मोड) में प्लगइन हमेशा रहता है।
+
 प्लगइन बिल्ड किए गए गेम के अंदर भी चलता है। रनटाइम पर कोई डिफ़ॉल्ट टूल्स नहीं होते; आप अपने स्वयं के टूल्स रजिस्टर करते हैं। Editor में (Edit और Play मोड) एडिटर प्लगइन `UserSettings/AI-Game-Developer-Config.json` से कॉन्फ़िगर होता है; बिल्ड में, इसे कोड से कॉन्फ़िगर करें:
 
 ```csharp
+#if UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -86,6 +89,7 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 ### उदाहरण: एक शतरंज बॉट

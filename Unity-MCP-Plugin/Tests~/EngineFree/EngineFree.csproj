@@ -78,6 +78,10 @@
     <!-- Cache-path derivation only (Path.Combine over NuGetConfig.CachePath). The tests never call
          EnsureCacheDirectory — it writes to the process working directory. -->
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\DependencyResolver\NuGetCache.cs" Link="Source\NuGetCache.cs" />
+    <!-- Which NuGet DLLs player builds need (the opt-in define, the runtime closure, the DLLs a foreign DLL needs)
+         and the AssemblyRef reader it walks with. Pure BCL; NuGetPluginConfigurator is the Unity glue. -->
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\DependencyResolver\NuGetBuildInclusion.cs" Link="Source\NuGetBuildInclusion.cs" />
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\DependencyResolver\AssemblyReferenceReader.cs" Link="Source\AssemblyReferenceReader.cs" />
     <!-- The rule behind the startup extension update: which installed extension is gated on another
          generation (dead in this plugin) and which published version is built for it. Pure BCL +
          System.Text.Json; the Unity glue around it is Editor/Scripts/Utils/ExtensionAutoUpdater.cs. -->

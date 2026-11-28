@@ -51,7 +51,7 @@
 ✅ **C# 与测试** — 用 Roslyn 编译并运行 C#;运行 EditMode 和 PlayMode 测试\
 ✅ **Skills 或 MCP** — 一键生成 Skills,或作为 MCP 客户端连接\
 ✅ **任意智能体** — Claude Code、Codex、Cursor、Copilot、Gemini 及其他 MCP 客户端\
-✅ **运行时** — 在构建好的游戏中使用同样的工具:NPC 逻辑、实时调试\
+✅ **运行时** — 在构建好的游戏中使用同样的工具（需启用 `UNITY_MCP_RUNTIME`）:NPC 逻辑、实时调试\
 ✅ **自定义工具** — 任何 C# 方法加上 `[AiTool]` 特性即成为工具\
 ✅ **CLI** — 在终端或 CI 中安装、打开、查询、编译和测试\
 ✅ **扩展** — 可选工具包,从 Animation 到 Timeline

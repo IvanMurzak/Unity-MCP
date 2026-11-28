@@ -10,7 +10,9 @@
 
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -29,6 +31,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     /// available in the Unity Editor but NOT included in player builds automatically.
     /// Our NuGet copy must be included in builds while excluded from editor to avoid duplicates.
     ///
+    /// "Needed in builds" is <see cref="BuildInclusion"/>: what the runtime packages need reaches players only
+    /// with the opt-in define <see cref="NuGetConfig.RuntimeOptInDefine"/> (a define constraint on the DLL),
+    /// what a DLL outside the install folder needs reaches every player, and the rest (the Roslyn stack of
+    /// csharp-exec) stays in the Editor.
+    ///
     /// Since #733: DLLs sit FLAT under <see cref="NuGetConfig.InstallPath"/> with the
     /// versioned filename pattern <c>{stem}.{packageVersion}.dll</c>. The package → DLL
     /// owner mapping comes from <see cref="NuGetInstallManifest"/> (we can't infer the
@@ -40,14 +47,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
 
         /// <summary>
         /// Configures PluginImporter for every DLL recorded in the NuGet install manifest.
-        /// Called after packages are installed/restored.
+        /// Called after packages are installed/restored and on every domain reload, which is also what migrates the
+        /// importers of a project configured by an earlier plugin version (no define constraint, every transitive
+        /// dependency in builds) on its first load.
         /// </summary>
         public static void ConfigureAll()
         {
-            if (!Directory.Exists(NuGetConfig.InstallPath))
-                return;
-
-            var manifest = NuGetInstallManifest.Load(NuGetConfig.InstallPath);
+            var installed = ClassifyInstalled();
 
             // Batch importer changes so Unity performs a single reimport pass at the end
             // instead of one reimport per DLL (which was dominating editor startup time
@@ -55,20 +61,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             AssetDatabase.StartAssetEditing();
             try
             {
-                foreach (var (packageId, entry) in manifest.Packages)
-                {
-                    var includeInBuild = ShouldIncludeInBuild(packageId);
-                    foreach (var dll in entry.Dlls)
-                    {
-                        var dllPath = Path.Combine(NuGetConfig.InstallPath, dll);
-                        if (!File.Exists(dllPath))
-                            continue;
-
-                        // Convert to Unity asset path (forward slashes, relative to project)
-                        var assetPath = dllPath.Replace('\\', '/');
-                        ConfigureDll(assetPath, includeInBuild);
-                    }
-                }
+                foreach (var dll in installed)
+                    ConfigureDll(dll.AssetPath, dll.Inclusion);
             }
             finally
             {
@@ -76,28 +70,141 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             }
         }
 
+        /// <summary>Every DLL of the install manifest that is on disk, with its asset path and build inclusion.</summary>
+        internal static List<(string Name, string AssetPath, BuildInclusion Inclusion)> ClassifyInstalled()
+        {
+            var result = new List<(string, string, BuildInclusion)>();
+            if (!Directory.Exists(NuGetConfig.InstallPath))
+                return result;
+
+            var manifest = NuGetInstallManifest.Load(NuGetConfig.InstallPath);
+            var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (packageId, entry) in manifest.Packages)
+            {
+                foreach (var dll in entry.Dlls)
+                {
+                    // Unity asset path: forward slashes, relative to the project
+                    var assetPath = Path.Combine(NuGetConfig.InstallPath, dll).Replace('\\', '/');
+                    if (!File.Exists(assetPath))
+                        continue;
+                    var name = AssemblyNameOf(assetPath);
+                    paths[name] = assetPath;
+                    owners[name] = packageId;
+                }
+            }
+
+            var inclusion = Classify(manifest, paths, owners);
+            foreach (var (name, assetPath) in paths)
+                result.Add((name, assetPath, inclusion[name]));
+            return result;
+        }
+
+        /// <summary>
+        /// <see cref="NuGetBuildInclusion.Classify"/> over the runtime roots of <see cref="NuGetConfig.Packages"/>, the
+        /// cached .nuspec files, the DLLs' own assembly references and the references of the DLLs outside the install
+        /// folder that go into player builds.
+        /// </summary>
+        static Dictionary<string, BuildInclusion> Classify(InstallManifest manifest, Dictionary<string, string> paths, Dictionary<string, string> owners)
+        {
+            var references = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<string> ReferencesOf(string name)
+            {
+                if (!references.TryGetValue(name, out var list))
+                    references[name] = list = paths.TryGetValue(name, out var path)
+                        ? AssemblyReferenceReader.TryRead(path) ?? Array.Empty<string>()
+                        : Array.Empty<string>();
+                return list;
+            }
+
+            IEnumerable<string>? DependenciesOf(string packageId)
+            {
+                if (!manifest.Packages.TryGetValue(packageId, out var entry))
+                    return Array.Empty<string>(); // not installed (development-only, skipped): no DLL of it reaches a build
+                var package = new NuGetPackage(packageId, entry.Version);
+                if (!NuGetCache.IsCached(package))
+                    return null;
+                try
+                {
+                    return NuGetExtractor.GetDependencies(NuGetCache.GetCachedPath(package)).Select(d => d.Id).ToList();
+                }
+                catch (Exception)
+                {
+                    return null; // a corrupt cache entry: the assembly references still cover the package
+                }
+            }
+
+            var roots = NuGetConfig.Packages.Where(p => p.IncludeInBuild).Select(p => p.Id);
+            return NuGetBuildInclusion.Classify(
+                owners,
+                NuGetBuildInclusion.PackageClosure(roots, DependenciesOf),
+                ReferencesOf,
+                ForeignPlayerReferences(),
+                name => paths.TryGetValue(name, out var path) && UnityProvides(name, path));
+        }
+
+        /// <summary>
+        /// The assemblies referenced by the managed DLLs outside <see cref="NuGetConfig.InstallPath"/> (Assets/ and
+        /// packages) that go into player builds. A player build fails when one of them is missing ("The Assembly
+        /// System.Text.Encodings.Web is referenced by System.Text.Json ... not allowed to be included"), so the NuGet
+        /// DLLs they need are not tied to the player opt-in define.
+        /// </summary>
+        static IEnumerable<string> ForeignPlayerReferences()
+        {
+            var installRoot = NuGetConfig.InstallPath.TrimEnd('/') + "/";
+            var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var importer in PluginImporter.GetAllImporters())
+            {
+                var assetPath = importer.assetPath;
+                if (importer.isNativePlugin
+                    || !assetPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                    || assetPath.StartsWith(installRoot, StringComparison.OrdinalIgnoreCase)
+                    || !GoesIntoPlayers(importer))
+                    continue;
+                var referenced = AssemblyReferenceReader.TryRead(FileUtil.GetPhysicalPath(assetPath));
+                if (referenced != null)
+                    found.UnionWith(referenced);
+            }
+            return found;
+        }
+
+        static readonly BuildTarget[] PlayerTargets =
+        {
+            BuildTarget.StandaloneWindows64, BuildTarget.StandaloneWindows, BuildTarget.StandaloneOSX, BuildTarget.StandaloneLinux64,
+            BuildTarget.Android, BuildTarget.iOS, BuildTarget.WebGL, BuildTarget.tvOS, BuildTarget.WSAPlayer,
+            BuildTarget.PS4, BuildTarget.PS5, BuildTarget.XboxOne, BuildTarget.Switch,
+        };
+
+        static bool GoesIntoPlayers(PluginImporter importer)
+            => importer.GetCompatibleWithAnyPlatform() || PlayerTargets.Any(importer.GetCompatibleWithPlatform);
+
+        /// <summary>
+        /// The assembly name of an installed DLL. The DLL filename may carry the package version as a tail segment
+        /// (e.g. "System.Memory.10.0.3.dll"): strip it so lookups match the assembly's manifest name.
+        /// </summary>
+        static string AssemblyNameOf(string assetPath)
+            => NuGetInstallManifest.TryParseInstalledDllName(Path.GetFileName(assetPath), out var stem, out _) && stem != null
+                ? stem
+                : Path.GetFileNameWithoutExtension(assetPath);
+
+        // A player-profile reference alone is not enough on CoreCLR editors (Unity 7+): the editor runtime
+        // must be able to load it too, otherwise excluding our copy from the Editor breaks it there.
+        static bool UnityProvides(string assemblyName, string assetPath)
+            => UnityAssemblyResolver.IsAlreadyImported(assemblyName)
+               && UnityAssemblyResolver.IsResolvableInEditorRuntime(assemblyName, assetPath);
+
         /// <summary>
         /// Configures a single DLL's PluginImporter settings.
         /// </summary>
-        public static void ConfigureDll(string assetPath, bool includeInBuild)
+        public static void ConfigureDll(string assetPath, BuildInclusion inclusion)
         {
             var importer = AssetImporter.GetAtPath(assetPath) as PluginImporter;
             if (importer == null)
                 return;
 
-            // The DLL filename carries the package version as a tail segment
-            // (e.g. "System.Memory.10.0.3.dll"). Strip it so the assembly-
-            // resolver lookup matches the assembly's manifest name, not the
-            // on-disk filename.
-            var fileName = Path.GetFileName(assetPath);
-            var assemblyName = NuGetInstallManifest.TryParseInstalledDllName(fileName, out var stem, out _) && stem != null
-                ? stem
-                : Path.GetFileNameWithoutExtension(assetPath);
-
-            // A player-profile reference alone is not enough on CoreCLR editors (Unity 7+): the editor runtime
-            // must be able to load it too, otherwise excluding our copy from the Editor breaks it there.
-            var unityProvidesIt = UnityAssemblyResolver.IsAlreadyImported(assemblyName)
-                                  && UnityAssemblyResolver.IsResolvableInEditorRuntime(assemblyName, assetPath);
+            var assemblyName = AssemblyNameOf(assetPath);
+            var unityProvidesIt = UnityProvides(assemblyName, assetPath);
+            var includeInBuild = inclusion != BuildInclusion.EditorOnly;
 
             bool anyPlatform;
             bool excludeEditor;
@@ -132,6 +239,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 editorOnly = true;
             }
 
+            // Player opt-in (UNITY_MCP_RUNTIME): a DLL that may reach player builds goes into a player only when the
+            // developer added the define; the Editor (UNITY_EDITOR) always gets it.
+            var expectedConstraints = ExpectedConstraints(anyPlatform, inclusion);
+
             // Check if settings need to change
             var currentAnyPlatform = importer.GetCompatibleWithAnyPlatform();
             var currentEditor = importer.GetCompatibleWithEditor();
@@ -143,7 +254,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             var expectedEditor = anyPlatform ? !excludeEditor : editorOnly;
             var needsChange = currentAnyPlatform != anyPlatform
                            || currentExcludeEditor != excludeEditor
-                           || currentEditor != expectedEditor;
+                           || currentEditor != expectedEditor
+                           || !(importer.DefineConstraints ?? Array.Empty<string>()).SequenceEqual(expectedConstraints);
 
             if (!needsChange)
                 return;
@@ -165,8 +277,32 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 importer.SetCompatibleWithEditor(editorOnly);
             }
 
+            importer.DefineConstraints = expectedConstraints;
             importer.SaveAndReimport();
-            Debug.Log($"{Tag} Configured '{assemblyName}': anyPlatform={anyPlatform}, excludeEditor={excludeEditor}, editorOnly={editorOnly}");
+            Debug.Log($"{Tag} Configured '{assemblyName}': {inclusion}, anyPlatform={anyPlatform}, excludeEditor={excludeEditor}, " +
+                      $"editorOnly={editorOnly}, defineConstraints=[{string.Join(", ", expectedConstraints)}]");
+        }
+
+        static string[] ExpectedConstraints(bool anyPlatform, BuildInclusion inclusion)
+            => anyPlatform && inclusion == BuildInclusion.OptIn
+                ? new[] { NuGetConfig.PlayerBuildDefineConstraint }
+                : Array.Empty<string>();
+
+        /// <summary>
+        /// Does the importer of a DLL go into players regardless of the opt-in define while it should not
+        /// (<c>true</c>), or carry the define while a DLL outside the install folder needs it in every build
+        /// (<c>false</c>)? <c>null</c>: it is configured for <paramref name="inclusion"/>. A project only lands here when
+        /// <see cref="ConfigureAll"/> did not run since the plugin changed: CI (it never reconfigures; the importers
+        /// come from the committed .meta files) or a build started before the first domain reload.
+        /// </summary>
+        internal static bool? Misconfigured(string assetPath, BuildInclusion inclusion)
+        {
+            if (!(AssetImporter.GetAtPath(assetPath) is PluginImporter importer) || !importer.GetCompatibleWithAnyPlatform())
+                return null;
+            var constrained = (importer.DefineConstraints ?? Array.Empty<string>()).Contains(NuGetConfig.PlayerBuildDefineConstraint);
+            if (inclusion == BuildInclusion.Always)
+                return constrained ? false : (bool?)null;
+            return constrained ? (bool?)null : true;
         }
 
         /// <summary>
@@ -222,23 +358,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             {
                 Debug.LogWarning($"{Tag} Failed to delete '{path}': {ex.Message}");
             }
-        }
-
-        /// <summary>
-        /// Determines if a DLL should be included in game builds based on its
-        /// owning package ID. Configured packages use their IncludeInBuild flag.
-        /// Transitive dependencies default to included (runtime packages depend on them).
-        /// </summary>
-        static bool ShouldIncludeInBuild(string packageId)
-        {
-            foreach (var package in NuGetConfig.Packages)
-            {
-                if (string.Equals(packageId, package.Id, System.StringComparison.OrdinalIgnoreCase))
-                    return package.IncludeInBuild;
-            }
-
-            // Transitive dependency — include in builds by default.
-            return true;
         }
     }
 }

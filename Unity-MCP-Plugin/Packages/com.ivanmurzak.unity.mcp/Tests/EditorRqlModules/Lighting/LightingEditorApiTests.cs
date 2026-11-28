@@ -54,9 +54,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Bake.lighting\")"));
             AssertOk(M("lighting | get settings | set lightmapper = \"ProgressiveCPU\", lightmapResolution = 7, lightmapMaxSize = 256, bakedGI = true"));
             var asset = AssetDatabase.LoadAssetAtPath<LightingSettings>(TestFolder + "/Bake.lighting");
-#pragma warning disable CS0618 // ProgressiveCPU (deprecated in Unity 6.6) is the only lightmapper that bakes without a graphics device
-            if (CpuLightmapperSupported()) Assert.AreEqual(LightingSettings.Lightmapper.ProgressiveCPU, asset.lightmapper);
-#pragma warning restore CS0618
+            // By name: Unity 7 made ProgressiveCPU an error-level obsolete member (CS0619).
+            if (CpuLightmapperSupported()) Assert.AreEqual("ProgressiveCPU", asset.lightmapper.ToString());
             Assert.AreEqual(7f, asset.lightmapResolution, 1e-4f);
             Assert.AreEqual(256, asset.lightmapMaxSize);
             Assert.IsTrue(asset.bakedGI);
@@ -106,7 +105,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             SaveScene();
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Gpu.lighting\")"));
             AssertOk(M("lighting | get settings | set lightmapper = \"ProgressiveGPU\""));
+#if UNITY_7000_0_OR_NEWER
+            Fails(M("lighting | call Bake()"), "Start the Editor with graphics");
+#else
             Fails(M("lighting | call Bake()"), "ProgressiveCPU");
+#endif
             Assert.IsFalse(Lightmapping.isRunning);
         }
 

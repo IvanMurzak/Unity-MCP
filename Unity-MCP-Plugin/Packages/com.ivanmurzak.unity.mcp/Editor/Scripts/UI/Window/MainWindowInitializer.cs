@@ -11,7 +11,7 @@
 #nullable enable
 using com.IvanMurzak.McpPlugin.Common.Utils;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
-using Extensions.Unity.PlayerPrefsEx;
+using com.IvanMurzak.Unity.MCP.Editor.Utils;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,14 +20,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
     [InitializeOnLoad]
     static class MainWindowInitializer
     {
-        static PlayerPrefsBool isInitialized;
+        static EditorPrefsBool isInitialized;
 
         static MainWindowInitializer()
         {
             if (McpDisable.IsDisabled)
                 return;
 
-            isInitialized = new PlayerPrefsBool("Unity-MCP.MainWindow.Initialized");
+            isInitialized = new EditorPrefsBool("Unity-MCP.MainWindow.Initialized");
 
             // An asset import worker shares these prefs but has no window to open; opening it would connect (#1050).
             if (AssetDatabase.IsAssetImportWorkerProcess() || isInitialized.Value)
