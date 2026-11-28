@@ -46,10 +46,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// without the assembly at all: <c>Microsoft.Bcl.AsyncInterfaces, Version=8.0.0.0</c> (required by R3)
         /// threw <c>FileNotFoundException</c> while constructing <c>McpPlugin</c> on Unity 7000.0.0a7.</para>
         ///
-        /// <para>When <paramref name="dllPath"/> is given, the probe asks for at least the assembly version of that
-        /// DLL: a lower-versioned runtime copy cannot satisfy references compiled against ours.</para>
+        /// <para>The probe asks for at least the assembly version of the DLL at <paramref name="dllPath"/>: a
+        /// lower-versioned runtime copy cannot satisfy references compiled against ours.</para>
         /// </summary>
-        public static bool IsResolvableInEditorRuntime(string assemblyName, string? dllPath = null)
+        static bool IsResolvableInEditorRuntime(string assemblyName, string dllPath)
         {
             if (!isCoreClrEditor)
                 return true; // Mono: original behaviour
@@ -57,7 +57,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             try
             {
                 var requested = new System.Reflection.AssemblyName(assemblyName);
-                if (dllPath != null && File.Exists(dllPath))
+                if (File.Exists(dllPath))
                 {
                     try { requested.Version = System.Reflection.AssemblyName.GetAssemblyName(Path.GetFullPath(dllPath)).Version; }
                     catch { /* unreadable metadata: fall back to a name-only probe */ }
@@ -87,7 +87,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// Returns true if the given assembly name is already provided by Unity
         /// (either as a BCL assembly or from another installed package).
         /// </summary>
-        public static bool IsAlreadyImported(string assemblyName)
+        static bool IsAlreadyImported(string assemblyName)
         {
             return GetUnityProvidedAssemblies().Contains(assemblyName);
         }
@@ -111,8 +111,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 return cachedUnityAssemblies;
 
             // Get all assemblies referenced by player builds (includes BCL, engine, other packages)
-            var playerAssemblies = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
-                .Where(a => (a.flags & AssemblyFlags.EditorAssembly) == 0);
+            var playerAssemblies = CompiledAssemblies(AssembliesType.PlayerWithoutTestAssemblies);
+            // A project with no code of its own compiles nothing into players without the player opt-in: an empty set would
+            // enable our copies of what Unity provides, and reconfigure them again with the first script or the opt-in.
+            // The Editor's compile of the same assemblies references the same BCL.
+            if (playerAssemblies.Length == 0)
+                playerAssemblies = CompiledAssemblies(AssembliesType.Editor);
 
             var unityProvided = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
 
@@ -155,6 +159,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             cachedUnityAssemblies = unityProvided;
             return unityProvided;
         }
+
+        /// <summary>The compiled assemblies that are not Editor-only.</summary>
+        static Assembly[] CompiledAssemblies(AssembliesType type)
+            => CompilationPipeline.GetAssemblies(type).Where(a => (a.flags & AssemblyFlags.EditorAssembly) == 0).ToArray();
 
         /// <summary>
         /// Absolute NuGet install root, forward-slashed, with a trailing '/' so sibling folders don't match.
