@@ -261,7 +261,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 var component = typeof(UnityEngine.Component).IsAssignableFrom(t);
                 if (component || t.IsAssignableFrom(typeof(UnityEngine.GameObject)))
                     return "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")" + (component ? " (the GameObject with it)" : "")
-                        + ", ref(\"" + info.ShortName + "#12\") only with a $ref from a query result" + asset;
+                        + ", not a bare name; ref(\"" + info.ShortName + "#12\") only with a $ref from a query result" + asset;
                 return info.Description != null ? null : "ref(\"" + info.ShortName + "#12\") from a query" + asset;
             }
 

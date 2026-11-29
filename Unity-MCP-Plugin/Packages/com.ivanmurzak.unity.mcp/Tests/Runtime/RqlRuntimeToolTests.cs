@@ -103,7 +103,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             CollectionAssert.Contains(listed.Description!.Split('
 '),
                 "GameObject — GameObject: navigate with components / children; path is the hierarchy path; write active (SetActive), name, tag, " +
-                "layer / layerName; give one as unity.find(\"Name\") or unity.find(\"Root/Child\"), ref(\"GameObject#12\") only with a $ref from a query result");
+                "layer / layerName; give one as unity.find(\"Name\") or unity.find(\"Root/Child\"), not a bare name; ref(\"GameObject#12\") only with a $ref from a query result");
             Assert.AreEqual("string", listed.InputSchema.GetProperty("properties").GetProperty("request").GetProperty("type").GetString());
         }
 
