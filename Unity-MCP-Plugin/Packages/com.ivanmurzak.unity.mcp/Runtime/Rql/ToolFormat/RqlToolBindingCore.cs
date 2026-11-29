@@ -230,7 +230,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 {
                     var info = _engine.Types.Info(t);
                     sb.Append(_names[t]);
-                    var text = string.Join("; ", new[] { info.Description, HowToGive(t, info) }.Where(x => x != null));
+                    var text = string.Join("; ", new[] { info.Description, HowToGive(t, info) }.Where(x => !string.IsNullOrEmpty(x)));
                     if (text.Length > 0) sb.Append(" — ").Append(text);
                     else
                     {
@@ -249,19 +249,19 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             }
 
             /// <summary>
-            /// How to give an engine object (RQL never builds one from a literal): a scene object by <c>unity.find</c> (a name or a
-            /// hierarchy path; its GameObject stands for a component), <c>ref</c> for a $ref already seen. Null for a type that is
-            /// not an engine object and for an asset type whose description says how to write it.
+            /// How to give a Unity object: one in the scene by <c>unity.find</c> (a name or a hierarchy path; a GameObject stands for
+            /// its component) or by a $ref already seen, an asset by ref or path. Null for other types, and for an asset type
+            /// with a description of its own (Mesh, Material … say how themselves).
             /// </summary>
             private string? HowToGive(Type t, global::Rql.Execution.TypeInfo info)
             {
                 if (!typeof(UnityEngine.Object).IsAssignableFrom(t)) return null;
-                var asset = _assetPaths ? ", or an asset path \"Assets/…\"" : "";
+                var asset = _assetPaths ? " or an asset path \"Assets/…\"" : "";
                 var component = typeof(UnityEngine.Component).IsAssignableFrom(t);
                 if (component || t.IsAssignableFrom(typeof(UnityEngine.GameObject)))
                     return "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")" + (component ? " (the GameObject with it)" : "")
-                        + $", not a bare name; ref(\"{info.ShortName}#12\") only with a $ref from a query result{asset}";
-                return info.Description != null ? null : $"ref(\"{info.ShortName}#12\") from a query{asset}";
+                        + $", not a bare name; ref(\"{info.ShortName}#12\") only with a $ref from a query result" + (_assetPaths ? "," : "") + asset;
+                return !string.IsNullOrEmpty(info.Description) ? null : $"ref(\"{info.ShortName}#12\") from a query{asset}";
             }
 
             /// <summary>Text with final type names in place of the placeholders (names are final after <see cref="Block"/>).</summary>

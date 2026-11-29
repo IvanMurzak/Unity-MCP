@@ -273,16 +273,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         [TestCase("Transform — " + ByFind + " (the GameObject with it)" + NotByName + "Transform" + ByRef)]
         [TestCase("Light — " + ByFind + " (the GameObject with it)" + NotByName + "Light" + ByRef)]
         [TestCase("Object — " + ByFind + NotByName + "Object" + ByRef)]
-        [TestCase("Texture2D — ref(\"Texture2D#12\") from a query, or an asset path \"Assets/…\"")]
+        [TestCase("Texture2D — ref(\"Texture2D#12\") from a query or an asset path \"Assets/…\"")]
         public void AnEngineObjectTypeSaysHowToGiveOne(string line) =>
             CollectionAssert.Contains(Listed(_local, Targets).Description!.Split('\n'), line);
 
-        // Every form the line promises is taken.
+        // Every form the lines of scene objects promise is taken.
         [TestCase("{go: unity.find(\"Alpha\")}", "Alpha:GameObject")]
         [TestCase("{go: unity.find(\"Alpha/Lamp\")}", "Lamp:GameObject")]
         [TestCase("{go: ref(\"GameObject#<id>\")}", "Lamp:GameObject")]
         [TestCase("{go: \"<prefab>\"}", "GiveOne:GameObject")]
         [TestCase("{transform: unity.find(\"Alpha/Lamp\")}", "Lamp:Transform")]
+        [TestCase("{transform: unity.find(\"Lamp\")}", "Lamp:Transform")]
+        [TestCase("{transform: \"<prefab>\"}", "GiveOne:Transform")]
         [TestCase("{transform: ref(\"Transform#<transform>\")}", "Lamp:Transform")]
         [TestCase("{light: unity.find(\"Lamp\")}", "Lamp:Light")]
         [TestCase("{light: unity.find(\"Alpha/Lamp\")}", "Lamp:Light")]
@@ -298,11 +300,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             var lamp = new GameObject("Lamp");
             lamp.transform.SetParent(GameObject.Find("Alpha").transform);
             var light = lamp.AddComponent<Light>();
-            var source = new GameObject("GiveOne", typeof(Light));
-            UnityEditor.PrefabUtility.SaveAsPrefabAsset(source, Prefab);
-            Object.DestroyImmediate(source);
             try
             {
+                if (targets.Contains("<prefab>"))
+                    UnityEditor.PrefabUtility.SaveAsPrefabAsset(new GameObject("GiveOne", typeof(Light)), Prefab);
                 string Id(Object o) => com.IvanMurzak.Unity.MCP.Runtime.Rql.RqlRuntime.IdOf(o);
                 var request = targets.Replace("<id>", Id(lamp)).Replace("<transform>", Id(lamp.transform)).Replace("<light>", Id(light)).Replace("<prefab>", Prefab);
                 var (r, text) = Call(_local, Targets, JsonSerializer.Serialize(new { targets = request }));
@@ -313,14 +314,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         }
 
         // Not promised: a bare name or hierarchy path is not an engine object (GameObjectRef takes those).
-        [TestCase("{go: \"Alpha\"}")]
-        [TestCase("{transform: \"Alpha\"}")]
-        [TestCase("{any: \"Alpha\"}")]
-        public void AnEngineObjectArgumentRefusesABareName(string targets)
+        [TestCase("{go: \"Alpha\"}", "'go': expected GameObject")]
+        [TestCase("{go: \"Alpha/Lamp\"}", "'go': expected GameObject")]
+        [TestCase("{transform: \"Alpha\"}", "'transform': expected Transform")]
+        [TestCase("{any: \"Alpha\"}", "'any': expected Object")]
+        public void AnEngineObjectArgumentRefusesABareName(string targets, string error)
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
             var (r, text) = Call(_local, Targets, JsonSerializer.Serialize(new { targets }));
             Assert.AreEqual(ResponseStatus.Error, r.Status, text);
+            StringAssert.Contains(error, text + r.GetMessage());
         }
 
         // The result is the plain object RQL presents: a struct with its members, not a serialized-member envelope.
