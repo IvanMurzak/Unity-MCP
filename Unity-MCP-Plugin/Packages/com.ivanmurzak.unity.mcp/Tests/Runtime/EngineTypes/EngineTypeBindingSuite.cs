@@ -177,11 +177,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         }
 
         /// <summary>An asset the tool returned should be passable back; scene objects already are.</summary>
-        [Test]
-        public void AnAssetResultHasItsRef()
-        {
-            Assert.Ignore("the text of a returned Material / Texture2D / Mesh / Sprite / AudioClip / ScriptableObject has its members but no $ref (RQL inlines a type without an id member)");
-        }
+        [Test, Ignore("the text of a returned Material / Texture2D / Mesh / Sprite / AudioClip / ScriptableObject has its members but no $ref (RQL inlines a type without an id member)")]
+        public void AnAssetResultHasItsRef() { }
 
         [Test]
         public void EveryToolIsDescribedInRqlTerms()

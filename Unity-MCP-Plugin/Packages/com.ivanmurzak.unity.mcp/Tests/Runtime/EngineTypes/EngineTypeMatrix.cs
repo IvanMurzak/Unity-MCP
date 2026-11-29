@@ -56,7 +56,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// <summary>One type in one shape: its tools, the argument, the value, and what its text must hold.</summary>
     public sealed class EngineTypeShape
     {
-        public string Name = "";
         public MethodInfo Take = null!;
         public MethodInfo Give = null!;
         public MethodInfo? GiveAsync;
@@ -138,15 +137,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             var value = _value();
             var reference = value is UnityEngine.Object o ? refOf(o) : null;
-            var shape = Shapes[name](new Context
+            return Shapes[name](new Context
             {
                 V = value,
                 L = _literal ?? $"ref(\"{reference}\")",
                 Texts = _texts.Length > 0 ? _texts : reference != null ? new[] { reference } : Array.Empty<string>(),
                 Plain = _plain,
             });
-            shape.Name = name;
-            return shape;
         }
 
         protected static string Text(string text) => JsonSerializer.Serialize(text);
@@ -264,7 +261,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Struct("{center: [1, 2, 3], size: [4, 6, 8]}", new Bounds(new Vector3(1, 2, 3), new Vector3(4, 6, 8)), "(1, 2, 3)", "(4, 6, 8)");
             Struct("{min: [1, 2, 3], size: [4, 5, 6]}", new BoundsInt(1, 2, 3, 4, 5, 6), "(1, 2, 3)", "(4, 5, 6)");
             Rows.Add(new EngineTypeStructRow<LayerMask>("32", () => new LayerMask { value = 32 }, new[] { "32" }));
-            Struct("{m00: 2, m11: 3, m22: 4, m33: 1, m03: 55}", Scaled(), "55");
+            Struct("{m00: 2, m11: 3, m22: 4, m33: 1, m03: 55}", new Matrix4x4 { m00 = 2, m11 = 3, m22 = 4, m33 = 1, m03 = 55 }, "55");
             Struct("{origin: [1, 2, 3], direction: [0, 1, 0]}", new Ray(new Vector3(1, 2, 3), Vector3.up), "(1, 2, 3)", "(0, 1, 0)");
             Class("{keys: [{time: 0, value: 1}, {time: 1, value: 33}]}", () => new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 33)), "33");
             Class("[[[1, 0, 0], 0], [[0, 0, 1], 1]]", TwoKeys, "(1, 0, 0, 1)", "(0, 0, 1, 1)");
@@ -297,12 +294,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         }
 
         public const string TargetName = "EngineTypeMatrixTarget";
-
-        static Matrix4x4 Scaled()
-        {
-            var m = new Matrix4x4 { m00 = 2, m11 = 3, m22 = 4, m33 = 1, m03 = 55 };
-            return m;
-        }
 
         static Gradient TwoKeys()
         {
