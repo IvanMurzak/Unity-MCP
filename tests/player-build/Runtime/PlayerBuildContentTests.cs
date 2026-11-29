@@ -26,8 +26,9 @@ namespace UnityMcp.PlayerBuild.Tests
         static readonly string[] OursPrefixes =
         {
             "com.IvanMurzak.", "McpPlugin", "ReflectorNet", "Rql.", "R3.", "Microsoft.AspNetCore.", "Microsoft.Extensions.",
+            "Microsoft.Bcl.TimeProvider.", "System.IO.Pipelines.", "System.Threading.Channels.",
 #if !UNITY_6000_6_OR_NEWER // newer editors have their own copies
-            "System.Text.Json.", "Microsoft.Bcl.",
+            "System.Text.Json.", "Microsoft.Bcl.AsyncInterfaces.",
 #endif
         };
 
@@ -58,6 +59,7 @@ namespace UnityMcp.PlayerBuild.Tests
         /// <summary>The Roslyn stack of csharp-exec never leaves the Editor.</summary>
         [Test]
         public void Player_NeverHoldsRoslyn() =>
-            CollectionAssert.IsEmpty(Assemblies().Where(name => name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)));
+            CollectionAssert.IsEmpty(Assemblies().Where(name =>
+                name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal) || name == "System.Text.Encoding.CodePages.dll"));
     }
 }
