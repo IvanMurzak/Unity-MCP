@@ -296,7 +296,8 @@ jobs:
           RESULTS: ${{ steps.tests.outputs.artifactsPath }}
           TEST: ${{ matrix.mcp && 'PlayerWithOptIn_HoldsUnityMcp' || 'PlayerWithoutOptIn_HoldsNothingOfUnityMcp' }}
         run: |
-          if cat "$RESULTS"/*.xml | grep -q "name=\"$TEST\"[^>]*result=\"Passed\""; then exit 0; fi
+          # No `cat |`: with pipefail, grep -q closing the pipe early fails it on a large result file.
+          if grep -q "name=\"$TEST\"[^>]*result=\"Passed\"" "$RESULTS"/*.xml; then exit 0; fi
           echo "::error title=player build::$TEST did not run or did not pass"
           exit 1
 
