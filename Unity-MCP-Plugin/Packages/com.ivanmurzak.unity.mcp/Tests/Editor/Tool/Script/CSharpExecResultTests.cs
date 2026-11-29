@@ -310,6 +310,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
             Assert.AreEqual("1", Run(code));
         }
 
+#if UNITY_7000_0_OR_NEWER
+        // CoreCLR: every run loads its own assembly and unloads it, so none pile up.
+        [Test]
+        public void EveryRunUnloadsItsAssembly()
+        {
+            const int runs = 8;
+            var before = SnippetAssemblies();
+            for (var i = 0; i < runs; i++)
+                Assert.AreEqual("2", Run("public static class Tally { public static int N; }\nTally.N = 2;\nTally.N"));
+            for (var i = 0; i < 20 && SnippetAssemblies() - before > 1; i++)
+            {
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+            }
+            Assert.LessOrEqual(SnippetAssemblies() - before, 1, "only the last run's assembly may still be referenced");
+        }
+#else
         // Mono never unloads: a snippet with a readonly lookup table (not state, Code-Exec 0.3.1) reuses its assembly, while
         // a snippet with real static state loads one per run. Measured after a warm-up run, which may load twice.
         [TestCase("public static class Table { public static readonly System.Collections.Generic.IReadOnlyDictionary<string, int> Map = new System.Collections.Generic.Dictionary<string, int> { [\"b\"] = 2 }; public static readonly string Name = \"t\"; }\nTable.Map[\"b\"]", false)]
@@ -323,6 +340,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
                 Assert.AreEqual("2", Run(code));
             Assert.AreEqual(loadsPerRun ? runs : 0, SnippetAssemblies() - before);
         }
+#endif
 
         static int SnippetAssemblies() => System.AppDomain.CurrentDomain.GetAssemblies().Count(LoadedAssemblies.IsSnippet);
 
