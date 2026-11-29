@@ -9,6 +9,7 @@
 
 #nullable enable
 using System.Collections;
+using System.Linq;
 using com.IvanMurzak.Unity.MCP.Editor.API;
 using com.IvanMurzak.Unity.MCP.Editor.API.TestRunner;
 using NUnit.Framework;
@@ -72,7 +73,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.AreEqual(1, Count(root, Asm, cls: "FilterGlobalFixture"), "a class in the global namespace, with its assembly");
             Assert.AreEqual(4, Count(root, ns: Ns, method: "!" + Other), "'!' excludes");
             Assert.AreEqual(3, Count(root, query: new[] { Param, Other }), "RQL selection");
-            Assert.AreEqual(Count(root, Asm), Count(root, Asm, Asm), "a namespace pattern also matches the assembly's file name");
+            // Unity names the assembly's node after its file; test-framework 1.9 (Unity 7) drops the ".dll", and the pattern
+            // "<namespace>." then leaves out the fixture in the global namespace.
+            var namedByFile = root.Children.Any(node => node.Name == Asm + ".dll");
+            Assert.AreEqual(Count(root, Asm) - (namedByFile ? 0 : 1), Count(root, Asm, Asm), "a namespace pattern also matches the assembly's file name");
         });
 
         [Test]

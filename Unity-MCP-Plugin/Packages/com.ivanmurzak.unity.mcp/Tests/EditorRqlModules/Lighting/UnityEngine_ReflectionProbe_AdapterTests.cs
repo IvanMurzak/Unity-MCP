@@ -53,7 +53,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             Assert.IsFalse(AssetDatabase.IsValidFolder(TestFolder + "/LightingTest"), "nothing is written");
         }
 
-        [Test]
+        [Test, RequiresGraphicsDevice] // under URP a bake without a device logs "RenderTexture.Create failed"
         public void AnHdrCustomProbeBakesToExrNextToTheScene()
         {
             _probe.mode = ReflectionProbeMode.Custom;
@@ -64,7 +64,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Texture>(path));
         }
 
-        [Test]
+        [Test, RequiresGraphicsDevice] // under URP a bake without a device logs "RenderTexture.Create failed"
         public void ACustomProbeShowsItsBakeAndRebakesInPlace()
         {
             _probe.mode = ReflectionProbeMode.Custom;

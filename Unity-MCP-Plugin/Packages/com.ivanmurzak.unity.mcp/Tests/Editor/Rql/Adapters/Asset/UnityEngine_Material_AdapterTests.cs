@@ -148,7 +148,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             Assert.IsFalse(scene.isDirty, "resolving the default material dirtied the scene");
             Assert.AreEqual(0, scene.rootCount);
             var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            try { Assert.AreSame(probe.GetComponent<MeshRenderer>().sharedMaterial, builtIn, "not the material a new primitive gets"); }
+            // AreEqual, not AreSame: a material asset of a render pipeline can be reloaded behind another wrapper.
+            try { Assert.AreEqual(probe.GetComponent<MeshRenderer>().sharedMaterial, builtIn, "not the material a new primitive gets"); }
             finally { Object.DestroyImmediate(probe); }
         }
 
