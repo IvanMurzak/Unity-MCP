@@ -316,15 +316,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         public void EveryRunUnloadsItsAssembly()
         {
             const int runs = 8;
+            CollectSnippets(); // what earlier tests left behind must not hide a leak of this one
             var before = SnippetAssemblies();
             for (var i = 0; i < runs; i++)
                 Assert.AreEqual("2", Run("public static class Tally { public static int N; }\nTally.N = 2;\nTally.N"));
-            for (var i = 0; i < 20 && SnippetAssemblies() - before > 1; i++)
+            CollectSnippets();
+            Assert.LessOrEqual(SnippetAssemblies() - before, 1, "only the last run's assembly may still be referenced");
+        }
+
+        static void CollectSnippets()
+        {
+            for (var i = 0; i < 20; i++)
             {
                 System.GC.Collect();
                 System.GC.WaitForPendingFinalizers();
             }
-            Assert.LessOrEqual(SnippetAssemblies() - before, 1, "only the last run's assembly may still be referenced");
         }
 #else
         // Mono never unloads: a snippet with a readonly lookup table (not state, Code-Exec 0.3.1) reuses its assembly, while

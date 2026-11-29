@@ -12,6 +12,7 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using com.IvanMurzak.CodeExec;
 
@@ -32,11 +33,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             static readonly ConstructorInfo? Create = Context?.GetConstructor(new[] { typeof(string), typeof(bool) });
             static readonly MethodInfo? LoadFromStream = Context?.GetMethod("LoadFromStream", new[] { typeof(Stream), typeof(Stream) });
             static readonly MethodInfo? Unload = Context?.GetMethod("Unload", Type.EmptyTypes);
+            static readonly MethodInfo? GetLoadContext = Context?.GetMethod("GetLoadContext", new[] { typeof(Assembly) });
             static readonly EventInfo? Resolving = Context?.GetEvent("Resolving");
+            // Bound to the event's Func<AssemblyLoadContext, AssemblyName, Assembly?> by parameter contravariance.
+            static readonly Delegate? Resolver = Resolving == null ? null : Delegate.CreateDelegate(Resolving.EventHandlerType!,
+                typeof(SnippetAssemblyHost).GetMethod(nameof(Resolve), BindingFlags.NonPublic | BindingFlags.Static)!);
 
             /// <summary>Null where the runtime has no collectible load contexts: Code-Exec's default host then.</summary>
             public static IAssemblyHost? TryCreate()
-                => Create != null && LoadFromStream != null && Unload != null && Resolving != null ? new SnippetAssemblyHost() : null;
+                => Create != null && LoadFromStream != null && Unload != null && GetLoadContext != null && Resolver != null ? new SnippetAssemblyHost() : null;
 
             public bool SupportsUnload => true;
 
@@ -44,8 +49,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             {
                 var context = Create!.Invoke(new object[] { "CodeExec:" + name, true });
                 // The engine and user assemblies live in Unity's load contexts, which the default context does not see.
-                Resolving!.AddEventHandler(context, Delegate.CreateDelegate(Resolving.EventHandlerType!,
-                    typeof(SnippetAssemblyHost).GetMethod(nameof(Resolve), BindingFlags.NonPublic | BindingFlags.Static)!));
+                Resolving!.AddEventHandler(context, Resolver);
                 using var imageStream = new MemoryStream(image);
                 using var symbolStream = symbols == null ? null : new MemoryStream(symbols);
                 try
@@ -60,8 +64,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 }
             }
 
-            // Bound to the event's Func<AssemblyLoadContext, AssemblyName, Assembly?> by parameter contravariance.
-            static Assembly? Resolve(object context, AssemblyName name) => LoadedAssemblies.Find(name.Name);
+            /// <summary>
+            /// The assembly Unity runs. After a code reload the previous copies stay listed until they are collected: the one
+            /// in this plugin's own context is the live one. Unlike Code-Exec's host this is asked after the default context.
+            /// </summary>
+            static Assembly? Resolve(object context, AssemblyName name)
+            {
+                var own = GetLoadContext!.Invoke(null, new object[] { typeof(SnippetAssemblyHost).Assembly });
+                var loaded = LoadedAssemblies.Host()
+                    .Where(assembly => string.Equals(assembly.GetName().Name, name.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+                return loaded.FirstOrDefault(assembly => ReferenceEquals(GetLoadContext.Invoke(null, new object[] { assembly }), own))
+                    ?? loaded.LastOrDefault();
+            }
 
             sealed class Loaded : ILoadedAssembly
             {

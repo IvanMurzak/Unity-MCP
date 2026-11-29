@@ -261,7 +261,7 @@
   without a graphics device is refused with a message that says so.
 - `csharp-exec` on Unity 7: every run starts with fresh statics again. Unity 7 returns the assembly already loaded when
   the same snippet is loaded twice, so a repeated snippet saw the statics of the run before it. Each run now has its own
-  load context, unloaded after the run.
+  load context, released after the run (one whose result is of a type the snippet declares, until the next code reload).
 - `screenshot-game-view` and `screenshot-scene-view` no longer return an all-black image: when nothing drew into the
   view (a Game View no camera renders to, e.g. in an editor started headless with no scene open) they answer with an
   error that names the cause and points at `screenshot-camera`. `screenshot-scene-view` places the Scene View's camera at
