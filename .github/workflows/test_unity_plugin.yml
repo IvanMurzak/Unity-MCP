@@ -129,7 +129,7 @@ jobs:
       # 2-b'. Chain feed (chain_feed.py §C4) — a no-op on an ordinary PR run.
       #
       # Builds ReflectorNet + McpPlugin + McpPlugin.Common (netstandard2.1) at
-      # the lock's SHAs on the HOST and copies the 3 DLLs over the 6 flat
+      # the lock's SHAs on the HOST and copies the 3 DLLs over the flat
       # Assets/Plugins/NuGet drops (.dll.meta and .nuget-installed.json are left
       # untouched). This MUST finish before game-ci mounts the checkout into the
       # Unity container, which only reads it. Placed after "Free disk space",
@@ -223,6 +223,7 @@ jobs:
         run: rm -fv "${{ inputs.projectPath }}"/Library/burst.pid "${{ inputs.projectPath }}"/Library/ilpp.pid
 
       - uses: ./.github/actions/unity-editor-image
+        if: ${{ !inputs.gameCiImage }} # the action is read from the tested tree: an older fork head may not have it
         with:
           unity-version: ${{ inputs.unityVersion }}
 

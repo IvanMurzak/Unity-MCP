@@ -14,7 +14,7 @@ description: "Build the `base` editor image of a Unity version that game-ci does
 # like a published one. For any other version it does nothing. Nothing is pushed: Unity's editor is not ours to publish.
 # To move to another version, take `url` and `integrity` (its md5) from
 # https://services.api.unity.com/unity/editor/release/v1/releases?version=<version>; once game-ci publishes the image,
-# remove the entry.
+# remove the entry and its `gameCiImage: false` in the workflows (and widen the chain manifest's grid in ai-game-dev-software).
 
 inputs:
   unity-version:
