@@ -311,26 +311,35 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         }
 
 #if UNITY_7000_0_OR_NEWER
-        // CoreCLR: every run loads its own assembly and unloads it, so none pile up.
+        // CoreCLR: every run loads its own assembly and unloads it, so none pile up. Weak references count them: Unity 7's
+        // GetAssemblies leaves an assembly out once its context unloads, even while something still holds it.
         [Test]
         public void EveryRunUnloadsItsAssembly()
         {
             const int runs = 8;
-            CollectSnippets(); // what earlier tests left behind must not hide a leak of this one
-            var before = SnippetAssemblies();
-            for (var i = 0; i < runs; i++)
-                Assert.AreEqual("2", Run("public static class Tally { public static int N; }\nTally.N = 2;\nTally.N"));
-            CollectSnippets();
-            Assert.LessOrEqual(SnippetAssemblies() - before, 1, "only the last run's assembly may still be referenced");
-        }
-
-        static void CollectSnippets()
-        {
+            var loaded = new List<System.WeakReference>();
+            void Track(object? sender, System.AssemblyLoadEventArgs args)
+            {
+                if (LoadedAssemblies.IsSnippet(args.LoadedAssembly))
+                    loaded.Add(new System.WeakReference(args.LoadedAssembly));
+            }
+            System.AppDomain.CurrentDomain.AssemblyLoad += Track;
+            try
+            {
+                for (var i = 0; i < runs; i++)
+                    Assert.AreEqual("2", Run("public static class Tally { public static int N; }\nTally.N = 2;\nTally.N"));
+            }
+            finally
+            {
+                System.AppDomain.CurrentDomain.AssemblyLoad -= Track;
+            }
+            Assert.AreEqual(runs, loaded.Count, "every run loads its own assembly");
             for (var i = 0; i < 20; i++)
             {
                 System.GC.Collect();
                 System.GC.WaitForPendingFinalizers();
             }
+            Assert.LessOrEqual(loaded.Count(assembly => assembly.IsAlive), 1, "only the last run's assembly may still be referenced");
         }
 #else
         // Mono never unloads: a snippet with a readonly lookup table (not state, Code-Exec 0.3.1) reuses its assembly, while
@@ -346,9 +355,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
                 Assert.AreEqual("2", Run(code));
             Assert.AreEqual(loadsPerRun ? runs : 0, SnippetAssemblies() - before);
         }
-#endif
 
         static int SnippetAssemblies() => System.AppDomain.CurrentDomain.GetAssemblies().Count(LoadedAssemblies.IsSnippet);
+#endif
 
         [Test]
         public void IncludesStayInsideTheSnippetsFolder()
