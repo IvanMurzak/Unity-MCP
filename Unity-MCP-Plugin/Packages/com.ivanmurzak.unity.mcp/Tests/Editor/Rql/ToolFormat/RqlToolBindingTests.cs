@@ -32,6 +32,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         private const string Items = "binding-items";
         private const string Optionals = "binding-optionals";
         private const string Spawn = "binding-spawn";
+        private const string Targets = "binding-targets";
         private McpToolManager _local = null!;
 
         // These tests install the binding on the plugin's tools themselves and restore it after each test.
@@ -55,6 +56,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
                 [Items] = RunTool.CreateFromStaticMethod(reflector, null, Items, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Items))!),
                 [Optionals] = RunTool.CreateFromStaticMethod(reflector, null, Optionals, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Optionals))!),
                 [Spawn] = RunTool.CreateFromStaticMethod(reflector, null, Spawn, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Spawn))!),
+                [Targets] = RunTool.CreateFromStaticMethod(reflector, null, Targets, typeof(PresentationTestTools).GetMethod(nameof(PresentationTestTools.Targets))!),
             };
             _local = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, tools) { ToolBinding = RqlToolBinding.Instance };
             Plugin.ToolBinding = RqlToolBinding.Instance;
@@ -259,6 +261,66 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             var (ok, okText) = Call(_local, Spawn, JsonSerializer.Serialize(new { request = "{name: \"Crate\", spawnParent: unity.find(\"Alpha\")}" }));
             Assert.AreEqual(ResponseStatus.Success, ok.Status, okText);
             StringAssert.Contains("Crate under Alpha", okText);
+        }
+
+        private const string ByFind = "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")";
+        private const string ByRef = " only with a $ref from a query result, or an asset path \"Assets/…\"";
+
+        // Eval: the first call gave a GameObject member as ref("Gate"): the type's own line says how to give one, unity.find first.
+        [TestCase("GameObject — GameObject: navigate with components / children; path is the hierarchy path; write active (SetActive), name, tag, " +
+            "layer / layerName, staticFlags; " + ByFind + ", ref(\"GameObject#12\")" + ByRef)]
+        [TestCase("Transform — " + ByFind + " (the GameObject with it), ref(\"Transform#12\")" + ByRef)]
+        [TestCase("Light — " + ByFind + " (the GameObject with it), ref(\"Light#12\")" + ByRef)]
+        [TestCase("Object — " + ByFind + ", ref(\"Object#12\")" + ByRef)]
+        [TestCase("Texture2D — ref(\"Texture2D#12\") from a query, or an asset path \"Assets/…\"")]
+        public void AnEngineObjectTypeSaysHowToGiveOne(string line) =>
+            CollectionAssert.Contains(Listed(_local, Targets).Description!.Split('
+'), line);
+
+        // Every form the line promises is taken.
+        [TestCase("{go: unity.find(\"Alpha\")}", "Alpha:GameObject")]
+        [TestCase("{go: unity.find(\"Alpha/Lamp\")}", "Lamp:GameObject")]
+        [TestCase("{go: ref(\"GameObject#<id>\")}", "Lamp:GameObject")]
+        [TestCase("{go: \"<prefab>\"}", "GiveOne:GameObject")]
+        [TestCase("{transform: unity.find(\"Alpha/Lamp\")}", "Lamp:Transform")]
+        [TestCase("{transform: ref(\"Transform#<transform>\")}", "Lamp:Transform")]
+        [TestCase("{light: unity.find(\"Lamp\")}", "Lamp:Light")]
+        [TestCase("{light: unity.find(\"Alpha/Lamp\")}", "Lamp:Light")]
+        [TestCase("{light: ref(\"Light#<light>\")}", "Lamp:Light")]
+        [TestCase("{light: \"<prefab>\"}", "GiveOne:Light")]
+        [TestCase("{any: unity.find(\"Alpha\")}", "Alpha:GameObject")]
+        [TestCase("{any: unity.find(\"Alpha/Lamp\")}", "Lamp:GameObject")]
+        [TestCase("{any: ref(\"Object#<id>\")}", "Lamp:GameObject")]
+        [TestCase("{any: \"<prefab>\"}", "GiveOne:GameObject")]
+        public void AnEngineObjectArgumentTakesEveryFormItsLineNames(string targets, string expected)
+        {
+            const string Prefab = "Assets/GiveOne.prefab";
+            var lamp = new GameObject("Lamp");
+            lamp.transform.SetParent(GameObject.Find("Alpha").transform);
+            var light = lamp.AddComponent<Light>();
+            var source = new GameObject("GiveOne", typeof(Light));
+            UnityEditor.PrefabUtility.SaveAsPrefabAsset(source, Prefab);
+            Object.DestroyImmediate(source);
+            try
+            {
+                string Id(Object o) => com.IvanMurzak.Unity.MCP.Runtime.Rql.RqlRuntime.IdOf(o);
+                var request = targets.Replace("<id>", Id(lamp)).Replace("<transform>", Id(lamp.transform)).Replace("<light>", Id(light)).Replace("<prefab>", Prefab);
+                var (r, text) = Call(_local, Targets, JsonSerializer.Serialize(new { targets = request }));
+                Assert.AreEqual(ResponseStatus.Success, r.Status, text + r.GetMessage());
+                StringAssert.Contains(expected, text);
+            }
+            finally { UnityEditor.AssetDatabase.DeleteAsset(Prefab); }
+        }
+
+        // Not promised: a bare name or hierarchy path is not an engine object (GameObjectRef takes those).
+        [TestCase("{go: \"Alpha\"}")]
+        [TestCase("{transform: \"Alpha\"}")]
+        [TestCase("{any: \"Alpha\"}")]
+        public void AnEngineObjectArgumentRefusesABareName(string targets)
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // McpPlugin logs the failed call
+            var (r, text) = Call(_local, Targets, JsonSerializer.Serialize(new { targets }));
+            Assert.AreEqual(ResponseStatus.Error, r.Status, text);
         }
 
         // The result is the plain object RQL presents: a struct with its members, not a serialized-member envelope.

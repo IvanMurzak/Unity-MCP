@@ -230,9 +230,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 {
                     var info = _engine.Types.Info(t);
                     sb.Append(_names[t]);
-                    if (info.Description != null) sb.Append(" — ").Append(info.Description);
-                    else if (typeof(UnityEngine.Object).IsAssignableFrom(t))
-                        sb.Append(" — ref(\"").Append(info.ShortName).Append("#12\") from a query").Append(typeof(UnityEngine.GameObject) == t ? ", unity.find(\"Name\")" : "").Append(_assetPaths ? " or an asset path \"Assets/…\"" : "");
+                    var give = HowToGive(t, info);
+                    if (info.Description != null) sb.Append(" — ").Append(info.Description).Append(give == null ? "" : "; " + give);
+                    else if (give != null) sb.Append(" — ").Append(give);
                     else
                     {
                         sb.Append(" {").Append(string.Join(", ", Writable(info).Select(m =>
@@ -247,6 +247,22 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                     sb.Append('\n');
                 }
                 return Resolve(sb.ToString().TrimEnd());
+            }
+
+            /// <summary>
+            /// How to give an engine object (RQL never builds one from a literal): a scene object by <c>unity.find</c> (a name or a
+            /// hierarchy path; its GameObject stands for a component), <c>ref</c> for a $ref already seen. Null for a type that is
+            /// not an engine object and for an asset type whose description says how to write it.
+            /// </summary>
+            private string? HowToGive(Type t, global::Rql.Execution.TypeInfo info)
+            {
+                if (!typeof(UnityEngine.Object).IsAssignableFrom(t)) return null;
+                var asset = _assetPaths ? ", or an asset path \"Assets/…\"" : "";
+                var component = typeof(UnityEngine.Component).IsAssignableFrom(t);
+                if (component || t.IsAssignableFrom(typeof(UnityEngine.GameObject)))
+                    return "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")" + (component ? " (the GameObject with it)" : "")
+                        + ", ref(\"" + info.ShortName + "#12\") only with a $ref from a query result" + asset;
+                return info.Description != null ? null : "ref(\"" + info.ShortName + "#12\") from a query" + asset;
             }
 
             /// <summary>Text with final type names in place of the placeholders (names are final after <see cref="Block"/>).</summary>

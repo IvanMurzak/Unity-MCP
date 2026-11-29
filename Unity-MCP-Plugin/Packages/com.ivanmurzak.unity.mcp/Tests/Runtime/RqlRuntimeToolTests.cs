@@ -99,6 +99,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var listed = _tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == Spawn);
             StringAssert.Contains("SpawnRequest {", listed.Description, "the argument type is described in RQL terms");
             StringAssert.Contains("Vector3", listed.Description);
+            // How to give the parent: what a player takes (no asset paths).
+            CollectionAssert.Contains(listed.Description!.Split('
+'),
+                "GameObject — GameObject: navigate with components / children; path is the hierarchy path; write active (SetActive), name, tag, " +
+                "layer / layerName; give one as unity.find(\"Name\") or unity.find(\"Root/Child\"), ref(\"GameObject#12\") only with a $ref from a query result");
             Assert.AreEqual("string", listed.InputSchema.GetProperty("properties").GetProperty("request").GetProperty("type").GetString());
         }
 
