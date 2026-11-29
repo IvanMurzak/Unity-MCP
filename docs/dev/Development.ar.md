@@ -662,7 +662,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **فحص الإصدار** - يستخرج الإصدار من [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json). يفشل التشغيل الحقيقي إذا لم يكن على `main` أو إذا كان وسم الإصدار موجودًا بالفعل؛ أما التشغيل التجريبي فيحذّر ويستمر
 2. **بناء مثبّت Unity** - يختبر مثبّت حزمة Unity ويصدّره (`AI-Game-Dev-Installer.unitypackage`)
 3. **اختبار إضافة Unity** - يشغّل اختبارات شاملة عبر:
-   - ‏4 إصدارات من Unity: `2022.3.62f3`، `6000.0.85f1`، `6000.3.27f1`، `6000.6.7f1`
+   - ‏5 إصدارات من Unity: `2022.3.62f3`، `6000.0.85f1`، `6000.3.27f1`، `6000.6.7f1`، `7000.0.0a11`
    - ‏3 أوضاع اختبار: `editmode`، `playmode`، `standalone`
    - نظاما تشغيل: `windows-latest`، `ubuntu-latest`
    - الإجمالي: **18 تركيبة في مصفوفة الاختبار**

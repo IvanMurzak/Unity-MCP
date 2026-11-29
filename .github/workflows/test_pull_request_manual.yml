@@ -229,6 +229,17 @@ jobs:
       testMode: "editmode"
     secrets: inherit
 
+  test-unity-7000-0-0a11-editmode:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "editmode"
+      gameCiImage: false
+    secrets: inherit
+
   # --- PLAY MODE (preserve the original extension matrix) ---
 
   test-unity-2022-3-62f3-playmode:
@@ -269,6 +280,17 @@ jobs:
       projectPath: "./Unity-Tests/6000.6.7f1"
       unityVersion: "6000.6.7f1"
       testMode: "playmode"
+    secrets: inherit
+
+  test-unity-7000-0-0a11-playmode:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "playmode"
+      gameCiImage: false
     secrets: inherit
 
   # --- STANDALONE ---
@@ -313,6 +335,17 @@ jobs:
       testMode: "standalone"
     secrets: inherit
 
+  test-unity-7000-0-0a11-standalone:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "standalone"
+      gameCiImage: false
+    secrets: inherit
+
   # -------------------
 
   # This run is not attached to the PR (it ran on fork-tests, and a fork PR's own test-unity-* jobs
@@ -327,10 +360,17 @@ jobs:
       - test-unity-6000-0-85f1-editmode
       - test-unity-6000-3-27f1-editmode
       - test-unity-6000-6-7f1-editmode
+      - test-unity-7000-0-0a11-editmode
+      - test-unity-2022-3-62f3-playmode
+      - test-unity-6000-0-85f1-playmode
+      - test-unity-6000-3-27f1-playmode
+      - test-unity-6000-6-7f1-playmode
+      - test-unity-7000-0-0a11-playmode
       - test-unity-2022-3-62f3-standalone
       - test-unity-6000-0-85f1-standalone
       - test-unity-6000-3-27f1-standalone
       - test-unity-6000-6-7f1-standalone
+      - test-unity-7000-0-0a11-standalone
     if: always() && needs.resolve.outputs.head != ''
     runs-on: ubuntu-latest
     permissions:
