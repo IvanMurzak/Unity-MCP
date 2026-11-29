@@ -274,8 +274,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         [TestCase("Object — " + ByFind + ", not a bare name; ref(\"Object#12\")" + ByRef)]
         [TestCase("Texture2D — ref(\"Texture2D#12\") from a query, or an asset path \"Assets/…\"")]
         public void AnEngineObjectTypeSaysHowToGiveOne(string line) =>
-            CollectionAssert.Contains(Listed(_local, Targets).Description!.Split('
-'), line);
+            CollectionAssert.Contains(Listed(_local, Targets).Description!.Split('\n'), line);
 
         // Every form the line promises is taken.
         [TestCase("{go: unity.find(\"Alpha\")}", "Alpha:GameObject")]
