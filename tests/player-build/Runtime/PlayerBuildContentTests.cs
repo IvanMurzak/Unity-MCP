@@ -26,7 +26,10 @@ namespace UnityMcp.PlayerBuild.Tests
         static readonly string[] OursPrefixes =
         {
             "com.IvanMurzak.", "McpPlugin", "ReflectorNet", "Rql.", "R3.", "Microsoft.AspNetCore.", "Microsoft.Extensions.",
-            "Microsoft.Bcl.TimeProvider.", "System.IO.Pipelines.", "System.Threading.Channels.",
+            "Microsoft.Bcl.TimeProvider.",
+#if !UNITY_7000_0_OR_NEWER // part of the .NET runtime in a CoreCLR player
+            "System.IO.Pipelines.", "System.Threading.Channels.",
+#endif
 #if !UNITY_6000_6_OR_NEWER // newer editors have their own copies
             "System.Text.Json.", "Microsoft.Bcl.AsyncInterfaces.",
 #endif
@@ -41,9 +44,11 @@ namespace UnityMcp.PlayerBuild.Tests
 
         static string[] Assemblies()
         {
-            var managed = Path.Combine(Application.dataPath, "Managed");
-            var names = Directory.GetFiles(managed, "*.dll").Select(path => Path.GetFileName(path)!).ToArray();
-            CollectionAssert.Contains(names, "UnityMcp.PlayerBuild.Tests.dll", $"{managed} is not where this player keeps its assemblies");
+            // Mono players keep their assemblies in the data folder; CoreCLR players (Unity 7) next to the executable.
+            var folders = new[] { Application.dataPath, Path.GetDirectoryName(Application.dataPath)! }
+                .Select(folder => Path.Combine(folder, "Managed")).Where(Directory.Exists).ToArray();
+            var names = folders.SelectMany(folder => Directory.GetFiles(folder, "*.dll")).Select(path => Path.GetFileName(path)!).ToArray();
+            CollectionAssert.Contains(names, "UnityMcp.PlayerBuild.Tests.dll", $"{Application.dataPath}: not where this player keeps its assemblies");
             return names;
         }
 
