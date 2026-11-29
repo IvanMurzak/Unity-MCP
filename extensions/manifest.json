@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "testProjects": ["2022.3.62f3", "6000.0.85f1", "6000.3.27f1", "6000.6.7f1"],
+  "testProjects": ["2022.3.62f3", "6000.0.85f1", "6000.3.27f1", "6000.6.7f1", "7000.0.0a11"],
   "extensions": [
     {
       "name": "Animation",

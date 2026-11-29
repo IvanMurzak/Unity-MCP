@@ -24,7 +24,7 @@ ARTIFACT it was read from (`project.assets.json`, a DLL sha256, `chain-identity.
 an exit code.
 """
 
-CHAIN_FEED_VERSION = "12"
+CHAIN_FEED_VERSION = "13"
 
 import argparse
 import hashlib
@@ -319,6 +319,7 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -333,6 +334,7 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -350,6 +352,7 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -367,6 +370,7 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
                 ],
             },
             {

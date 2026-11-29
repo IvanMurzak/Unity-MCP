@@ -571,7 +571,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **版本检查** - 从 [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) 提取版本。正式运行若不在 `main` 上或发布标签已存在则失败；dry run 仅警告并继续
 2. **构建 Unity Installer** - 测试并导出 Unity 包安装程序（`AI-Game-Dev-Installer.unitypackage`）
 4. **Unity 插件测试** - 跨以下组合运行全面测试：
-   - 4 个 Unity 版本：`2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`
+   - 5 个 Unity 版本：`2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`、`7000.0.0a11`
    - 3 种测试模式：`editmode`、`playmode`、`standalone`
    - 2 种操作系统：`windows-latest`、`ubuntu-latest`
    - 合计：**18 种测试矩阵组合**
