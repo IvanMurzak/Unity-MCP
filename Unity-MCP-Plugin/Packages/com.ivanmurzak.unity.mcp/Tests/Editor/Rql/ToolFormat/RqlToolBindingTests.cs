@@ -264,14 +264,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         }
 
         private const string ByFind = "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")";
-        private const string ByRef = " only with a $ref from a query result, or an asset path \"Assets/…\"";
+        private const string NotByName = ", not a bare name; ref(\"";
+        private const string ByRef = "#12\") only with a $ref from a query result, or an asset path \"Assets/…\"";
 
         // Eval: the first call gave a GameObject member as ref("Gate"): the type's own line says how to give one, unity.find first.
         [TestCase("GameObject — GameObject: navigate with components / children; path is the hierarchy path; write active (SetActive), name, tag, " +
-            "layer / layerName, staticFlags; " + ByFind + ", not a bare name; ref(\"GameObject#12\")" + ByRef)]
-        [TestCase("Transform — " + ByFind + " (the GameObject with it), not a bare name; ref(\"Transform#12\")" + ByRef)]
-        [TestCase("Light — " + ByFind + " (the GameObject with it), not a bare name; ref(\"Light#12\")" + ByRef)]
-        [TestCase("Object — " + ByFind + ", not a bare name; ref(\"Object#12\")" + ByRef)]
+            "layer / layerName, staticFlags; " + ByFind + NotByName + "GameObject" + ByRef)]
+        [TestCase("Transform — " + ByFind + " (the GameObject with it)" + NotByName + "Transform" + ByRef)]
+        [TestCase("Light — " + ByFind + " (the GameObject with it)" + NotByName + "Light" + ByRef)]
+        [TestCase("Object — " + ByFind + NotByName + "Object" + ByRef)]
         [TestCase("Texture2D — ref(\"Texture2D#12\") from a query, or an asset path \"Assets/…\"")]
         public void AnEngineObjectTypeSaysHowToGiveOne(string line) =>
             CollectionAssert.Contains(Listed(_local, Targets).Description!.Split('\n'), line);

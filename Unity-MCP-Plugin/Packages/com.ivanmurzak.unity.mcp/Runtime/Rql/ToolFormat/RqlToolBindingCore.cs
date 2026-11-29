@@ -230,9 +230,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 {
                     var info = _engine.Types.Info(t);
                     sb.Append(_names[t]);
-                    var give = HowToGive(t, info);
-                    if (info.Description != null) sb.Append(" — ").Append(info.Description).Append(give == null ? "" : "; " + give);
-                    else if (give != null) sb.Append(" — ").Append(give);
+                    var text = string.Join("; ", new[] { info.Description, HowToGive(t, info) }.Where(x => x != null));
+                    if (text.Length > 0) sb.Append(" — ").Append(text);
                     else
                     {
                         sb.Append(" {").Append(string.Join(", ", Writable(info).Select(m =>
@@ -261,8 +260,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 var component = typeof(UnityEngine.Component).IsAssignableFrom(t);
                 if (component || t.IsAssignableFrom(typeof(UnityEngine.GameObject)))
                     return "give one as unity.find(\"Name\") or unity.find(\"Root/Child\")" + (component ? " (the GameObject with it)" : "")
-                        + ", not a bare name; ref(\"" + info.ShortName + "#12\") only with a $ref from a query result" + asset;
-                return info.Description != null ? null : "ref(\"" + info.ShortName + "#12\") from a query" + asset;
+                        + $", not a bare name; ref(\"{info.ShortName}#12\") only with a $ref from a query result{asset}";
+                return info.Description != null ? null : $"ref(\"{info.ShortName}#12\") from a query{asset}";
             }
 
             /// <summary>Text with final type names in place of the placeholders (names are final after <see cref="Block"/>).</summary>
