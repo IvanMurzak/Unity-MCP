@@ -297,6 +297,19 @@ jobs:
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit
 
+  test-unity-7000-0-0a11-editmode:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "editmode"
+      gameCiImage: false
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
   # --- PLAY MODE (preserve the original extension matrix) ---
 
   test-unity-2022-3-62f3-playmode:
@@ -347,6 +360,19 @@ jobs:
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit
 
+  test-unity-7000-0-0a11-playmode:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "playmode"
+      gameCiImage: false
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
   # --- STANDALONE ---
 
   test-unity-2022-3-62f3-standalone:
@@ -393,6 +419,19 @@ jobs:
       projectPath: "./Unity-Tests/6000.6.7f1"
       unityVersion: "6000.6.7f1"
       testMode: "standalone"
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
+  test-unity-7000-0-0a11-standalone:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0a11"
+      unityVersion: "7000.0.0a11"
+      testMode: "standalone"
+      gameCiImage: false
       lock: ${{ inputs.lock }}
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit

@@ -47,3 +47,6 @@ __pycache__/
 # Standalone CI disable probe, copied from tests/ci-disable.
 /Unity-Tests/*/Assets/CiDisableProbe/
 /Unity-Tests/*/Assets/CiDisableProbe.meta
+
+# The editor .github/actions/unity-editor-image puts into a runner's workspace.
+/.unity-editor/

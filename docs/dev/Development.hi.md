@@ -579,7 +579,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **वर्ज़न जाँच** - [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) से वर्ज़न निकालता है। वास्तविक रन विफल होता है यदि वह `main` पर नहीं है या रिलीज़ टैग पहले से मौजूद है; dry run चेतावनी देकर जारी रहता है
 2. **Unity Installer बिल्ड करें** - Unity पैकेज इंस्टॉलर (`AI-Game-Dev-Installer.unitypackage`) को टेस्ट और एक्सपोर्ट करता है
 3. **Unity प्लगइन टेस्टिंग** - इन पर व्यापक टेस्ट चलाता है:
-   - 4 Unity वर्ज़न: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`
+   - 5 Unity वर्ज़न: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `7000.0.0a11`
    - 3 टेस्ट मोड: `editmode`, `playmode`, `standalone`
    - 2 ऑपरेटिंग सिस्टम: `windows-latest`, `ubuntu-latest`
    - कुल: **18 टेस्ट मैट्रिक्स संयोजन**

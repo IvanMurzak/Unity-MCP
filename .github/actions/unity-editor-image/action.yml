@@ -1,0 +1,48 @@
+# ┌──────────────────────────────────────────────────────────────────┐
+# │  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+# │  Repository: GitHub (https://github.com/IvanMurzak/Unity-MCP)    │
+# │  Copyright (c) 2025 Ivan Murzak                                  │
+# │  Licensed under the Apache License, Version 2.0.                 │
+# │  See the LICENSE file in the project root for more information.  │
+# └──────────────────────────────────────────────────────────────────┘
+
+name: "Unity editor image"
+description: "Build the `base` editor image of a Unity version that game-ci does not publish (Unity 7 alphas)"
+
+# game-ci publishes unityci/editor images for released editors only. For a version listed in editors.json this builds the
+# image locally from Unity's own Linux editor archive, under the name game-ci would give it, so every later step uses it
+# like a published one (in a container that mounts the workspace at /github/workspace). For any other version it does nothing. Nothing is pushed: Unity's editor is not ours to publish.
+# To move to another version, take `url` and `integrity` (its md5) from
+# https://services.api.unity.com/unity/editor/release/v1/releases?version=<version>; once game-ci publishes the image,
+# remove the entry and its `gameCiImage: false` in the workflows (and widen the chain manifest's grid in ai-game-dev-software).
+
+inputs:
+  unity-version:
+    description: "The editor version, e.g. 7000.0.0a11"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.unity-version }}
+        HERE: ${{ github.action_path }}
+      run: |
+        url="$(jq -r --arg v "$VERSION" '.[$v].url // empty' "$HERE/editors.json")"
+        if [ -z "$url" ]; then echo "Unity $VERSION: game-ci publishes its image"; exit 0; fi
+        md5="$(jq -r --arg v "$VERSION" '.[$v].md5' "$HERE/editors.json")"
+        archive="$RUNNER_TEMP/Unity.tar.xz"
+        editor="$GITHUB_WORKSPACE/.unity-editor"
+        date -u +%T
+        curl -fsSL --retry 5 --retry-all-errors -o "$archive" "$url"
+        date -u +%T
+        actual="$(openssl md5 -binary "$archive" | base64)"
+        [ "$actual" = "$md5" ] || { echo "::error::Unity $VERSION archive md5 $actual, expected $md5"; exit 1; }
+        mkdir "$editor"
+        tar -x -I 'xz -T0' -f "$archive" -C "$editor"
+        rm "$archive"
+        [ -x "$editor/Editor/Unity" ] || { echo "::error::no Editor/Unity in the Unity $VERSION archive"; ls "$editor"; exit 1; }
+        echo "$VERSION" > "$editor/version"
+        date -u +%T
+        docker build -t "unityci/editor:ubuntu-$VERSION-base-3" "$HERE"

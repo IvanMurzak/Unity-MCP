@@ -571,7 +571,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **Verificación de versión** - Extrae la versión de [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json). Una ejecución real falla si no es sobre `main` o si el tag de release ya existe; un dry run avisa y continúa
 2. **Compilación del Installer de Unity** - Prueba y exporta el instalador del paquete Unity (`AI-Game-Dev-Installer.unitypackage`)
 4. **Pruebas del Plugin de Unity** - Ejecuta pruebas completas en:
-   - 4 versiones de Unity: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`
+   - 5 versiones de Unity: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `7000.0.0a11`
    - 3 modos de prueba: `editmode`, `playmode`, `standalone`
    - 2 sistemas operativos: `windows-latest`, `ubuntu-latest`
    - Total: **18 combinaciones en la matriz de pruebas**

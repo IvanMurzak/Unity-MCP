@@ -310,6 +310,38 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
             Assert.AreEqual("1", Run(code));
         }
 
+#if UNITY_7000_0_OR_NEWER
+        // CoreCLR: every run loads its own assembly and unloads it, so none pile up. Weak references count them: Unity 7's
+        // GetAssemblies leaves an assembly out once its context unloads, even while something still holds it.
+        [Test]
+        public void EveryRunUnloadsItsAssembly()
+        {
+            const int runs = 8;
+            var loaded = new List<System.WeakReference>();
+            void Track(object? sender, System.AssemblyLoadEventArgs args)
+            {
+                if (LoadedAssemblies.IsSnippet(args.LoadedAssembly))
+                    loaded.Add(new System.WeakReference(args.LoadedAssembly));
+            }
+            System.AppDomain.CurrentDomain.AssemblyLoad += Track;
+            try
+            {
+                for (var i = 0; i < runs; i++)
+                    Assert.AreEqual("2", Run("public static class Tally { public static int N; }\nTally.N = 2;\nTally.N"));
+            }
+            finally
+            {
+                System.AppDomain.CurrentDomain.AssemblyLoad -= Track;
+            }
+            Assert.AreEqual(runs, loaded.Count, "every run loads its own assembly");
+            for (var i = 0; i < 20; i++)
+            {
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+            }
+            Assert.LessOrEqual(loaded.Count(assembly => assembly.IsAlive), 1, "only the last run's assembly may still be referenced");
+        }
+#else
         // Mono never unloads: a snippet with a readonly lookup table (not state, Code-Exec 0.3.1) reuses its assembly, while
         // a snippet with real static state loads one per run. Measured after a warm-up run, which may load twice.
         [TestCase("public static class Table { public static readonly System.Collections.Generic.IReadOnlyDictionary<string, int> Map = new System.Collections.Generic.Dictionary<string, int> { [\"b\"] = 2 }; public static readonly string Name = \"t\"; }\nTable.Map[\"b\"]", false)]
@@ -325,6 +357,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Tools
         }
 
         static int SnippetAssemblies() => System.AppDomain.CurrentDomain.GetAssemblies().Count(LoadedAssemblies.IsSnippet);
+#endif
 
         [Test]
         public void IncludesStayInsideTheSnippetsFolder()

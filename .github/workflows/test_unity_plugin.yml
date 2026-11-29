@@ -17,6 +17,9 @@ on:
       projectPath: { required: true, type: string }
       unityVersion: { required: true, type: string }
       testMode: { required: true, type: string }
+      # false: game-ci publishes no image of this Unity version, so each leg builds its `base` image (.github/actions/
+      # unity-editor-image); there is no windows-mono leg, and no chain leg record (its 24 legs are a full grid).
+      gameCiImage: { required: false, type: boolean, default: true }
       # Chain leg contract (chain_feed.py §C1): the caller forwards its workflow_dispatch inputs. Empty on an
       # ordinary pull_request run, where the chain feed steps below are no-ops.
       lock: { required: false, type: string, default: "" }
@@ -54,7 +57,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        platform: [base, windows-mono]
+        platform: ${{ fromJSON(inputs.gameCiImage && '["base", "windows-mono"]' || '["base"]') }}
         # A named variant is one more leg of a test mode, on base only:
         # - EditMode `graphics`. EditMode runs without a graphics device (-nographics): on these runners the editor renders
         #   on the CPU (llvmpipe), where every new scene repaints the editor for 0.5-3.5 s, and most EditMode tests make
@@ -126,7 +129,7 @@ jobs:
       # 2-b'. Chain feed (chain_feed.py §C4) — a no-op on an ordinary PR run.
       #
       # Builds ReflectorNet + McpPlugin + McpPlugin.Common (netstandard2.1) at
-      # the lock's SHAs on the HOST and copies the 3 DLLs over the 6 flat
+      # the lock's SHAs on the HOST and copies the 3 DLLs over the flat
       # Assets/Plugins/NuGet drops (.dll.meta and .nuget-installed.json are left
       # untouched). This MUST finish before game-ci mounts the checkout into the
       # Unity container, which only reads it. Placed after "Free disk space",
@@ -219,6 +222,11 @@ jobs:
         shell: bash
         run: rm -fv "${{ inputs.projectPath }}"/Library/burst.pid "${{ inputs.projectPath }}"/Library/ilpp.pid
 
+      - uses: ./.github/actions/unity-editor-image
+        if: ${{ !inputs.gameCiImage }} # the action is read from the tested tree: an older fork head may not have it
+        with:
+          unity-version: ${{ inputs.unityVersion }}
+
       # --------------------------------------------------------------------- #
       # Unity 6000.6+ refuses to start its licensing client unless the container has >= 1 GiB of
       # /dev/shm ("Insufficient shared memory available - if using Docker, please run the container
@@ -243,7 +251,7 @@ jobs:
           [ -s "$cfg" ] && current="$(sudo cat "$cfg")"
           echo "$current" | jq '. + {"default-shm-size": "2G"}' | sudo tee "$cfg" > /dev/null
           sudo systemctl restart docker
-          # Measure with the editor image the test-runner is about to pull anyway, so this adds no extra pull.
+          # Measure with the editor image the test-runner is about to use anyway, so this adds no extra pull.
           image="unityci/editor:ubuntu-${UNITY_VERSION}-${PLATFORM}-3"
           shm="$(docker run --rm --entrypoint df "$image" -m /dev/shm | awk 'NR==2 {print $2}')"
           echo "container /dev/shm = ${shm} MiB"
@@ -358,13 +366,13 @@ jobs:
           retention-days: 1
 
       # --------------------------------------------------------------------- #
-      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The variant
-      # legs write none: the chain manifest counts 24 Unity legs (legs_per_run), and their tests still gate this
-      # workflow's conclusion.
+      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The variant and the
+      # gameCiImage=false legs write none: the chain manifest counts 24 Unity legs (legs_per_run) that form a grid,
+      # and their tests still gate this workflow's conclusion.
       # --------------------------------------------------------------------- #
       - name: chain leg record
         id: chain_record
-        if: always() && !matrix.variant
+        if: always() && !matrix.variant && inputs.gameCiImage
         run: ${{ env.CHAIN_PY }} .github/scripts/chain_feed.py record --node unity-mcp --job test-unity-${{ inputs.unityVersion }}-${{ env.LEG }}-${{ matrix.platform }} --edges unity-dll --edges vendored --engine unity --engine-version ${{ inputs.unityVersion }} --tier T3 --job-status "${{ job.status }}" --out chain-leg.json
 
       # Keyed on the record's own output, not CHAIN_ACTIVE (which only a COMPLETED apply exports),

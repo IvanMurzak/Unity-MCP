@@ -25,6 +25,7 @@ on:
       - "Unity-Tests/*/ProjectSettings/ProjectVersion.txt"
       - "tests/filter-oracle/**"
       - ".github/workflows/filter_oracle.yml"
+      - ".github/actions/unity-editor-image/**"
       - ".github/workflows/test_pull_request.yml"
   workflow_dispatch:
 
@@ -44,11 +45,11 @@ jobs:
       matrix:
         # Keep in step with the versions test_pull_request.yml tests (one test-framework version each: 1.1.33, 1.4.5,
         # 1.6.0, built-in); a change there triggers this workflow.
-        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1]
+        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 7000.0.0a11]
     name: ${{ matrix.unityVersion }}
     runs-on: ubuntu-latest
-    # A warm leg takes minutes; a new Unity version has no cached Library yet and imports cold.
-    timeout-minutes: 25
+    # A warm leg takes minutes; a new Unity version has no cached Library yet and imports cold, and Unity 7 downloads its editor.
+    timeout-minutes: 40
     env:
       PROJECT: ./Unity-Tests/${{ matrix.unityVersion }}
       UNITY_VERSION: ${{ matrix.unityVersion }}
@@ -88,6 +89,10 @@ jobs:
       # Library/burst.pid and ilpp.pid from the cached run name PIDs of another container (see test_unity_plugin.yml).
       - name: Drop stale PID files from the restored Library
         run: rm -fv "$PROJECT/Library/burst.pid" "$PROJECT/Library/ilpp.pid"
+
+      - uses: ./.github/actions/unity-editor-image
+        with:
+          unity-version: ${{ matrix.unityVersion }}
 
       # Unity 6000.6+ needs >= 1 GiB of /dev/shm for its licensing client (see test_unity_plugin.yml).
       - name: Raise Docker default shm-size (Unity 6000.6+)
