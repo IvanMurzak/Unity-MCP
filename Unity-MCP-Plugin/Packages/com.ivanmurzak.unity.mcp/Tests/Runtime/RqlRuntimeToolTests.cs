@@ -179,7 +179,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsFalse(modules.Any(m => m.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal)), string.Join("\n", modules));
         }
 
-        static IEnumerator Wait(Task task)
+        internal static IEnumerator Wait(Task task)
         {
             var until = Time.realtimeSinceStartup + 30;
             while (!task.IsCompleted && Time.realtimeSinceStartup < until) yield return null;

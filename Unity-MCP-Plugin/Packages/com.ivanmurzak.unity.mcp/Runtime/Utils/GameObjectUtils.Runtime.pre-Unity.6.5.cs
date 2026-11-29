@@ -10,37 +10,18 @@
 
 #nullable enable
 #if !UNITY_EDITOR && !UNITY_6000_5_OR_NEWER
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using com.IvanMurzak.McpPlugin.Common;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
 {
     public static partial class GameObjectUtils
     {
-        public static GameObject[]? FindRootGameObjects(Scene? scene = null)
-        {
-            if (scene == null)
-            {
-                // Not supported in runtime build
-                return null;
-            }
-            else
-            {
-                return scene.Value.GetRootGameObjects();
-            }
-        }
-        public static GameObject? FindByInstanceID(int instanceID)
-        {
-            if (instanceID == 0)
-                return null;
-
-            // Not supported in runtime build
-            return null;
-        }
+        /// <summary>
+        /// The GameObject with that id: in a scene, or a prefab asset (one no longer in memory may be loaded again, see
+        /// <see cref="RqlRuntime.ObjectById"/>).
+        /// </summary>
+        public static GameObject? FindByInstanceID(int instanceID) => RqlRuntime.ObjectById(instanceID) as GameObject;
     }
 }
 #endif
