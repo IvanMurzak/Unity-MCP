@@ -48,8 +48,8 @@ jobs:
         unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 7000.0.0a11]
     name: ${{ matrix.unityVersion }}
     runs-on: ubuntu-latest
-    # A warm leg takes minutes; a new Unity version has no cached Library yet and imports cold.
-    timeout-minutes: 25
+    # A warm leg takes minutes; a new Unity version has no cached Library yet and imports cold, and Unity 7 downloads its editor.
+    timeout-minutes: 40
     env:
       PROJECT: ./Unity-Tests/${{ matrix.unityVersion }}
       UNITY_VERSION: ${{ matrix.unityVersion }}
