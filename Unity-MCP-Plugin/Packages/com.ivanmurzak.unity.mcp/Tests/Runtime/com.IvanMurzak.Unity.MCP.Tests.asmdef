@@ -3,7 +3,8 @@
     "rootNamespace": "",
     "references": [
         "com.IvanMurzak.Unity.MCP.Runtime",
-        "com.IvanMurzak.Unity.MCP.TestFiles"
+        "com.IvanMurzak.Unity.MCP.TestFiles",
+        "AiGameDev.EngineTypes.GameTools"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

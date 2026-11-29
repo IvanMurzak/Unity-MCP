@@ -47,6 +47,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                     if (!TryMask(names, out var mask, out reason)) return AdapterOutcome.Failed;
                     result = (LayerMask)mask;
                     return AdapterOutcome.Ok;
+                case ObjectValue literal when literal.Count == 1 && literal.TryGetValue("value", out var bits): // {value: 32}, its only member
+                    value = bits;
+                    goto default;
                 default:
                     if (!kernel.TryCoerce(value, typeof(int), out var number, out _))
                     {
