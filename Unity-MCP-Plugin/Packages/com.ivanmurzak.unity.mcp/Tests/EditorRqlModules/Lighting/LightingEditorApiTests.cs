@@ -52,11 +52,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
         public void SettingsAreWritableAndStayOnTheAsset()
         {
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Bake.lighting\")"));
-            AssertOk(M("lighting | get settings | set lightmapper = \"ProgressiveCPU\", lightmapResolution = 7, lightmapMaxSize = 256, bakedGI = true"));
+            AssertOk(M("lighting | get settings | set " + SetCpuLightmapper + "lightmapResolution = 7, lightmapMaxSize = 256, bakedGI = true"));
             var asset = AssetDatabase.LoadAssetAtPath<LightingSettings>(TestFolder + "/Bake.lighting");
-#pragma warning disable CS0618 // ProgressiveCPU (deprecated in Unity 6.6) is the only lightmapper that bakes without a graphics device
-            if (CpuLightmapperSupported()) Assert.AreEqual(LightingSettings.Lightmapper.ProgressiveCPU, asset.lightmapper);
-#pragma warning restore CS0618
+            // By name: Unity 7 made ProgressiveCPU an error-level obsolete member (CS0619).
+            if (CpuLightmapperSupported()) Assert.AreEqual("ProgressiveCPU", asset.lightmapper.ToString());
             Assert.AreEqual(7f, asset.lightmapResolution, 1e-4f);
             Assert.AreEqual(256, asset.lightmapMaxSize);
             Assert.IsTrue(asset.bakedGI);
@@ -105,8 +104,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             if (HasGraphicsDevice) Assert.Ignore("needs an Editor without a graphics device (-nographics)");
             SaveScene();
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Gpu.lighting\")"));
+#if UNITY_7000_0_OR_NEWER
+            // Unity 7 has no per-asset lightmapper setting, and none of its lightmappers bakes without a graphics device.
+            Fails(M("lighting | call Bake()"), "Start the Editor with graphics");
+#else
             AssertOk(M("lighting | get settings | set lightmapper = \"ProgressiveGPU\""));
             Fails(M("lighting | call Bake()"), "ProgressiveCPU");
+#endif
             Assert.IsFalse(Lightmapping.isRunning);
         }
 
@@ -121,7 +125,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             SaveScene();
             // The smallest bake that still produces a lightmap: CPU, tiny maps, few samples.
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Tiny.lighting\")"));
-            AssertOk(M("lighting | get settings | set lightmapper = \"ProgressiveCPU\", bakedGI = true, realtimeGI = false, lightmapResolution = 1, " +
+            AssertOk(M("lighting | get settings | set " + SetCpuLightmapper + "bakedGI = true, realtimeGI = false, lightmapResolution = 1, " +
                  "lightmapMaxSize = 32, directSampleCount = 1, indirectSampleCount = 8, environmentSampleCount = 8"));
             UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
 

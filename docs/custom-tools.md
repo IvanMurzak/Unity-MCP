@@ -23,6 +23,8 @@ The plugin finds these by attribute and sends them to the MCP server, so every c
 
 Unity APIs must run on the main thread: wrap that part in `MainThread.Instance.Run(...)`. Work that does not touch Unity APIs can stay on the background thread.
 
+Put tools that only the Editor needs in an `Editor` folder. Code elsewhere also compiles into player builds, which leave Unity-MCP out by default (see [Runtime](#runtime-in-game)): wrap it in `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -65,9 +67,12 @@ public static class Prompt_ScriptingCode
 
 ## Runtime (in-game)
 
+**Off by default:** player builds contain no Unity-MCP code or DLLs. To ship it, turn on **Include in game builds** in `Window/AI Game Dev` (it adds `UNITY_MCP_RUNTIME` to the Scripting Define Symbols of every build target), or define `UNITY_MCP_RUNTIME` yourself: in Player Settings, in a Build Profile, or for one build in `BuildPlayerOptions.extraScriptingDefines`. Every build logs whether it includes Unity-MCP. Game code that uses Unity-MCP types must also compile without it: wrap it in `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, as below. The Editor (Edit and Play mode) always has the plugin.
+
 The plugin also runs inside a built game. There are no default tools at runtime; you register your own. In the Editor (Edit and Play mode) the editor plugin is configured from `UserSettings/AI-Game-Developer-Config.json`; in a build, configure it from code:
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -86,13 +91,19 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
+
+Put the method in any class. Namespaces used on this page: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. Register prompts and resources the same way: `builder.WithPromptsFromAssembly(...)`, `builder.WithResourcesFromAssembly(...)`.
+
+**Managed stripping:** the default level keeps your tools. **Medium** and **High** remove tool classes, because only reflection reaches them: the game connects and has no tools. Keep them with an `Assets/link.xml` that holds `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (or the name of the asmdef your tools are in).
 
 ### Example: a chess bot
 
 Let the model play the bot side of a chess game. Mark game-only tools with `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`): only the game registers them, and the MCP server sends their calls to the running game even while the Editor is connected.
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -110,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` turns initialization off; `Initialize` then throws. See [Disable in CI](ci-disable.md).

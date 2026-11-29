@@ -25,6 +25,8 @@
 
 APIهای Unity باید روی main thread اجرا شوند: آن بخش را در `MainThread.Instance.Run(...)` قرار دهید. کاری که به APIهای Unity دست نمی‌زند می‌تواند روی thread پس‌زمینه بماند.
 
+ابزارهایی را که فقط ویرایشگر به آن‌ها نیاز دارد در یک پوشه `Editor` قرار دهید. کدِ بیرون از آن در buildهای بازی هم کامپایل می‌شود و این buildها به‌طور پیش‌فرض Unity-MCP را ندارند (بخش Runtime را در ادامه ببینید): آن را در `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` قرار دهید.
+
 </div>
 
 ```csharp
@@ -75,11 +77,14 @@ public static class Prompt_ScriptingCode
 
 ## Runtime (درون بازی)
 
+**به‌طور پیش‌فرض خاموش است:** buildهای بازی هیچ کد یا DLL از Unity-MCP ندارند. برای قرار دادن آن در بازی، گزینه **Include in game builds** را در `Window/AI Game Dev` روشن کنید (این گزینه `UNITY_MCP_RUNTIME` را به Scripting Define Symbols همه build targetها اضافه می‌کند)، یا خودتان `UNITY_MCP_RUNTIME` را تعریف کنید: در Player Settings، در یک Build Profile، یا فقط برای یک build در `BuildPlayerOptions.extraScriptingDefines`. هر build در لاگ می‌نویسد که Unity-MCP را دارد یا نه. کد بازی که از typeهای Unity-MCP استفاده می‌کند باید بدون آن هم کامپایل شود: آن را مانند نمونه زیر در `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` قرار دهید. Editor (حالت‌های Edit و Play) همیشه پلاگین را دارد.
+
 پلاگین درون یک بازیِ ساخته‌شده هم اجرا می‌شود. در runtime هیچ ابزار پیش‌فرضی وجود ندارد؛ ابزارهای خودتان را ثبت می‌کنید. در ویرایشگر (حالت‌های Edit و Play) پلاگین ویرایشگر از `UserSettings/AI-Game-Developer-Config.json` پیکربندی می‌شود؛ در یک build، آن را از کد پیکربندی کنید:
 
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -98,9 +103,14 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 <div dir="rtl">
+
+متد را در هر کلاسی که می‌خواهید قرار دهید. فضاهای نام استفاده‌شده در این صفحه: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. پرامپت‌ها و منابع نیز به همین شکل ثبت می‌شوند: `builder.WithPromptsFromAssembly(...)`، `builder.WithResourcesFromAssembly(...)`.
+
+**حذف کد مدیریت‌شده (Managed stripping):** سطح پیش‌فرض ابزارهای شما را نگه می‌دارد. سطح‌های **Medium** و **High** کلاس‌های ابزار را حذف می‌کنند، چون فقط از طریق reflection به آن‌ها دسترسی هست: بازی متصل می‌شود ولی هیچ ابزاری ندارد. آن‌ها را با یک `Assets/link.xml` نگه دارید که شامل `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` باشد (یا نام asmdef ای که ابزارهایتان در آن است).
 
 ### مثال: یک ربات شطرنج
 
@@ -109,6 +119,7 @@ static void SetupMcp()
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -126,6 +137,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 <div dir="rtl">

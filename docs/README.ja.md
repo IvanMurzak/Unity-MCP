@@ -51,7 +51,7 @@
 ✅ **C# とテスト** — Roslyn で C# をコンパイル・実行。EditMode / PlayMode テストを実行\
 ✅ **Skills または MCP** — ワンクリックで Skills を生成、または MCP クライアントとして接続\
 ✅ **どのエージェントでも** — Claude Code、Codex、Cursor、Copilot、Gemini などの MCP クライアント\
-✅ **ランタイム** — ビルドしたゲーム内でも同じツール: NPC ロジック、ライブデバッグ\
+✅ **ランタイム** — ビルドしたゲーム内でも同じツール (`UNITY_MCP_RUNTIME` で有効化): NPC ロジック、ライブデバッグ\
 ✅ **独自ツール** — どの C# メソッドも `[AiTool]` 属性ひとつでツールに\
 ✅ **CLI** — ターミナルや CI からインストール、起動、クエリ、コンパイル、テスト\
 ✅ **拡張** — Animation から Timeline までのオプションツールパック
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
+Editor 専用のツールは `Editor` フォルダーに置き、それ以外の場所では `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` で囲んでください (プレイヤービルドにはデフォルトで Unity-MCP が含まれません)。プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
 
 ## クライアント設定
 

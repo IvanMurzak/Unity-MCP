@@ -25,6 +25,8 @@
 
 يجب أن تعمل واجهات Unity البرمجية على الخيط الرئيسي: ضع ذلك الجزء داخل `MainThread.Instance.Run(...)`. أما العمل الذي لا يلمس واجهات Unity فيمكن أن يبقى على خيط الخلفية.
 
+ضع الأدوات التي يحتاجها المحرر فقط في مجلد `Editor`. أما الشيفرة في أي مكان آخر فتُترجَم أيضًا ضمن نسخ اللعبة المبنية، وهي لا تتضمن Unity-MCP افتراضيًا (راجع قسم Runtime أدناه): ضعها داخل `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`.
+
 </div>
 
 ```csharp
@@ -75,11 +77,14 @@ public static class Prompt_ScriptingCode
 
 ## وقت التشغيل (داخل اللعبة)
 
+**معطّل افتراضيًا:** لا تحتوي بُنى اللعبة (player builds) على أي شيفرة أو DLL من Unity-MCP. لتضمينه، فعّل **Include in game builds** في `Window/AI Game Dev` (يضيف `UNITY_MCP_RUNTIME` إلى Scripting Define Symbols لكل أهداف البناء)، أو عرّف `UNITY_MCP_RUNTIME` بنفسك: في Player Settings، أو في Build Profile، أو لبناء واحد فقط في `BuildPlayerOptions.extraScriptingDefines`. يذكر كل بناء في السجل ما إذا كان يتضمن Unity-MCP. يجب أن تُترجم شيفرة اللعبة التي تستخدم أنواع Unity-MCP بدونه أيضًا: ضعها داخل `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` كما في المثال أدناه. يحتوي المحرر (وضعا Edit وPlay) على الإضافة دائمًا.
+
 تعمل الإضافة أيضًا داخل لعبة مبنية. لا توجد أدوات افتراضية في وقت التشغيل؛ بل تسجّل أدواتك بنفسك. في المحرر (وضعا Edit وPlay) تُضبط إضافة المحرر من `UserSettings/AI-Game-Developer-Config.json`؛ أما في النسخة المبنية فاضبطها من الشيفرة:
 
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -98,9 +103,14 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
 
 <div dir="rtl">
+
+ضع الدالة في أي صنف. مساحات الأسماء المستخدمة في هذه الصفحة: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`. تُسجَّل المطالبات والموارد بالطريقة نفسها: `builder.WithPromptsFromAssembly(...)` و`builder.WithResourcesFromAssembly(...)`.
+
+**إزالة الشيفرة المُدارة (Managed stripping):** المستوى الافتراضي يُبقي أدواتك. أما **Medium** و**High** فيحذفان أصناف الأدوات لأن الوصول إليها يتم عبر الانعكاس (reflection) فقط: تتصل اللعبة ولا تكون لديها أي أدوات. أبقِها بملف `Assets/link.xml` يحتوي على `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (أو اسم asmdef الذي توجد فيه أدواتك).
 
 ### مثال: روبوت شطرنج
 
@@ -109,6 +119,7 @@ static void SetupMcp()
 </div>
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -126,6 +137,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 <div dir="rtl">

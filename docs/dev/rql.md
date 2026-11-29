@@ -69,7 +69,8 @@ sources and literals as soon as it is installed.
 ```bash
 U=<Unity 6000.6.7f1 editor>
 "$U" -batchmode -nographics -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform EditMode -testResults results.xml -CI true
-# the runtime tests in a built player (the project's scripting backend: Mono, or IL2CPP)
+# the runtime tests in a built player (the project's scripting backend: Mono, or IL2CPP). They are behind the player
+# opt-in: run `python commands/extensions.py prepare --project Unity-Tests/6000.6.7f1` first (it adds UNITY_MCP_RUNTIME)
 "$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter RqlRuntimeToolTests -testResults player.xml -CI true
 ```
 

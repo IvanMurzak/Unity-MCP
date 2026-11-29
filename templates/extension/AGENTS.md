@@ -21,7 +21,7 @@ its own (what it wraps, its invariants).
   - `Editor/Scripts/Rql/` — the RQL module (`YOUR_FEATURE_NAMEModule`), one adapter per file
     (`UnityEngine_<Type>_Adapter.cs`), the `YOUR_FEATURE_NAME_LOWERCASE` source (`YOUR_FEATURE_NAMEEditorApi`).
   - `Editor/Scripts/` — other Editor code, MCP tools if any (Editor API, Edit + Play Mode, never in game builds).
-  - `Runtime/` — runtime tools and data types (no Editor API, ship in game builds).
+  - `Runtime/` — runtime tools and data types (no Editor API; in game builds with `UNITY_MCP_RUNTIME`, keep its asmdef constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`).
   - `Tests/Editor/` (EditMode; RQL tests in `Tests/Editor/Rql/`) and `Tests/Runtime/` (PlayMode) — NUnit + Unity Test Framework.
 - `Unity-Tests/<unity-version>/` — one test project per supported Unity version, referencing the package via
   `file:`. Adding a version: also add it to both `*.yml-sample` workflows, `open-all-projects-unix.sh`,

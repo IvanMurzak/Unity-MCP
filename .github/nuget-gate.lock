@@ -1,6 +1,6 @@
 {
   "_comment": "Blessed pairing of the pinned NuGet set and the asmdef gate generation. Regenerate with: python .github/scripts/check_nuget_gate.py --write  (see issue #957).",
-  "dependencyGenerationDefine": "UNITY_MCP_DEPS_54",
+  "dependencyGenerationDefine": "UNITY_MCP_DEPS_55",
   "pinsSha256": "e6e06701ea33fbfc9e545d95bb005eb747f0c6fe598f2aa65f3af3b14fa8984d",
   "pins": [
     "Microsoft.AspNetCore.SignalR.Client@8.0.33",

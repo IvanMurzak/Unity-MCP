@@ -23,6 +23,8 @@
 
 Unity API को मुख्य थ्रेड पर चलना चाहिए: उस हिस्से को `MainThread.Instance.Run(...)` में लपेटें। जो कार्य Unity API को नहीं छूता, वह बैकग्राउंड थ्रेड पर रह सकता है।
 
+जो टूल केवल Editor को चाहिए, उन्हें `Editor` फ़ोल्डर में रखें। बाकी जगह का कोड प्लेयर बिल्ड में भी कंपाइल होता है, जिनमें डिफ़ॉल्ट रूप से Unity-MCP नहीं होता (नीचे Runtime देखें): उसे `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` में लपेटें।
+
 ```csharp
 [AiToolType]
 public class Tool_GameObject
@@ -65,9 +67,12 @@ public static class Prompt_ScriptingCode
 
 ## रनटाइम (गेम के अंदर)
 
+**डिफ़ॉल्ट रूप से बंद:** प्लेयर बिल्ड में Unity-MCP का कोई कोड या DLL नहीं होता। इसे गेम के साथ भेजने के लिए `Window/AI Game Dev` में **Include in game builds** चालू करें (यह हर बिल्ड टारगेट के Scripting Define Symbols में `UNITY_MCP_RUNTIME` जोड़ता है), या `UNITY_MCP_RUNTIME` खुद परिभाषित करें: Player Settings में, किसी Build Profile में, या केवल एक बिल्ड के लिए `BuildPlayerOptions.extraScriptingDefines` में। हर बिल्ड लॉग में बताता है कि उसमें Unity-MCP है या नहीं। Unity-MCP के टाइप इस्तेमाल करने वाला गेम कोड इसके बिना भी कंपाइल होना चाहिए: उसे नीचे की तरह `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` में रखें। Editor (Edit और Play मोड) में प्लगइन हमेशा रहता है।
+
 प्लगइन बिल्ड किए गए गेम के अंदर भी चलता है। रनटाइम पर कोई डिफ़ॉल्ट टूल्स नहीं होते; आप अपने स्वयं के टूल्स रजिस्टर करते हैं। Editor में (Edit और Play मोड) एडिटर प्लगइन `UserSettings/AI-Game-Developer-Config.json` से कॉन्फ़िगर होता है; बिल्ड में, इसे कोड से कॉन्फ़िगर करें:
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 static void SetupMcp()
 {
@@ -86,13 +91,19 @@ static void SetupMcp()
     mcpPlugin.Connect();     // connect to the MCP server (async, retries)
     // mcpPlugin.Disconnect();
 }
+#endif
 ```
+
+मेथड को किसी भी क्लास में रखें। इस पेज पर इस्तेमाल हुए नेमस्पेस: `com.IvanMurzak.Unity.MCP` (`UnityMcpPluginRuntime`), `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Common`, `com.IvanMurzak.McpPlugin.Common.Model` (`Role`), `com.IvanMurzak.ReflectorNet.Utils` (`MainThread`), `System.ComponentModel` (`Description`), `System.Reflection`। प्रॉम्प्ट और रिसोर्स भी इसी तरह रजिस्टर होते हैं: `builder.WithPromptsFromAssembly(...)`, `builder.WithResourcesFromAssembly(...)`।
+
+**Managed stripping:** डिफ़ॉल्ट स्तर आपके टूल्स को रखता है। **Medium** और **High** टूल क्लासेस को हटा देते हैं, क्योंकि उन तक केवल रिफ्लेक्शन पहुँचता है: गेम कनेक्ट होता है, पर उसमें कोई टूल नहीं होता। उन्हें `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` वाली `Assets/link.xml` से बनाए रखें (या उस asmdef का नाम जिसमें आपके टूल हैं)।
 
 ### उदाहरण: एक शतरंज बॉट
 
 मॉडल को शतरंज के खेल में बॉट की ओर से खेलने दें। केवल-गेम वाले टूल्स को `[AiToolType(Target = ToolTarget.Runtime)]` (`using com.IvanMurzak.McpPlugin.Common;`) से चिह्नित करें: केवल गेम उन्हें रजिस्टर करता है, और MCP सर्वर उनके कॉल्स को चल रहे गेम तक भेजता है, भले ही Editor कनेक्टेड हो।
 
 ```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
 [AiToolType(Target = ToolTarget.Runtime)]
 public static class ChessGameAI
 {
@@ -110,6 +121,7 @@ public static class ChessGameAI
         return MainThread.Instance.RunAsync(() => ChessGameController.Instance.GetBoardData());
     }
 }
+#endif
 ```
 
 `UNITY_MCP_DISABLE` इनिशियलाइज़ेशन बंद कर देता है; तब `Initialize` एक्सेप्शन फेंकता है। देखें [CI में अक्षम करें](ci-disable.hi.md)।

@@ -106,7 +106,7 @@ Add a classic MCP tool only for binary output (images, files), long-running or a
 that span frames), or calls to external processes. Decide where it runs:
 
 - **Editor** (`Unity-Package/Packages/YOUR_PACKAGE_ID_LOWERCASE/Editor`): Edit and Play Mode, Editor API, not in game builds.
-- **Runtime** (`Unity-Package/Packages/YOUR_PACKAGE_ID_LOWERCASE/Runtime`): Edit and Play Mode and game builds, no Editor API.
+- **Runtime** (`Unity-Package/Packages/YOUR_PACKAGE_ID_LOWERCASE/Runtime`): Edit and Play Mode, and game builds that define `UNITY_MCP_RUNTIME` (keep the asmdef constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`), no Editor API.
 
 > Read detailed instructions about custom tool development [here](https://github.com/IvanMurzak/Unity-MCP?tab=readme-ov-file#add-custom-mcp-tool).
 

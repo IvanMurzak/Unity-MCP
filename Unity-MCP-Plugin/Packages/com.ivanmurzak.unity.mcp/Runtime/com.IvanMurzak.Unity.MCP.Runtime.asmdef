@@ -1,9 +1,7 @@
 {
     "name": "com.IvanMurzak.Unity.MCP.Runtime",
     "rootNamespace": "com.IvanMurzak.Unity.MCP.Runtime",
-    "references": [
-        "Extensions.Unity.PlayerPrefsEx"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -26,8 +24,9 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_54",
-        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
+        "UNITY_MCP_DEPS_55",
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
+        "UNITY_EDITOR || UNITY_MCP_RUNTIME"
     ],
     "versionDefines": [
         {

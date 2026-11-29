@@ -93,7 +93,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
                 "lighting | get environment | set sun = unity.find(\"Sun\"), reflectionIntensity = 0.8",
                 $"lighting | call CreateSettings(\"{settingsPath}\")",
                 $"lighting | call UseSettings(\"{settingsPath}\")",
-                "lighting | get settings | set lightmapper = \"ProgressiveCPU\", lightmapResolution = 10, lightmapMaxSize = 512, ao = true",
+                "lighting | get settings | set " + SetCpuLightmapper + "lightmapResolution = 10, lightmapMaxSize = 512, ao = true",
                 "lighting | call Bake()",
                 "lighting | select isBaking bakeProgress hasBakedData lightmapCount",
                 "lighting | call CancelBake()",

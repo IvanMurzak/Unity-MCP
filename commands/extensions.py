@@ -115,9 +115,11 @@ def validate(root=ROOT):
             if name.startswith('Tests/') and name.endswith(('.cs', '.asmdef')):
                 source = (package / name).read_bytes()
                 if name.endswith('.asmdef'):
-                    # Keep migration provenance immutable. Only the new opt-out constraint is permitted;
-                    # removing its exact added bytes must recover the original test assembly definition.
-                    source = re.sub(rb',\r?\n[ \t]*"!UNITY_MCP_EXCLUDE_FROM_COMPILATION"', b'', source)
+                    # Keep migration provenance immutable. Only the opt-out constraint and the player opt-in
+                    # constraint are permitted; removing their exact added bytes must recover the original test
+                    # assembly definition.
+                    source = re.sub(rb',\r?\n[ \t]*"(?:!UNITY_MCP_EXCLUDE_FROM_COMPILATION|UNITY_EDITOR \|\| UNITY_MCP_RUNTIME)"',
+                                    b'', source)
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
         installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})
@@ -253,7 +255,9 @@ def prepare(project: Path, root=ROOT):
             if not (dll_root / dll).is_file():
                 raise ValueError(f'Test project is missing bundled dependency: {dll}')
     defines = {value for value in defines if not value.startswith('UNITY_MCP_DEPS_')}
-    defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation))
+    # UNITY_MCP_RUNTIME: the standalone leg builds a player with the plugin's PlayMode tests, which are behind the
+    # player opt-in; without it that player would hold none of them and the leg would pass running nothing.
+    defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation, 'UNITY_MCP_RUNTIME'))
     value = '    Standalone: ' + ';'.join(sorted(defines))
     block = re.sub(r'(?m)^    Standalone:.*$', value, block) if standalone else block + value + '\n'
     text = text[:match.start(1)] + block + text[match.end(1):]
