@@ -31,6 +31,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         {
             result = null;
             reason = null;
+            if (value is ObjectValue literal && literal.Count == 1 && literal.TryGetValue("value", out var only)) value = only; // {value: 32}
             switch (value)
             {
                 case string name:

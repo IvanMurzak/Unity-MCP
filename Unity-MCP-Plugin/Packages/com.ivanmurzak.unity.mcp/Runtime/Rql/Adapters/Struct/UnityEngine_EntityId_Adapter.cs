@@ -11,6 +11,8 @@
 #if UNITY_6000_5_OR_NEWER
 #nullable enable
 using System;
+using System.Globalization;
+using System.Text.Json.Nodes;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
 using Rql.Execution;
 using UnityEngine;
@@ -26,6 +28,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         public UnityEngine_EntityId_Adapter() : base(typeof(EntityId)) { }
 
         public override string? Description => "an instance id: decimal digits as text (\"123456\") or a number";
+
+        // The raw id as text: the form the arguments take (its members are no values to show).
+        public override JsonNode? Encode(object value, EncodeContext context) =>
+            value is EntityId id ? JsonValue.Create(EntityId.ToULong(id).ToString(CultureInfo.InvariantCulture)) : null;
 
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
         {

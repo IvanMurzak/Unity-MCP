@@ -47,6 +47,11 @@
     <type fullname="UnityEngine.BoundsInt" preserve="all"/>
     <type fullname="UnityEngine.Rect" preserve="all"/>
     <type fullname="UnityEngine.RectInt" preserve="all"/>
+    <type fullname="UnityEngine.Matrix4x4" preserve="all"/>
+    <type fullname="UnityEngine.Ray" preserve="all"/>
+    <type fullname="UnityEngine.Plane" preserve="all"/>
+    <type fullname="UnityEngine.AnimationCurve" preserve="all"/>
+    <type fullname="UnityEngine.Keyframe" preserve="all"/>
     <type fullname="UnityEngine.LayerMask" preserve="all"/>
     <type fullname="UnityEngine.Gradient" preserve="all"/>
     <type fullname="UnityEngine.GradientColorKey" preserve="all"/>

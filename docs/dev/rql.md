@@ -64,7 +64,9 @@ sources and literals as soon as it is installed.
 
 `Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`,
 `Tests/Runtime/RqlRuntimeToolTests.cs` (a runtime tool with Unity values) and `GameObjectRefTests.cs` (GameObjectRef and
-`ref()` by id, path and name), both in Play Mode and in a player. Local run
+`ref()` by id, path and name), both in Play Mode and in a player, `Tests/Runtime/EngineTypes/` (tools with engine-type
+parameters and results: every type × shape, wrong values; the Editor's binding and the runtime one run the same cases, known
+gaps are listed as `KnownIssues`). Local run
 (project `Unity-Tests/6000.6.7f1`):
 
 ```bash

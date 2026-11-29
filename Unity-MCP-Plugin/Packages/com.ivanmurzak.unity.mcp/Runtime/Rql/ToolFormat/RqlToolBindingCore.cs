@@ -283,7 +283,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             var target = Nullable.GetUnderlyingType(type) ?? type;
             if (value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined)
             {
-                if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) return false;
+                if (target == typeof(JsonElement)) return false; // null is a value of it
+                // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
+                if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) throw Refused(parameter, "null is not allowed", target);
                 return true;
             }
             if (target == typeof(string))
@@ -296,14 +298,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             object? result = null;
             string? error = null;
             var ok = com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() =>
-                Engine.TryEvaluateValue(text, target, out result, out error)
+                Engine.TryEvaluateValue(text, type, out result, out error) // the declared type: "null" is a value of a Vector3?
                 // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
-                || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), target, out result, out _)));
+                || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), type, out result, out _)));
             if (!ok)
-                throw new ArgumentException($"'{parameter.Name}': {error}{RefByNameHint(NameInRef(text))}. Expected {TypeText(target)}");
+                throw Refused(parameter, error + RefByNameHint(NameInRef(text)), target);
             converted = result;
             return true;
         }
+
+        private ArgumentException Refused(ParameterInfo parameter, string? error, Type target) =>
+            new ArgumentException($"'{parameter.Name}': {error}. Expected {com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() => TypeText(target))}");
 
         // ref("Spawner") / ref('Spawner'): a name where ref() takes a $ref (Type#id / Type@handle). Group 2 is the name.
         private static readonly System.Text.RegularExpressions.Regex RefByName =
