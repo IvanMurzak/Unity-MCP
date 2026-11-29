@@ -21,7 +21,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     /// </summary>
     public sealed class UnityEngine_Collider_Adapter : RqlTypeAdapter<Collider>
     {
-        protected override void Members(MemberTable<Collider> m) => m.Untyped.ExplicitOnly("material");
+        protected override void Members(MemberTable<Collider> m)
+        {
+            // Stripped from players whose own code never uses it: configuring a missing member fails every object result.
+            if (m.Untyped.Contains("material")) m.Untyped.ExplicitOnly("material");
+        }
     }
 }
 #endif

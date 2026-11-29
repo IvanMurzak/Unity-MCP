@@ -20,6 +20,7 @@ namespace EngineTypesGame
     /// which com.IvanMurzak.Unity.MCP.UnityMcpPluginRuntime takes with WithTools or WithToolsFromAssembly. Target Runtime: the
     /// Editor's own plugin never registers it.
     /// </summary>
+    [UnityEngine.Scripting.Preserve] // reached by reflection only: High stripping would drop it
     [AiToolType(Target = ToolTarget.Runtime)]
     public class EngineTypeGameTools
     {
@@ -28,14 +29,14 @@ namespace EngineTypesGame
 
         public static object? Received;
 
-        [AiTool(Teleport)]
+        [AiTool(Teleport), UnityEngine.Scripting.Preserve]
         public static Vector3 TeleportTo(Vector3 position, Bounds area)
         {
             Received = new object[] { position, area };
             return position;
         }
 
-        [AiTool(Shift)]
+        [AiTool(Shift), UnityEngine.Scripting.Preserve]
         public Vector3 ShiftBy(Vector3 by)
         {
             Received = by;
