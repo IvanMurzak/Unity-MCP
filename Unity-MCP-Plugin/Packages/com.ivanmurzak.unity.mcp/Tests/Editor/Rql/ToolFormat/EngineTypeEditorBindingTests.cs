@@ -22,11 +22,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
     /// <summary>Engine-type tool parameters through the Editor's binding (the cases are shared with the runtime binding).</summary>
     public class EngineTypeEditorBindingTests : EngineTypeBindingSuite
     {
-        public override void SetUp()
+        public override void OneTimeSetUp()
         {
             UnityMcpPluginEditor.InitSingletonIfNeeded();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            base.SetUp();
+            base.OneTimeSetUp();
         }
 
         protected override Reflector CreateReflector() => UnityMcpPluginEditor.Instance.Reflector!;
@@ -38,6 +38,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             RqlToolBinding.Instance.Install(tools, RqlToolBinding.Instance.Escaping);
         }
 
-        protected override void Destroy(GameObject go) => Object.DestroyImmediate(go);
+        protected override bool InEditor => true;
+
+        protected override string RefOf(object o) => RqlUnity.Engine.RefOf(o);
+
+        protected override void Destroy(Object o) => Object.DestroyImmediate(o);
     }
 }

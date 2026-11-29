@@ -36,7 +36,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             RqlRuntime.Binding.Install(tools, ToolTextEscaping.Minimal);
         }
 
-        protected override void Destroy(GameObject go) => Object.Destroy(go);
+        protected override bool InEditor => false;
+
+        protected override string RefOf(object o) => RqlRuntime.Engine.RefOf(o);
+
+        protected override void Destroy(Object o) => Object.Destroy(o);
 
         /// <summary>A game's own tool type given to UnityMcpPluginRuntime as in a player: the built plugin's tools have the binding.</summary>
         [UnityTest]

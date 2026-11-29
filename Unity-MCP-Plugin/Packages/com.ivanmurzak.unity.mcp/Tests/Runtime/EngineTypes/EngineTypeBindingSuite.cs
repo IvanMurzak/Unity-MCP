@@ -43,26 +43,41 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         protected Reflector Reflector = null!;
         readonly List<GameObject> _created = new List<GameObject>();
 
+        protected abstract bool InEditor { get; }
+
         protected abstract Reflector CreateReflector();
 
         /// <summary>Install the binding under test on <paramref name="tools"/>.</summary>
         protected abstract void Install(McpToolManager tools);
 
-        protected abstract void Destroy(GameObject go);
+        protected abstract void Destroy(UnityEngine.Object o);
 
         static MethodInfo[] ToolMethods => typeof(EngineTypeTools).GetMethods(BindingFlags.Public | BindingFlags.Static);
 
-        [SetUp]
-        public virtual void SetUp()
+        /// <summary>The $ref of an object in the engine under test.</summary>
+        protected abstract string RefOf(object o);
+
+        // Once per fixture: building the tools (their ReflectorNet schemas) is most of the suite's time.
+        [OneTimeSetUp]
+        public virtual void OneTimeSetUp()
         {
-            _created.Add(new GameObject(EngineTypeCases.TargetName));
-            EngineTypeTools.Received = EngineTypeTools.NotCalled;
             Reflector = CreateReflector();
             var runners = new ToolRunnerCollection(Reflector, null);
             foreach (var method in ToolMethods)
                 runners[method.Name] = RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method);
             Tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, runners);
             Install(Tools);
+            EngineTypeMatrix.CreateObjects();
+        }
+
+        [OneTimeTearDown]
+        public virtual void OneTimeTearDown() => EngineTypeMatrix.DestroyObjects(Destroy);
+
+        [SetUp]
+        public virtual void SetUp()
+        {
+            _created.Add(new GameObject(EngineTypeCases.TargetName));
+            EngineTypeTools.Received = EngineTypeTools.NotCalled;
         }
 
         [TearDown]
@@ -91,6 +106,81 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreSame(EngineTypeTools.NotCalled, EngineTypeTools.Received, "the method did not run");
             foreach (var foreign in ForeignErrors) StringAssert.DoesNotContain(foreign, text);
             foreach (var expected in test.Error) StringAssert.Contains(expected, text);
+        }
+
+        /// <summary>
+        /// One type in every shape (T?, T[], List&lt;T&gt;?, in a class …): the argument reaches the method, the result reaches the
+        /// agent, sync and async, what was returned is accepted back, and the schema says what is required. One test per type:
+        /// a test per cell costs an Editor frame each (more than a thousand).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Matrix([ValueSource(typeof(EngineTypeMatrix), nameof(EngineTypeMatrix.Types))] string type)
+        {
+            LogAssert.ignoreFailingMessages = true; // presenting a Matrix4x4 / Transform / Camera reads members Unity asserts on (ValidTRS)
+            var failures = new List<string>();
+            foreach (var name in EngineTypeMatrix.Cells(type))
+            {
+                if (EngineTypeMatrix.KnownIssue(name, InEditor) != null) continue;
+                var cell = Cell(name, failures);
+                while (cell.MoveNext()) yield return cell.Current;
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>The cells <see cref="Matrix"/> leaves out, with the reason.</summary>
+        [Test]
+        public void MatrixKnownIssue([ValueSource(typeof(EngineTypeMatrix), nameof(EngineTypeMatrix.KnownIssueNames))] string name) =>
+            Assert.Ignore(EngineTypeMatrix.KnownIssue(name, inEditor: true) ?? "");
+
+        IEnumerator Cell(string name, List<string> failures)
+        {
+            void Fail(string why) => failures.Add(name + ": " + why);
+            var shape = EngineTypeMatrix.Shape(name, RefOf);
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            foreach (var method in new[] { shape.Take, shape.Give, shape.GiveAsync })
+                if (method != null) tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method));
+
+            var schema = tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == shape.Take.Name).InputSchema;
+            var required = schema.TryGetProperty("required", out var names) && names.EnumerateArray().Any(n => n.GetString() == "value");
+            if (required != shape.Required) Fail($"required is {required}: {schema.GetRawText()}");
+            if (schema.GetProperty("properties").GetProperty("value").GetProperty("type").ValueKind != JsonValueKind.String || schema.GetRawText().Contains("\"null\""))
+                Fail("schema type: " + schema.GetRawText());
+
+            var json = shape.Json == null ? "{}" : "{\"value\": " + shape.Json + "}";
+            EngineTypeTools.Received = EngineTypeTools.NotCalled;
+            var call = Call(tools, shape.Take.Name, json);
+            while (!call.IsCompleted) yield return null;
+            var (status, text) = Outcome(call);
+            if (status != ResponseStatus.Success) Fail($"{json} refused: {text}");
+            else if (!Same(shape.Value, EngineTypeTools.Received)) Fail($"{json}: expected {Show(shape.Value)}, the method received {Show(EngineTypeTools.Received)}");
+
+            shape.Store();
+            foreach (var give in new[] { shape.Give, shape.GiveAsync })
+            {
+                if (give == null) continue;
+                call = Call(tools, give.Name, "{}");
+                while (!call.IsCompleted) yield return null;
+                (status, text) = Outcome(call);
+                if (status != ResponseStatus.Success) Fail($"{give.Name} failed: {text}");
+                foreach (var part in shape.Texts)
+                    if (!text.Contains(part)) Fail($"{give.Name}: no {part} in {text}");
+            }
+            if (!shape.RoundTrip) yield break;
+            // What the agent read, given back: an object as its $ref, a value as its text.
+            var back = shape.Value is UnityEngine.Object o ? $"ref(\"{RefOf(o)}\")" : text;
+            EngineTypeTools.Received = EngineTypeTools.NotCalled;
+            call = Call(tools, shape.Take.Name, "{\"value\": " + JsonSerializer.Serialize(back) + "}");
+            while (!call.IsCompleted) yield return null;
+            (status, text) = Outcome(call);
+            if (status != ResponseStatus.Success) Fail($"round trip of {back} refused: {text}");
+            else if (!Same(shape.Value, EngineTypeTools.Received)) Fail($"round trip of {back}: the method received {Show(EngineTypeTools.Received)}");
+        }
+
+        /// <summary>An asset the tool returned should be passable back; scene objects already are.</summary>
+        [Test]
+        public void AnAssetResultHasItsRef()
+        {
+            Assert.Ignore("the text of a returned Material / Texture2D / Mesh / Sprite / AudioClip / ScriptableObject has its members but no $ref (RQL inlines a type without an id member)");
         }
 
         [Test]
@@ -164,8 +254,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             AssertSame(new object[] { _created[0], new Vector3(1, 2, 3) }, EngineTypeTools.Received, "");
         }
 
-        protected Task<ResponseData<ResponseCallTool>> Call(string tool, string json) =>
-            Tools.RunCallTool(new RequestCallTool(tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!));
+        protected Task<ResponseData<ResponseCallTool>> Call(string tool, string json) => Call(Tools, tool, json);
+
+        protected static Task<ResponseData<ResponseCallTool>> Call(McpToolManager tools, string tool, string json) =>
+            tools.RunCallTool(new RequestCallTool(tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!));
 
         protected static (ResponseStatus status, string text) Outcome(Task<ResponseData<ResponseCallTool>> call)
         {
@@ -191,6 +283,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (a is Gradient g && b is Gradient h) return Same(g.colorKeys, h.colorKeys) && Same(g.alphaKeys, h.alphaKeys);
             if (a is AnimationCurve c && b is AnimationCurve d) return Same(Keys(c), Keys(d));
             if (a is UnityEngine.Object || a is string) return a.Equals(b);
+            if (a is AIGD.GameObjectRef && b is AIGD.GameObjectRef) return a.ToString() == b.ToString();
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
             if (a is IEnumerable x && b is IEnumerable y)
@@ -200,12 +293,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 return left.Count == right.Count && left.Zip(right, Same).All(s => s);
             }
             if (a.GetType() != b.GetType()) return false;
-            return IsSuiteClass(a) ? Same(Members(a).Select(p => p.value), Members(b).Select(p => p.value)) : a.Equals(b);
+            return IsSuiteType(a) ? Same(Members(a).Select(p => p.value), Members(b).Select(p => p.value)) : a.Equals(b);
         }
 
         static IEnumerable<object> Keys(AnimationCurve curve) => curve.keys.Select(k => (object)(k.time, k.value));
 
-        static bool IsSuiteClass(object o) => o.GetType().IsClass && o.GetType().Namespace == typeof(EngineTypeBindingSuite).Namespace;
+        static bool IsSuiteType(object o) => !o.GetType().IsEnum && o.GetType().Namespace == typeof(EngineTypeBindingSuite).Namespace;
 
         static IEnumerable<(string name, object? value)> Members(object o)
         {
@@ -225,7 +318,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 case IDictionary m: return "{" + string.Join(", ", m.Keys.Cast<object>().Select(k => k + ": " + Show(m[k]))) + "}";
                 case IEnumerable list when !(value is UnityEngine.Object): return "[" + string.Join(", ", list.Cast<object?>().Select(Show)) + "]";
             }
-            return IsSuiteClass(value)
+            return IsSuiteType(value)
                 ? value.GetType().Name + " {" + string.Join(", ", Members(value).Select(m => m.name + ": " + Show(m.value))) + "}"
                 : value.GetType().Name + " " + value;
         }
