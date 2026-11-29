@@ -58,6 +58,9 @@ python commands/extensions.py prepare --project Unity-Tests/2022.3.62f3
 ```
 
 This adds local UPM packages, their `testables` entries and the original installer test assets.
+It defines `UNITY_MCP_RUNTIME`, so players include Unity-MCP; with `--players-without-mcp` it removes it (the
+default of a consumer project). CI builds the standalone player of every Unity version both ways (`without-mcp` legs on `base`), and
+`tests/player-build` checks what each player holds.
 It sets the current NuGet assembly gate after checking the bundled DLLs exist, disables
 installer self-installation in the test project, and materializes platform-specific fixture
 newlines. It preserves newer Unity package versions already selected by a project. Tests that render

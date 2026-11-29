@@ -12,9 +12,9 @@ PluginImporter:
   validateReferences: 1
   platformData:
     Any:
-      enabled: 1
+      enabled: 0
       settings:
-        Exclude Editor: 1
+        Exclude Editor: 0
     Editor:
       enabled: 0
       settings:
