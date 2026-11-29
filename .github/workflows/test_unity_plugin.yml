@@ -60,19 +60,25 @@ jobs:
         # The tests that render ([RequiresGraphicsDevice], category Graphics) are ignored there and run in one more
         # EditMode leg per Unity version, on base, with the renderer.
         graphics: ${{ fromJSON(inputs.testMode == 'editmode' && '[false, true]' || '[false]') }}
+        # A player holds Unity-MCP only with UNITY_MCP_RUNTIME (the default is without). Standalone builds both: with it
+        # on both images, to run the plugin's player tests, and without it on base (both images build StandaloneLinux64).
+        mcp: ${{ fromJSON(inputs.testMode == 'standalone' && '[true, false]' || '[true]') }}
         exclude:
           - platform: windows-mono
             graphics: true
+          - platform: windows-mono
+            mcp: false
 
-    name: ${{ inputs.unityVersion }} ${{ inputs.testMode }}${{ matrix.graphics && ' graphics' || '' }} on ${{ matrix.platform }}
+    name: ${{ inputs.unityVersion }} ${{ inputs.testMode }}${{ matrix.graphics && ' graphics' || '' }}${{ !matrix.mcp && ' without mcp' || '' }} on ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     # Typical legs take ~5-17 min (standalone ~5-10, editmode ~10-17 without a graphics device); with the renderer, 6000.6.3f1
     # editmode took 27-44 min, so a 45-min cap cancelled about half its runs. Without a cap a hung leg ran to GitHub's 360-min default,
     # which is where the ~4,500-min zombie runs in this workflow's history came from.
     timeout-minutes: 60
     env:
-      # The leg's name in job ids and artifact names: the test mode, plus "-graphics" for the EditMode leg with the renderer.
-      LEG: ${{ inputs.testMode }}${{ matrix.graphics && '-graphics' || '' }}
+      # The leg's name in job ids and artifact names: the test mode, plus "-graphics" for the EditMode leg with the renderer
+      # and "-without-mcp" for the player built without Unity-MCP.
+      LEG: ${{ inputs.testMode }}${{ matrix.graphics && '-graphics' || '' }}${{ !matrix.mcp && '-without-mcp' || '' }}
       CHAIN_LOCK: ${{ inputs.lock }}
       CHAIN_LOCK_HASH8: ${{ inputs.lock_hash8 }}
 
@@ -182,7 +188,7 @@ jobs:
       # (see the env block on the test-runner step below). No per-run web scraping.
       # --------------------------------------------------------------------- #
       - name: Prepare all extension packages and installer tests in this version's project
-        run: ${{ env.CHAIN_PY }} commands/extensions.py prepare --project "${{ inputs.projectPath }}"
+        run: ${{ env.CHAIN_PY }} commands/extensions.py prepare --project "${{ inputs.projectPath }}"${{ !matrix.mcp && ' --players-without-mcp' || '' }}
 
       - name: Generate cache key
         id: cache_key
@@ -282,6 +288,18 @@ jobs:
           echo "::error title=graphics leg::the Graphics tests did not run (-testCategory Graphics matched nothing, or ScreenshotSceneViewTests did not pass)"
           exit 1
 
+      # The player without Unity-MCP compiles no other test assembly: if this one is missing, the leg passes running nothing.
+      - name: Player build tests ran
+        if: ${{ !cancelled() && inputs.testMode == 'standalone' }}
+        shell: bash
+        env:
+          RESULTS: ${{ steps.tests.outputs.artifactsPath }}
+          TEST: ${{ matrix.mcp && 'PlayerWithOptIn_HoldsUnityMcp' || 'PlayerWithoutOptIn_HoldsNothingOfUnityMcp' }}
+        run: |
+          if cat "$RESULTS"/*.xml | grep -q "name=\"$TEST\"[^>]*result=\"Passed\""; then exit 0; fi
+          echo "::error title=player build::$TEST did not run or did not pass"
+          exit 1
+
       # --------------------------------------------------------------------- #
       # Test results. Read ONLY by publish_test_results.yml, which runs minutes after this workflow
       # completes, so a 1-day retention loses nothing. Every PR, including a `train/` PR, needs XML
@@ -352,12 +370,12 @@ jobs:
 
       # --------------------------------------------------------------------- #
       # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The EditMode
-      # graphics legs write none: the chain manifest counts 24 Unity legs (legs_per_run), and their tests
-      # still gate this workflow's conclusion.
+      # graphics legs and the legs without Unity-MCP in the player write none: the chain manifest counts 24 Unity
+      # legs (legs_per_run), and their tests still gate this workflow's conclusion.
       # --------------------------------------------------------------------- #
       - name: chain leg record
         id: chain_record
-        if: always() && !matrix.graphics
+        if: always() && !matrix.graphics && matrix.mcp
         run: ${{ env.CHAIN_PY }} .github/scripts/chain_feed.py record --node unity-mcp --job test-unity-${{ inputs.unityVersion }}-${{ env.LEG }}-${{ matrix.platform }} --edges unity-dll --edges vendored --engine unity --engine-version ${{ inputs.unityVersion }} --tier T3 --job-status "${{ job.status }}" --out chain-leg.json
 
       # Keyed on the record's own output, not CHAIN_ACTIVE (which only a COMPLETED apply exports),
@@ -375,7 +393,7 @@ jobs:
       # (what actions/cache did in its post step), and never from a run given a ref.
       # --------------------------------------------------------------------- #
       - name: Save Unity cache
-        if: success() && inputs.ref == '' && steps.cache.outputs.cache-hit != 'true' && !matrix.graphics
+        if: success() && inputs.ref == '' && steps.cache.outputs.cache-hit != 'true' && !matrix.graphics && matrix.mcp
         uses: actions/cache/save@v5
         with:
           path: |

@@ -583,6 +583,31 @@ class WorkflowCoverageTests(unittest.TestCase):
         self.assertFalse(evaluate(old, 'pull_request', '', ['train/example']))
         self.assertTrue(evaluate(old, 'pull_request', '', []))
 
+    def test_standalone_builds_players_with_and_without_the_plugin(self):
+        text = (extensions.ROOT / '.github/workflows/test_unity_plugin.yml').read_text()
+        self.assertIn("mcp: ${{ fromJSON(inputs.testMode == 'standalone' && '[true, false]' || '[true]') }}", text)
+        self.assertIn("${{ !matrix.mcp && ' --players-without-mcp' || '' }}", text)
+        tests = (extensions.ROOT / 'tests/player-build/Runtime/PlayerBuildContentTests.cs').read_text()
+        guard = re.search(r"TEST: \$\{\{ matrix\.mcp && '(\w+)' \|\| '(\w+)' \}\}", text)
+        for name in guard.groups():
+            self.assertIn(f'public void {name}()', tests)
+        asmdef = extensions.read(extensions.ROOT / 'tests/player-build/Runtime/UnityMcp.PlayerBuild.Tests.asmdef')
+        self.assertEqual([], asmdef['references'])
+        self.assertNotIn('defineConstraints', asmdef)
+
+    def test_prepare_sets_and_clears_the_player_opt_in(self):
+        version = extensions.read(extensions.ROOT / 'extensions/manifest.json')['testProjects'][0]
+        source = extensions.ROOT / 'Unity-Tests' / version
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder) / version
+            for name in ('Packages', 'ProjectSettings', 'Assets/Plugins'):
+                shutil.copytree(source / name, project / name)
+            for included in (True, False, True):
+                extensions.prepare(project, mcp_in_players=included)
+                line = re.search(r'(?m)^  scriptingDefineSymbols:\n(?:    .*\n)*?    Standalone: (.*)$', (project / 'ProjectSettings/ProjectSettings.asset').read_text())
+                self.assertEqual(included, 'UNITY_MCP_RUNTIME' in line[1].split(';'))
+                self.assertTrue((project / 'Assets/PlayerBuild/UnityMcp.PlayerBuild.Tests.asmdef').is_file())
+
     def check_matrix(self, text, filename):
         parts = re.split(r'(?m)^  ([a-z][a-z0-9-]*):\s*$', text)
         jobs = dict(zip(parts[1::2], parts[2::2]))

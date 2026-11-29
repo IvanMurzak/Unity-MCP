@@ -17,6 +17,7 @@ NUGET_CONFIG = CORE_PACKAGE + '/Editor/DependencyResolver/NuGetConfig.cs'
 GENERATION_RE = r'public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix \+ "(\d+)";'
 VERSION_RE = r'\d+\.\d+\.\d+'
 READY_DEFINE = 'UNITY_MCP_READY'
+RUNTIME_DEFINE = 'UNITY_MCP_RUNTIME'
 # Set by Unity for an extension assembly only while the installed core is the release the extension is
 # published for (an asmdef `versionDefines` entry on the core package).
 CORE_MATCH_DEFINE = 'UNITY_MCP_CORE_MATCH'
@@ -194,8 +195,9 @@ def bump(name, version, root=ROOT):
         print(f'{row["name"]}: {previous} -> {version}')
 
 
-def prepare(project: Path, root=ROOT):
-    """Wire all modules into one *version-specific* project; no shared Library directory."""
+def prepare(project: Path, root=ROOT, mcp_in_players=True):
+    """Wire all modules into one *version-specific* project; no shared Library directory.
+    `mcp_in_players`: opt the project's players into Unity-MCP (the default of a consumer project is not to)."""
     rows = validate(root)
     manifest_path = project / 'Packages/manifest.json'
     manifest = read(manifest_path)
@@ -255,15 +257,20 @@ def prepare(project: Path, root=ROOT):
             if not (dll_root / dll).is_file():
                 raise ValueError(f'Test project is missing bundled dependency: {dll}')
     defines = {value for value in defines if not value.startswith('UNITY_MCP_DEPS_')}
-    # UNITY_MCP_RUNTIME: the standalone leg builds a player with the plugin's PlayMode tests, which are behind the
-    # player opt-in; without it that player would hold none of them and the leg would pass running nothing.
-    defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation, 'UNITY_MCP_RUNTIME'))
+    defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation))
+    # The plugin's PlayMode tests are behind the player opt-in: a player without it holds none of them, only
+    # tests/player-build.
+    if mcp_in_players:
+        defines.add(RUNTIME_DEFINE)
+    else:
+        defines.discard(RUNTIME_DEFINE)
     value = '    Standalone: ' + ';'.join(sorted(defines))
     block = re.sub(r'(?m)^    Standalone:.*$', value, block) if standalone else block + value + '\n'
     text = text[:match.start(1)] + block + text[match.end(1):]
     text = re.sub(r'(?m)^  activeInputHandler: \d+$', '  activeInputHandler: 2', text)
     settings.write_text(text, encoding='utf-8')
     shutil.copytree(root / 'tests/extensions/Editor', project / 'Assets/ExtensionIsolation', dirs_exist_ok=True)
+    shutil.copytree(root / 'tests/player-build/Runtime', project / 'Assets/PlayerBuild', dirs_exist_ok=True)
     print(f'{project.name}: prepared {len(rows)} extension packages and their installer tests')
 
 
@@ -494,6 +501,8 @@ def main():
     parser.add_argument('--core-version')
     parser.add_argument('--bump-policy', choices=['patch', 'minor'], default='patch')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--players-without-mcp', action='store_true',
+                        help='prepare: leave UNITY_MCP_RUNTIME undefined, so player builds exclude Unity-MCP')
     args = parser.parse_args()
     if args.command in ('check-published', 'settle') and args.only != 'all':
         parser.error(args.command + ' covers every extension; it takes no --only')
@@ -521,7 +530,10 @@ def main():
     elif args.command in ('prepare', 'collect-metas'):
         if not args.project:
             parser.error(args.command + ' requires --project')
-        (prepare if args.command == 'prepare' else collect_metas)(args.project.resolve())
+        if args.command == 'prepare':
+            prepare(args.project.resolve(), mcp_in_players=not args.players_without_mcp)
+        else:
+            collect_metas(args.project.resolve())
     elif args.command == 'validate':
         print(f'Validated {len(validate())} independent extension packages')
     else:

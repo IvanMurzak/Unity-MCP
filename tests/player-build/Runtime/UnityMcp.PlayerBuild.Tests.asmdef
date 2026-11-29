@@ -1,0 +1,6 @@
+{
+  "name": "UnityMcp.PlayerBuild.Tests",
+  "references": [],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}
