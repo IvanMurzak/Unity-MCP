@@ -1,3 +1,13 @@
+/*
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Unity-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
+*/
+
 #nullable enable
 using System.Collections;
 using System.Collections.Generic;
@@ -130,11 +140,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             var gone = New("RefGone");
             var id = new ObjectRef(gone);
-            var component = new ObjectRef(gone.transform);
             Object.Destroy(gone);
             yield return null;
             Assert.IsNull(ById(id));
-            Assert.IsNull(ById(component));
+            Assert.IsNull(GameObjectUtils.FindByInstanceID(default));
+            foreach (var unknown in new[] { "0", "1", "123456789", "2147483647", "no number" })
+                Assert.IsNull(RqlRuntime.Engine.ResolveStableRef!("GameObject", unknown), unknown);
             Assert.IsNull(ByPath("RefGone"));
             Assert.IsNull(new GameObjectRef { Name = "RefGone" }.FindGameObject(out var error));
             StringAssert.Contains("RefGone", error);
@@ -208,7 +219,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
             var wrong = Call(tools, "light", "target", $"ref(\"Light#{RqlRuntime.IdOf(lamp)}\")");
             yield return RqlRuntimeToolTests.Wait(wrong);
-            Assert.AreEqual(ResponseStatus.Error, wrong.Result.Value!.Status, "the id of a GameObject given as a Light: " + Text(wrong));
+            StringAssert.Contains("does not resolve to a live object", Text(wrong), "the id of a GameObject given as a Light");
+            var right = Call(tools, "take", "target", $"ref(\"{Ref(lamp)}\")");
+            yield return RqlRuntimeToolTests.Wait(right);
+            Assert.AreEqual("took RefLamp", Text(right), "the same id with its own type");
 
             Object.DestroyImmediate(light);
             var stale = Call(tools, "light", "target", $"ref(\"{reference}\")");
@@ -239,7 +253,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             {
                 _created.Add(go);
                 go.AddComponent<Camera>().enabled = false;
-                go.AddComponent<Rigidbody>();
+                go.AddComponent<Light>();
                 go.SetActive(go != hidden);
             }
             yield return null;

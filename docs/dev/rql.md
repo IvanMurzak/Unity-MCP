@@ -63,7 +63,8 @@ sources and literals as soon as it is installed.
 ## Tests
 
 `Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`,
-`Tests/Runtime/RqlRuntimeToolTests.cs` (a runtime tool with Unity values, in Play Mode and in a player). Local run
+`Tests/Runtime/RqlRuntimeToolTests.cs` (a runtime tool with Unity values) and `GameObjectRefTests.cs` (GameObjectRef and
+`ref()` by id, path and name), both in Play Mode and in a player. Local run
 (project `Unity-Tests/6000.6.7f1`):
 
 ```bash
@@ -71,7 +72,7 @@ U=<Unity 6000.6.7f1 editor>
 "$U" -batchmode -nographics -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform EditMode -testResults results.xml -CI true
 # the runtime tests in a built player (the project's scripting backend: Mono, or IL2CPP). They are behind the player
 # opt-in: run `python commands/extensions.py prepare --project Unity-Tests/6000.6.7f1` first (it adds UNITY_MCP_RUNTIME)
-"$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter RqlRuntimeToolTests -testResults player.xml -CI true
+"$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter "RqlRuntimeToolTests;GameObjectRefTests" -testResults player.xml -CI true
 ```
 
 With `-nographics` the tests that render (`[RequiresGraphicsDevice]`, category `Graphics`) are ignored; drop it to run them.
