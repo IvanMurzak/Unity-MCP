@@ -42,8 +42,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
         /// <summary>
         /// Compiles and runs agent C# through the vendored Code-Exec runtime (Editor/Scripts/CodeExec). One runner per
-        /// domain: Mono cannot unload assemblies, so identical requests reuse the already-loaded one (its cache), except
-        /// code with static state of its own (a <c>static readonly</c> field of an immutable type does not count), which
+        /// domain. Unity 7 (CoreCLR) loads every run afresh and unloads it (SnippetAssemblyHost). Mono cannot unload
+        /// assemblies, so identical requests reuse the already-loaded one (its cache), except code with static state of its
+        /// own (a <c>static readonly</c> field of an immutable type does not count), which
         /// Code-Exec loads fresh per run (each copy stays until the domain reloads).
         /// Built without Unity APIs, so it can compile off the main thread (the editor's working directory is the project).
         /// </summary>
@@ -51,8 +52,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         {
             DefaultUsings = SnippetUsings.Value,
             IncludeRoot = Path.GetFullPath(Path.Combine(".ai-game-dev", "snippets")),
-            ValueConverter = value => value, // Mono keeps the assembly loaded: RQL presents the live value
+            ValueConverter = value => value, // RQL presents the live value, which keeps its assembly loaded on CoreCLR too
             LogCaptures = new List<ILogCapture>(), // Debug.Log stays in the Unity console
+#if UNITY_7000_0_OR_NEWER
+            Host = SnippetAssemblyHost.TryCreate(),
+#endif
             DefaultTimeoutMs = DefaultSnippetTimeoutMs, // never "no bound": every request also sets its own budget
             MaxTimeoutMs = MaxSnippetTimeoutMs,
         }));
