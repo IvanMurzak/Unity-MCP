@@ -253,6 +253,9 @@
 
 ### Fixed
 
+- **Tool argument types say how to give a GameObject or a component.** The type line of a GameObject, a component or a
+  `UnityEngine.Object` in a tool's description lists `unity.find` (a name or a hierarchy path) first and `ref()` only with a
+  `$ref` from a query result; it named no form for a GameObject, so an agent's first call could be `ref("Name")`, an error.
 - Unity 7 (7000.0.0a11) compiles the plugin again: the Lighting RQL module and its tests used
   `LightingSettings.Lightmapper.ProgressiveCPU`, which Unity 7 removed (error CS0619). On Unity 7 a bake in an Editor
   without a graphics device is refused with a message that says so.
