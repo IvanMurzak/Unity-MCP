@@ -26,8 +26,8 @@ namespace UnityMcp.PlayerBuild.Tests
         static readonly string[] OursPrefixes =
         {
             "com.IvanMurzak.", "McpPlugin", "ReflectorNet", "Rql.", "R3.", "Microsoft.AspNetCore.", "Microsoft.Extensions.",
-#if !UNITY_6000_6_OR_NEWER // newer editors have their own copy
-            "System.Text.Json.",
+#if !UNITY_6000_6_OR_NEWER // newer editors have their own copies
+            "System.Text.Json.", "Microsoft.Bcl.",
 #endif
         };
 

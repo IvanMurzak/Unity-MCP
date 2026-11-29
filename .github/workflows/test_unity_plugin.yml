@@ -55,30 +55,30 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         platform: [base, windows-mono]
-        # EditMode runs without a graphics device (-nographics): on these runners the editor renders on the CPU
-        # (llvmpipe), where every new scene repaints the editor for 0.5-3.5 s, and most EditMode tests make one.
-        # The tests that render ([RequiresGraphicsDevice], category Graphics) are ignored there and run in one more
-        # EditMode leg per Unity version, on base, with the renderer.
-        graphics: ${{ fromJSON(inputs.testMode == 'editmode' && '[false, true]' || '[false]') }}
-        # A player holds Unity-MCP only with UNITY_MCP_RUNTIME (the default is without). Standalone builds both: with it
-        # on both images, to run the plugin's player tests, and without it on base (both images build StandaloneLinux64).
-        mcp: ${{ fromJSON(inputs.testMode == 'standalone' && '[true, false]' || '[true]') }}
+        # A named variant is one more leg of a test mode, on base only:
+        # - EditMode `graphics`. EditMode runs without a graphics device (-nographics): on these runners the editor renders
+        #   on the CPU (llvmpipe), where every new scene repaints the editor for 0.5-3.5 s, and most EditMode tests make
+        #   one. The tests that render ([RequiresGraphicsDevice], category Graphics) are ignored there and run in this leg,
+        #   with the renderer.
+        # - standalone `without-mcp`. A player holds Unity-MCP only with UNITY_MCP_RUNTIME, which the plain legs define to
+        #   run the plugin's player tests; this leg builds the default player, without it. Both images build
+        #   StandaloneLinux64.
+        variant: ${{ fromJSON(inputs.testMode == 'editmode' && '["", "graphics"]' || inputs.testMode == 'standalone' && '["", "without-mcp"]' || '[""]') }}
         exclude:
           - platform: windows-mono
-            graphics: true
+            variant: graphics
           - platform: windows-mono
-            mcp: false
+            variant: without-mcp
 
-    name: ${{ inputs.unityVersion }} ${{ inputs.testMode }}${{ matrix.graphics && ' graphics' || '' }}${{ !matrix.mcp && ' without mcp' || '' }} on ${{ matrix.platform }}
+    name: ${{ inputs.unityVersion }} ${{ inputs.testMode }}${{ matrix.variant && format(' {0}', matrix.variant) || '' }} on ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     # Typical legs take ~5-17 min (standalone ~5-10, editmode ~10-17 without a graphics device); with the renderer, 6000.6.3f1
     # editmode took 27-44 min, so a 45-min cap cancelled about half its runs. Without a cap a hung leg ran to GitHub's 360-min default,
     # which is where the ~4,500-min zombie runs in this workflow's history came from.
     timeout-minutes: 60
     env:
-      # The leg's name in job ids and artifact names: the test mode, plus "-graphics" for the EditMode leg with the renderer
-      # and "-without-mcp" for the player built without Unity-MCP.
-      LEG: ${{ inputs.testMode }}${{ matrix.graphics && '-graphics' || '' }}${{ !matrix.mcp && '-without-mcp' || '' }}
+      # The leg's name in job ids and artifact names: the test mode, plus the variant (editmode-graphics).
+      LEG: ${{ inputs.testMode }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
       CHAIN_LOCK: ${{ inputs.lock }}
       CHAIN_LOCK_HASH8: ${{ inputs.lock_hash8 }}
 
@@ -188,7 +188,7 @@ jobs:
       # (see the env block on the test-runner step below). No per-run web scraping.
       # --------------------------------------------------------------------- #
       - name: Prepare all extension packages and installer tests in this version's project
-        run: ${{ env.CHAIN_PY }} commands/extensions.py prepare --project "${{ inputs.projectPath }}"${{ !matrix.mcp && ' --players-without-mcp' || '' }}
+        run: ${{ env.CHAIN_PY }} commands/extensions.py prepare --project "${{ inputs.projectPath }}"${{ matrix.variant == 'without-mcp' && ' --players-without-mcp' || '' }}
 
       - name: Generate cache key
         id: cache_key
@@ -272,33 +272,21 @@ jobs:
           # The base/editmode leg also runs the T2 chain recorder (Tests/Editor/Chain/ChainRecordTests.cs).
           # Both paths are RELATIVE TO THE UNITY PROJECT ROOT (the recorder resolves them there), so they
           # mean the same files inside the game-ci container and on the host, and contain no spaces.
-          customParameters: -CI true -GITHUB_ACTIONS true${{ inputs.testMode == 'editmode' && (matrix.graphics && ' -testCategory Graphics' || ' -nographics') || '' }}${{ (matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.graphics) && ' -CHAIN_RECORD_OUT chain-record/raw.json -CHAIN_BATTERY ../../tests/chain-fixtures/battery.json' || '' }}
+          customParameters: -CI true -GITHUB_ACTIONS true${{ inputs.testMode == 'editmode' && (matrix.variant == 'graphics' && ' -testCategory Graphics' || ' -nographics') || '' }}${{ (matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.variant) && ' -CHAIN_RECORD_OUT chain-record/raw.json -CHAIN_BATTERY ../../tests/chain-fixtures/battery.json' || '' }}
 
-      # A category filter that matches nothing (a renamed category, a dropped attribute) runs no test and passes.
-      - name: Graphics leg ran its tests
-        if: ${{ !cancelled() && matrix.graphics }}
+      # A leg that runs none of its tests passes: the Graphics category matched nothing (a renamed category, a dropped
+      # attribute), or the player without Unity-MCP, which compiles only tests/player-build, did not get it. So one test
+      # must have passed; ScreenshotSceneViewTests is tagged at class level.
+      - name: The leg ran its tests
+        if: ${{ !cancelled() && (matrix.variant == 'graphics' || inputs.testMode == 'standalone') }}
         shell: bash
         env:
           RESULTS: ${{ steps.tests.outputs.artifactsPath }}
-        run: |
-          # A fixture tagged at class level must have run too, not only the method-level tags.
-          passed="$(cat "$RESULTS"/*.xml 2>/dev/null | grep -o '<test-run [^>]*' | grep -o 'passed="[0-9]*"' | grep -o '[0-9]*' | head -1 || true)"
-          echo "Graphics tests passed: ${passed:-none}"
-          if [ "${passed:-0}" -gt 0 ] && cat "$RESULTS"/*.xml | grep -q 'name="ScreenshotSceneViewTests"[^>]*result="Passed"'; then exit 0; fi
-          echo "::error title=graphics leg::the Graphics tests did not run (-testCategory Graphics matched nothing, or ScreenshotSceneViewTests did not pass)"
-          exit 1
-
-      # The player without Unity-MCP compiles no other test assembly: if this one is missing, the leg passes running nothing.
-      - name: Player build tests ran
-        if: ${{ !cancelled() && inputs.testMode == 'standalone' }}
-        shell: bash
-        env:
-          RESULTS: ${{ steps.tests.outputs.artifactsPath }}
-          TEST: ${{ matrix.mcp && 'PlayerWithOptIn_HoldsUnityMcp' || 'PlayerWithoutOptIn_HoldsNothingOfUnityMcp' }}
+          TEST: ${{ matrix.variant == 'graphics' && 'ScreenshotSceneViewTests' || matrix.variant == 'without-mcp' && 'PlayerWithoutOptIn_HoldsNothingOfUnityMcp' || 'PlayerWithOptIn_HoldsUnityMcp' }}
         run: |
           # No `cat |`: with pipefail, grep -q closing the pipe early fails it on a large result file.
           if grep -q "name=\"$TEST\"[^>]*result=\"Passed\"" "$RESULTS"/*.xml; then exit 0; fi
-          echo "::error title=player build::$TEST did not run or did not pass"
+          echo "::error title=${LEG} leg::$TEST did not run or did not pass"
           exit 1
 
       # --------------------------------------------------------------------- #
@@ -322,7 +310,7 @@ jobs:
       # A missing committed fixture FAILS (fixture-missing) — a leg can never go green without one.
       # --------------------------------------------------------------------- #
       - name: chain fixture diff
-        if: ${{ !cancelled() && matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.graphics }}
+        if: ${{ !cancelled() && matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.variant }}
         shell: bash
         env:
           RAW: ${{ inputs.projectPath }}/chain-record/raw.json
@@ -360,7 +348,7 @@ jobs:
           esac
 
       - name: chain fixture artifact
-        if: ${{ always() && matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.graphics }}
+        if: ${{ always() && matrix.platform == 'base' && inputs.testMode == 'editmode' && !matrix.variant }}
         uses: actions/upload-artifact@v6
         with:
           name: chain-fixture-unity-${{ inputs.unityVersion }}
@@ -370,13 +358,13 @@ jobs:
           retention-days: 1
 
       # --------------------------------------------------------------------- #
-      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The EditMode
-      # graphics legs and the legs without Unity-MCP in the player write none: the chain manifest counts 24 Unity
-      # legs (legs_per_run), and their tests still gate this workflow's conclusion.
+      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The variant
+      # legs write none: the chain manifest counts 24 Unity legs (legs_per_run), and their tests still gate this
+      # workflow's conclusion.
       # --------------------------------------------------------------------- #
       - name: chain leg record
         id: chain_record
-        if: always() && !matrix.graphics && matrix.mcp
+        if: always() && !matrix.variant
         run: ${{ env.CHAIN_PY }} .github/scripts/chain_feed.py record --node unity-mcp --job test-unity-${{ inputs.unityVersion }}-${{ env.LEG }}-${{ matrix.platform }} --edges unity-dll --edges vendored --engine unity --engine-version ${{ inputs.unityVersion }} --tier T3 --job-status "${{ job.status }}" --out chain-leg.json
 
       # Keyed on the record's own output, not CHAIN_ACTIVE (which only a COMPLETED apply exports),
@@ -394,7 +382,7 @@ jobs:
       # (what actions/cache did in its post step), and never from a run given a ref.
       # --------------------------------------------------------------------- #
       - name: Save Unity cache
-        if: success() && inputs.ref == '' && steps.cache.outputs.cache-hit != 'true' && !matrix.graphics && matrix.mcp
+        if: success() && inputs.ref == '' && steps.cache.outputs.cache-hit != 'true' && !matrix.variant
         uses: actions/cache/save@v5
         with:
           path: |

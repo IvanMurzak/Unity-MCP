@@ -195,9 +195,10 @@ def bump(name, version, root=ROOT):
         print(f'{row["name"]}: {previous} -> {version}')
 
 
-def prepare(project: Path, root=ROOT, mcp_in_players=True):
+def prepare(project: Path, root=ROOT, players_without_mcp=False):
     """Wire all modules into one *version-specific* project; no shared Library directory.
-    `mcp_in_players`: opt the project's players into Unity-MCP (the default of a consumer project is not to)."""
+    Its players include Unity-MCP, whose player tests need it; `players_without_mcp` leaves the opt-in off, as in a
+    consumer project by default. Such a player holds only the tests of tests/player-build."""
     rows = validate(root)
     manifest_path = project / 'Packages/manifest.json'
     manifest = read(manifest_path)
@@ -258,12 +259,9 @@ def prepare(project: Path, root=ROOT, mcp_in_players=True):
                 raise ValueError(f'Test project is missing bundled dependency: {dll}')
     defines = {value for value in defines if not value.startswith('UNITY_MCP_DEPS_')}
     defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation))
-    # The plugin's PlayMode tests are behind the player opt-in: a player without it holds none of them, only
-    # tests/player-build.
-    if mcp_in_players:
+    defines.discard(RUNTIME_DEFINE)
+    if not players_without_mcp:
         defines.add(RUNTIME_DEFINE)
-    else:
-        defines.discard(RUNTIME_DEFINE)
     value = '    Standalone: ' + ';'.join(sorted(defines))
     block = re.sub(r'(?m)^    Standalone:.*$', value, block) if standalone else block + value + '\n'
     text = text[:match.start(1)] + block + text[match.end(1):]
@@ -531,7 +529,7 @@ def main():
         if not args.project:
             parser.error(args.command + ' requires --project')
         if args.command == 'prepare':
-            prepare(args.project.resolve(), mcp_in_players=not args.players_without_mcp)
+            prepare(args.project.resolve(), players_without_mcp=args.players_without_mcp)
         else:
             collect_metas(args.project.resolve())
     elif args.command == 'validate':

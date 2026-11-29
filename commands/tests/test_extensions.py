@@ -585,11 +585,12 @@ class WorkflowCoverageTests(unittest.TestCase):
 
     def test_standalone_builds_players_with_and_without_the_plugin(self):
         text = (extensions.ROOT / '.github/workflows/test_unity_plugin.yml').read_text()
-        self.assertIn("mcp: ${{ fromJSON(inputs.testMode == 'standalone' && '[true, false]' || '[true]') }}", text)
-        self.assertIn("${{ !matrix.mcp && ' --players-without-mcp' || '' }}", text)
+        self.assertRegex(text, r"""inputs\.testMode == 'standalone' && '\["", "without-mcp"\]'""")
+        self.assertRegex(text, r"matrix\.variant == 'without-mcp' && ' --players-without-mcp'")
         tests = (extensions.ROOT / 'tests/player-build/Runtime/PlayerBuildContentTests.cs').read_text()
-        guard = re.search(r"TEST: \$\{\{ matrix\.mcp && '(\w+)' \|\| '(\w+)' \}\}", text)
-        for name in guard.groups():
+        guards = re.findall(r"'(Player\w+)'", text)
+        self.assertEqual(2, len(guards))
+        for name in guards:
             self.assertIn(f'public void {name}()', tests)
         asmdef = extensions.read(extensions.ROOT / 'tests/player-build/Runtime/UnityMcp.PlayerBuild.Tests.asmdef')
         self.assertEqual([], asmdef['references'])
@@ -602,10 +603,10 @@ class WorkflowCoverageTests(unittest.TestCase):
             project = Path(folder) / version
             for name in ('Packages', 'ProjectSettings', 'Assets/Plugins'):
                 shutil.copytree(source / name, project / name)
-            for included in (True, False, True):
-                extensions.prepare(project, mcp_in_players=included)
+            for excluded in (False, True, False):
+                extensions.prepare(project, players_without_mcp=excluded)
                 line = re.search(r'(?m)^  scriptingDefineSymbols:\n(?:    .*\n)*?    Standalone: (.*)$', (project / 'ProjectSettings/ProjectSettings.asset').read_text())
-                self.assertEqual(included, 'UNITY_MCP_RUNTIME' in line[1].split(';'))
+                self.assertEqual(not excluded, extensions.RUNTIME_DEFINE in line[1].split(';'))
                 self.assertTrue((project / 'Assets/PlayerBuild/UnityMcp.PlayerBuild.Tests.asmdef').is_file())
 
     def check_matrix(self, text, filename):
