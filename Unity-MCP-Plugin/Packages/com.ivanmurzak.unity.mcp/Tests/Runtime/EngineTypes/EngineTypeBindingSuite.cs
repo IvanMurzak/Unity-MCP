@@ -118,9 +118,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             LogAssert.ignoreFailingMessages = true; // presenting a Matrix4x4 / Transform / Camera reads members Unity asserts on (ValidTRS)
             var failures = new List<string>();
-            foreach (var name in EngineTypeMatrix.Cells(type))
+            var cells = EngineTypeMatrix.Cells(type).Where(c => EngineTypeMatrix.KnownIssue(c, InEditor) == null).ToList();
+            if (cells.Count == 0) Assert.Ignore(EngineTypeMatrix.KnownIssue(type + ": T", InEditor) ?? "");
+            foreach (var name in cells)
             {
-                if (EngineTypeMatrix.KnownIssue(name, InEditor) != null) continue;
                 var cell = Cell(name, failures);
                 while (cell.MoveNext()) yield return cell.Current;
             }
@@ -215,6 +216,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             yield return new[] { nameof(EngineTypeTools.GiveRect), "{}", "width", "4" };
             yield return new[] { nameof(EngineTypeTools.GiveHolder), "{}", "(1, 2, 3)", "(4, 5, 6)" };
             yield return new[] { nameof(EngineTypeTools.GiveVector3Async), "{\"value\": [1, 2, 3]}", "(2, 4, 6)" };
+#if UNITY_6000_5_OR_NEWER
+            yield return new[] { nameof(EngineTypeTools.GiveEntityId), "{}", "12345" };
+#endif
             yield return new[] { nameof(EngineTypeTools.GiveListAsync), "{\"value\": [[1, 2, 3], [4, 5, 6]]}", "(4, 5, 6)", "(1, 2, 3)" };
         }
 
@@ -224,14 +228,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var method = typeof(EngineTypeInstanceTools).GetMethod(nameof(EngineTypeInstanceTools.Move))!;
             var take = typeof(EngineTypeTools).GetMethod(nameof(EngineTypeTools.TakeVector3))!;
             var live = new EngineTypeInstanceTools { offset = new Vector3(10, 0, 0) };
-            Assert.IsTrue(Tools.AddTool("late-static", RunTool.CreateFromStaticMethod(Reflector, null, "late-static", take)));
-            Assert.IsTrue(Tools.AddTool("late-instance", RunTool.CreateFromInstanceMethod(Reflector, null, "late-instance", live, method)));
-            Assert.IsTrue(Tools.AddTool("late-class", RunTool.CreateFromClassMethod(Reflector, null, "late-class", typeof(EngineTypeInstanceTools), method)));
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            Assert.IsTrue(tools.AddTool("late-static", RunTool.CreateFromStaticMethod(Reflector, null, "late-static", take)));
+            Assert.IsTrue(tools.AddTool("late-instance", RunTool.CreateFromInstanceMethod(Reflector, null, "late-instance", live, method)));
+            Assert.IsTrue(tools.AddTool("late-class", RunTool.CreateFromClassMethod(Reflector, null, "late-class", typeof(EngineTypeInstanceTools), method)));
             foreach (var (tool, expected) in new[] { ("late-static", new Vector3(1, 2, 3)), ("late-instance", new Vector3(11, 2, 3)), ("late-class", new Vector3(1, 2, 3)) })
                 foreach (var form in new[] { "[1, 2, 3]", "\"(1, 2, 3)\"", "{\"x\": 1, \"y\": 2, \"z\": 3}" })
                 {
                     EngineTypeTools.Received = EngineTypeTools.NotCalled;
-                    var call = Call(tool, "{\"value\": " + form + "}");
+                    var call = Call(tools, tool, "{\"value\": " + form + "}");
                     yield return Wait(call);
                     var (status, text) = Outcome(call);
                     Assert.AreEqual(ResponseStatus.Success, status, $"{tool} {form}: {text}");

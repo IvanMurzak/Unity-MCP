@@ -187,6 +187,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         // Results
         public static Vector3 GiveVector3() => new Vector3(1, 2.5f, -3);
         public static List<Vector3> GiveList() => new List<Vector3> { new Vector3(1, 2, 3), new Vector3(4, 5, 6) };
+#if UNITY_6000_5_OR_NEWER
+        public static EntityId GiveEntityId() => EntityId.FromULong(123456789012345);
+#endif
         public static Rect GiveRect() => new Rect(1, 2, 3, 4);
         public static EngineTypeHolder GiveHolder() => new EngineTypeHolder { position = new Vector3(1, 2, 3), Velocity = new Vector3(4, 5, 6) };
 

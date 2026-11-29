@@ -142,7 +142,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Forms("Color", () => new Color(1, 0, 0, 1), "{\"r\": 1, \"g\": 0, \"b\": 0}");
             Forms("BoundsInt", () => new BoundsInt(1, 2, 3, 4, 5, 6),
                 "{\"min\": [1, 2, 3], \"max\": [5, 7, 9]}", "{min: \"(1, 2, 3)\", max: \"(5, 7, 9)\"}", "{\"min\": [1, 2, 3], \"size\": [4, 5, 6]}",
-                "{\"size\": [4, 5, 6], \"min\": [1, 2, 3]}", "{\"max\": [5, 7, 9], \"size\": [4, 5, 6]}", "{\"position\": [1, 2, 3], \"size\": [4, 5, 6]}",
+                "{\"size\": [4, 5, 6], \"min\": [1, 2, 3]}", "{\"max\": [5, 7, 9], \"size\": [4, 5, 6]}", "{\"max\": [5, 7, 9], \"size\": [4, 5, 6], \"min\": [1, 2, 3]}", "{\"position\": [1, 2, 3], \"size\": [4, 5, 6]}",
                 "{\"position\": {\"x\": 1, \"y\": 2, \"z\": 3}, \"size\": {\"x\": 4, \"y\": 5, \"z\": 6}}");
             Forms("LayerMask", () => 1 << 5, "32", "UI", "\"UI\"", "[\"UI\"]");
             Forms("LayerMask", () => 1 << 5, "{\"value\": 32}");
@@ -268,6 +268,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Refuses("Rect", "missing member in an object", "{\"x\": 1, \"y\": 2}", "Rect");
             Refuses("Rect", "list", "[1, 2, 3, 4]", "Rect");
             Refuses("Rect", "null", "null", "Rect");
+            Refuses("BoundsInt", "size that is not max - min", "{\"min\": [0, 0, 0], \"max\": [1, 1, 1], \"size\": [2, 2, 2]}", "size is not max - min");
             Refuses("Scene", "object", "{\"name\": \"NoSuchScene\"}", "Scene");
             Refuses("Array", "short element", "[[1, 2, 3], [4, 5]]", "[1]");
             Refuses("Array", "null element", "[[1, 2, 3], null]", "[1]");

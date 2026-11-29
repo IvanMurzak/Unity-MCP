@@ -283,6 +283,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             var target = Nullable.GetUnderlyingType(type) ?? type;
             if (value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined)
             {
+                if (target == typeof(JsonElement)) return false; // null is a value of it
                 // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
                 if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) throw Refused(parameter, "null is not allowed", target);
                 return true;
