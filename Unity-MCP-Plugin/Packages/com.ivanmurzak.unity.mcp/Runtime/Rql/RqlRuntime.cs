@@ -184,35 +184,33 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         // ------------------------------------------------------------ references
 
         /// <summary>
-        /// <c>Type#id</c> in a player: the object with that id. A player has no id lookup (the Editor's EditorUtility has), so
-        /// the loaded scenes are searched first (GameObjects and components), then every loaded object (assets such as
-        /// materials and meshes, DontDestroyOnLoad objects); the engine checks the type.
+        /// <c>Type#id</c> in a player: the object with that id (<see cref="ObjectById"/>); the engine checks the type.
         /// </summary>
         private static object? ResolveStableRef(string type, string id)
         {
 #if UNITY_6000_5_OR_NEWER
-            if (!ulong.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var wanted)) return null;
-            static bool Is(Object o, ulong wanted) => EntityId.ToULong(o.GetEntityId()) == wanted;
+            if (!ulong.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw)) return null;
+            var found = ObjectById(EntityId.FromULong(raw));
 #else
-            if (!int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var wanted)) return null;
-            static bool Is(Object o, int wanted) => o.GetInstanceID() == wanted;
+            if (!int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw)) return null;
+            var found = ObjectById(raw);
 #endif
-            // Every component of the loaded scenes (one native call per root); a GameObject is its Transform's.
-            var components = new List<Component>();
-            foreach (var root in RootGameObjects())
-            {
-                root.GetComponentsInChildren(true, components);
-                foreach (var c in components)
-                {
-                    if (c == null) continue; // a missing script
-                    if (c is Transform && Is(c.gameObject, wanted)) return c.gameObject;
-                    if (Is(c, wanted)) return c;
-                }
-            }
-            foreach (var o in Resources.FindObjectsOfTypeAll<Object>())
-                if (o != null && Is(o, wanted)) return o;
-            return null;
+            return found == null ? null : found; // a destroyed object is not null for `is` / `??`
         }
+
+        /// <summary>
+        /// The object with that id, in a player too: a GameObject or a component of any scene (inactive, hidden and
+        /// DontDestroyOnLoad ones included) or an asset; null when it was destroyed or never existed. A direct lookup without a
+        /// search. The id of an asset that is no longer in memory may load that asset again (Unity has no check that tells
+        /// the two apart).
+        /// </summary>
+#if UNITY_6000_5_OR_NEWER
+        internal static Object? ObjectById(EntityId id) => Resources.EntityIdToObject(id);
+#elif UNITY_6000_3_OR_NEWER
+        internal static Object? ObjectById(int id) => Resources.EntityIdToObject((EntityId)id);
+#else
+        internal static Object? ObjectById(int id) => Resources.InstanceIDToObject(id);
+#endif
 
         /// <summary>The "#id" of a <c>Type#id</c> reference, as <see cref="Adapters.UnityEngine_Object_Adapter"/> writes it.</summary>
         public static string IdOf(Object o) =>

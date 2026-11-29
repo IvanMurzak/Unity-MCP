@@ -253,6 +253,13 @@
 
 ### Fixed
 
+- **`GameObjectRef` works in a built player** (by `unity.find(...)` / `ref(...)`, name and hierarchy path); it never found
+  anything there. A path and a name search every loaded scene and the DontDestroyOnLoad objects, inactive ones included,
+  only when a tool is called. A path follows every branch whose names match; the first object with a name wins, as in the
+  Editor.
+- **An id in a built player is a direct lookup** (`GameObjectRef` by id, `ref("Type#id")` for GameObjects, components and
+  assets); `ref()` searched every loaded object, up to about 100 ms with 100,000 GameObjects. A prefab asset resolves too.
+  The id of an asset that is no longer in memory may load it again (it was a stale reference before).
 - **Tool argument types say how to give a GameObject or a component.** The type line of a GameObject, a component or a
   `UnityEngine.Object` in a tool's description lists `unity.find` (a name or a hierarchy path) first and `ref()` only with a
   `$ref` from a query result; it named no form for a GameObject, so an agent's first call could be `ref("Name")`, an error.
