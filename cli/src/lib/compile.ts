@@ -80,23 +80,60 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
   if (ensured.kind === 'failure') return { kind: 'failure', reason: 'unreachable', message: ensured.message, editorFailure: ensured };
 
   const deadline = deps.now() + (timeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS);
+  const remaining = () => Math.max(0, deadline - deps.now());
+  const expired = () => remaining() === 0;
+  const pause = () => deps.sleep(Math.min(POLL_INTERVAL_MS, remaining()));
   const tool: CSharpExecToolState = {};
-  const call = (code: string) => invokeCSharpExec(deps.invoke, {
+  const call = (code: string) => invokeCSharpExec(async callOptions => {
+    // Recompute for every HTTP invocation, including the legacy-name fallback.
+    // Never pass zero: runTool treats a non-positive timeout as its default.
+    const budget = remaining();
+    if (budget === 0) {
+      return { kind: 'failure', success: false, endpoint: '', reason: 'timeout', message: 'The compile deadline expired.' };
+    }
+    const requestBudget = Math.min(POLL_CALL_TIMEOUT_MS, budget);
+    const controller = new AbortController();
+    let timer: NodeJS.Timeout | undefined;
+    // runTool can await credential refresh before observing its own aborted
+    // signal. Bound the await too, without allowing a late reply to win.
+    const timedOut = new Promise<RunToolResult>(resolve => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve({ kind: 'failure', success: false, endpoint: '', reason: 'timeout', message: 'The compile tool call timed out.' });
+      }, requestBudget);
+    });
+    try {
+      return await Promise.race([
+        deps.invoke({ ...callOptions, timeoutMs: requestBudget, signal: controller.signal }),
+        timedOut,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }, {
     url: ensured.baseUrl,
     ...(options.token ? { token: options.token } : {}),
     tokenFromCloudStore,
     input: buildCSharpExecInput(code, [], []),
-    timeoutMs: POLL_CALL_TIMEOUT_MS,
   }, tool);
   const finish = async <T extends CompileProjectResult>(result: T): Promise<T> => {
     const closedPid = once ? await ensured.closeIfStarted() : undefined;
     return closedPid !== undefined ? { ...result, closedPid } : result;
   };
+  const timeout = (phase: 'refresh' | 'compile', failure?: RunToolFailure) => finish({
+    kind: 'failure', reason: 'timeout',
+    message: phase === 'refresh'
+      ? 'The editor did not accept the refresh before the timeout.'
+      : `The compile did not finish within ${Math.round((timeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS) / 1000)} seconds.`,
+    ...(failure ? { toolFailure: failure } : {}),
+  });
 
   // 1. Refresh: changed scripts compile (and the editor reloads its domain after a successful compile).
   options.onStatus?.('Refreshing assets...');
   for (;;) {
+    if (expired()) return timeout('refresh');
     const refreshed = await call(REFRESH_SNIPPET);
+    if (expired()) return timeout('refresh', refreshed.kind === 'failure' ? refreshed : undefined);
     if (refreshed.kind === 'failure') {
       if (!transient(refreshed)) return finish({ kind: 'failure', reason: 'tool-failed', message: refreshed.message, toolFailure: refreshed });
     } else {
@@ -104,8 +141,7 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
       if (response.ok) break;
       if (!response.text.includes(RELOAD_PENDING_TEXT)) return finish({ kind: 'failure', reason: 'tool-failed', message: response.text });
     }
-    if (deps.now() >= deadline) return finish({ kind: 'failure', reason: 'timeout', message: 'The editor did not accept the refresh before the timeout.' });
-    await deps.sleep(POLL_INTERVAL_MS);
+    await pause();
   }
 
   // 2. Poll until the compile (and reload) settled, then read the diagnostics.
@@ -113,8 +149,11 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
   let settled = 0;
   let lastFailure: RunToolFailure | undefined;
   for (;;) {
-    await deps.sleep(POLL_INTERVAL_MS);
+    if (expired()) return timeout('compile', lastFailure);
+    await pause();
+    if (expired()) return timeout('compile', lastFailure);
     const polled = await call(COMPILE_STATUS_SNIPPET);
+    if (expired()) return timeout('compile', polled.kind === 'failure' ? polled : lastFailure);
     if (polled.kind === 'failure') {
       if (!transient(polled)) return finish({ kind: 'failure', reason: 'tool-failed', message: polled.message, toolFailure: polled });
       lastFailure = polled;
@@ -141,14 +180,6 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
       } else {
         settled = 0;
       }
-    }
-    if (deps.now() >= deadline) {
-      return finish({
-        kind: 'failure',
-        reason: 'timeout',
-        message: `The compile did not finish within ${Math.round((timeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS) / 1000)} seconds.`,
-        ...(lastFailure ? { toolFailure: lastFailure } : {}),
-      });
     }
   }
 }
