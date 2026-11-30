@@ -32,6 +32,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
             if (go == null)
                 go = ExtensionsRuntimeAssetObjectRef.FindAssetObject(objectRef) as GameObject;
 
+#if !UNITY_EDITOR
+            // Only an asset path or GUID was given: say why that finds nothing in a player.
+            if (go == null && objectRef.InstanceID == default && string.IsNullOrEmpty(objectRef.Path) && string.IsNullOrEmpty(objectRef.Name))
+                ExtensionsRuntimeAssetObjectRef.FindAssetObject(objectRef, out error);
+#endif
             if (go != null)
                 error = null;
 
