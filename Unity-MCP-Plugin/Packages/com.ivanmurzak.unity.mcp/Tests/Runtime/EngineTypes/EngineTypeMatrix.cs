@@ -65,7 +65,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         }
 
         [Flags]
-        public enum Where { Editor = 1, Runtime = 2, Both = 3 }
+        public enum Where { Editor = 1, Runtime = 2, Both = 3, Il2cpp = 4 }
 
         public sealed class Rule
         {
@@ -75,6 +75,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             readonly Regex _regex;
             readonly Where _where;
             readonly bool _onlyObjects;
+
+#if ENABLE_IL2CPP && !UNITY_EDITOR
+            const Where Runtime = Where.Runtime | Where.Il2cpp;
+#else
+            const Where Runtime = Where.Runtime;
+#endif
 
             public Rule(Why why, string pattern, string reason, Where where = Where.Both, bool onlyObjects = false)
             {
@@ -87,9 +93,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
 
             /// <summary>The rule is about named types (not "*"): each must still have a failing cell.</summary>
-            public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal);
+            public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal) && (Runtime & Where.Il2cpp) == 0; // stripping hides members
 
-            public bool Covers(string cell, bool inEditor) => (_where & (inEditor ? Where.Editor : Where.Runtime)) != 0 && _regex.IsMatch(cell) && (!_onlyObjects || Row(cell.Substring(0, cell.IndexOf(": ", StringComparison.Ordinal))).IsObject);
+            public bool Covers(string cell, bool inEditor) => (_where & (inEditor ? Where.Editor : Runtime)) != 0 && _regex.IsMatch(cell) && (!_onlyObjects || Row(cell.Substring(0, cell.IndexOf(": ", StringComparison.Ordinal))).IsObject);
         }
 
         /// <summary>The rule of a cell direction ("Type: shape: direction"); the first that covers it.</summary>
@@ -108,6 +114,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
             new Rule(Why.KnownIssue, "*: class in a class in a class: *;*: Wrapper<List<Wrapper<T>>>: *", "RQL writes a result a few levels deep: the rest is …"),
             new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "ReflectorNet awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task"),
+            new Rule(Why.KnownIssue, "MinMaxCurve: *;MinMaxGradient: *;Burst: *;ContactPoint: *;RaycastHit: *", "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
             new Rule(Why.KnownIssue, "Rect: *: back;RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText),
             new Rule(Why.KnownIssue, "AnimationCurve: *: result;AnimationCurve: *: back;Gradient: *: result;Gradient: *: back", "RQL writes a nested curve or gradient a few levels deep, its length is read-only, and an object member skips the adapter of its type (Encoder.Inline)"),
             new Rule(Why.KnownIssue, "PropertyName: *", "a PropertyName has no members: it reads as {} and takes no text"),
@@ -115,7 +122,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path), which reads as an expression; a whole GameObjectRef then passes as a path"),
             new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type"),
             new Rule(Why.KnownIssue, "GUIStyle: *: back;Wrapper<Wrapper<Wrapper<int>>>: *;Zoo: *: result", "RQL writes a result a few levels deep: the rest is a session handle or …"),
-            new Rule(Why.KnownIssue, "mathematics.quaternion: Dictionary<string, List<T>>: *", "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime),
+            new Rule(Why.KnownIssue, "mathematics.quaternion: Dictionary<string, List<T>>: *;mathematics.quaternion: struct in a struct: *;mathematics.quaternion: interface member: *", "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime),
             new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: object member: result;*: interface member: result", Scenes, onlyObjects: true),
         };
 
