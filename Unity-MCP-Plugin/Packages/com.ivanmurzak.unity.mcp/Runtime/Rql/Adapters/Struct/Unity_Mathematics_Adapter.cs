@@ -9,8 +9,6 @@
 */
 #nullable enable
 using System;
-using System.Linq;
-using System.Reflection;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
@@ -26,7 +24,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         public override void ConfigureMembers(MemberTable members)
         {
-            if (members.Type.Namespace == "Unity.Mathematics") members.ExplicitOnly(members.Members.Where(m => m.Member is PropertyInfo).Select(m => m.Name).ToArray());
+            if (members.Type.Namespace == "Unity.Mathematics") members.PropertiesExplicitOnly();
         }
     }
 }

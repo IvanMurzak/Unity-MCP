@@ -43,6 +43,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         static readonly bool InFull = Env("UNITY_MCP_GOLDEN") == "record-full";
         static readonly bool Checking = Env("UNITY_MCP_GOLDEN") == "check";
 
+        /// <summary>Texts are recorded or compared in this run.</summary>
+        public static bool On => Recording || Checking;
+
         static string? Folder => Env("UNITY_MCP_GOLDEN_DIR") ?? (Application.isEditor ? Path.GetFullPath("Packages/com.ivanmurzak.unity.mcp/Tests/Goldens~") : null);
 
         static string FileOf(string folder, string name) => Path.Combine(folder, Application.unityVersion + "-" + name + ".tsv");
@@ -81,7 +84,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         /// <summary>Compare a text with its golden (or record it); a difference is added to <paramref name="found"/>.</summary>
         public static void Check(string name, string key, string text, List<string> found, bool brief = false)
         {
-            if (!Recording && !Checking) return;
+            if (!On) return;
             key = key.Replace("\t", "\\t").Replace("\n", "\\n");
             var line = Line(text, brief);
             if (Recording)

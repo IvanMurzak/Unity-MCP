@@ -29,6 +29,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     public static class EngineTypeMatrix
     {
         static readonly List<EngineTypeRow> Rows = new List<EngineTypeRow>();
+        static readonly Dictionary<string, EngineTypeRow> ByType = new Dictionary<string, EngineTypeRow>();
         static readonly List<UnityEngine.Object> Created = new List<UnityEngine.Object>();
         static readonly Dictionary<string, UnityEngine.Object> Objects = new Dictionary<string, UnityEngine.Object>();
 
@@ -45,12 +46,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public static EngineTypeShape Shape(string type, string shape, Func<object, string> refOf) => Row(type).Shape(shape, refOf);
 
         /// <summary>
-        /// Unity.Mathematics types are asked of the binding itself: ReflectorNet takes 4–5 s to make one tool with one (the schema
-        /// of every swizzle). Goes with ReflectorNet.
+        /// Whether a cell's tools have ReflectorNet's schemas, as programmers' tools do. Making them is most of the time, so the default
+        /// run makes them for the bare type; never for Unity.Mathematics (4–5 s for one tool, the schema of every swizzle).
         /// </summary>
-        public static bool ThroughTheBinding(string type) => Row(type).Mathematics;
+        public static bool BuildsSchemas(string type, string shape) => (Full || shape == "T") && !Row(type).Mathematics;
 
-        static EngineTypeRow Row(string type) => Rows.Single(r => r.Type == type);
+        static EngineTypeRow Row(string type) => ByType[type];
 
         // ------------------------------------------------------------ what does not hold
 
@@ -58,10 +59,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             /// <summary>By decision or by nature; the cell is not run.</summary>
             Unsupported,
-            /// <summary>A bug: the cell is run and must fail, so that the entry goes when the fix lands.</summary>
+            /// <summary>A bug: the cell is run and may fail. A rule that names types fails the full product when all its cells of a type hold.</summary>
             KnownIssue,
-            /// <summary>A bug that crashes or hangs: the cell is not run.</summary>
-            NotRun,
         }
 
         [Flags]
@@ -133,6 +132,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             row.IsObject = typeof(UnityEngine.Object).IsAssignableFrom(typeof(T));
             row.Mathematics = typeof(T).Namespace == "Unity.Mathematics";
             Rows.Add(row);
+            ByType.Add(row.Type, row);
             if (traits.View != null) Views[typeof(T)] = o => traits.View((T)o);
         }
 
@@ -172,8 +172,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Add(new EngineTypeClassRow<T>(traits), traits, wide);
         }
 
-        public const string ParentName = "EngineTypeMatrixParent";
-        public const string TargetName = "EngineTypeMatrixTarget";
+        const string ParentName = "EngineTypeMatrixParent";
+        const string TargetName = "EngineTypeMatrixTarget";
         const string InactiveName = "EngineTypeMatrixInactive";
         const string KeptName = "EngineTypeMatrixKept";
         const string UiName = "EngineTypeMatrixUi";
@@ -316,16 +316,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Ref("{V: 5}", () => new WriteOnly { V = 5 }, view: v => v.Seen());
             Ref("{Name: 33}", () => new ReadOnlyMember { Name = 33 }, "33 && 7", view: v => (v.Name, v.Fixed));
             Ref("{Good: 33}", () => new ThrowingGetter { Good = 33 }, "33 && getter-threw", view: v => v.Good);
-            Ref("{Bad: 1}", () => null!, refuse: "the setter threw", give: () => new ThrowingSetter(), view: v => null);
-            Ref("{}", () => null!, refuse: "the constructor threw", give: () => new ThrowingCtor(33), view: v => null, texts: "33");
-            Ref("{V: 1}", () => null!, refuse: "PrivateCtor", give: () => PrivateCtor.Make(33), view: v => null, texts: "33");
+            Only("{Bad: 1}", "the setter threw", () => new ThrowingSetter());
+            Only("{}", "the constructor threw", () => new ThrowingCtor(33), "33");
+            Only("{V: 1}", "PrivateCtor", () => PrivateCtor.Make(33), "33");
             Ref("{Number: 33}", () => new NativeHandle { Number = 33 }, "33", view: v => (v.Number, v.Handle));
             Val("5", default(IntPtr), refuse: "IntPtr", give: () => new IntPtr(33), view: v => null);
             Ref("{Label: \"a\", Next: {Label: \"b\"}}", () => new Node { Label = "a", Next = new Node { Label = "b" } }, "a && b", view: v => (v.Label, v.Next?.Label));
             Ref("{Label: \"a\"}", () => new Node { Label = "a" }, "first && second", name: "Node (cycle)", give: Node.Cycle, view: v => (v.Label, v.Next?.Label));
             Ref("{Size: 33}", () => new Pile { Size = 33 }, "33", view: v => v.Size);
             Ref("{Start: 33}", () => new EndlessPile { Start = 33 }, "33", view: v => v.Start);
-            Ref("[1, 2]", () => null!, "33", refuse: "Endless", give: () => Endless.From(33), view: v => null);
+            Only("[1, 2]", "Endless", () => Endless.From(33), "33");
             Only<Action>("{}", "Action", () => () => { });
             Only<Func<int, string>>("{}", "Func", () => i => "", name: "Func<int, string>");
             Ref("{V: 33}", () => new WithEvent { V = 33 }, "33", view: v => v.V);
@@ -378,7 +378,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         // ------------------------------------------------------------ the objects
 
         /// <summary>Make the scene objects and assets the object rows name.</summary>
-        public static void CreateObjects(Action<UnityEngine.Object> destroy)
+        public static void CreateObjects()
         {
             T Keep<T>(T o, string? name = null) where T : UnityEngine.Object
             {
@@ -387,6 +387,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 return o;
             }
             void Is<T>(T o, string? key = null) where T : UnityEngine.Object => Objects[key ?? typeof(T).Name] = o;
+            var parent = Keep(new GameObject(ParentName));
             GameObject Child(string name, params Type[] components)
             {
                 var child = new GameObject(name, components);
@@ -394,7 +395,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 return child;
             }
 
-            parent = Keep(new GameObject(ParentName));
             var go = Child(TargetName);
             Is(go);
             Is(go.transform);
@@ -453,8 +453,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Is<ExoticAsset>(asset);
             _native = new global::Unity.Collections.NativeArray<int>(new[] { 33, 44 }, global::Unity.Collections.Allocator.Persistent);
         }
-
-        static GameObject parent = null!;
 
         public static void DestroyObjects(Action<UnityEngine.Object> destroy)
         {

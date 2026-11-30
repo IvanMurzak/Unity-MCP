@@ -276,17 +276,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
         protected static EngineTypeShape OfNullable<S>(Context c, string? literal, Func<T, S?> wrap, bool bare = false) where S : class
         {
-            var uses = literal != null && literal != "null";
-            return new EngineTypeShape
-            {
-                Take = ((Func<S?, string>)EngineTypeNullableSlot<S>.Take).Method,
-                Gives = new[] { ((Func<S?>)EngineTypeNullableSlot<S>.Give).Method },
-                Forms = FormsOf(c, literal, bare),
-                Value = uses && c.Traits.Refuse != null ? null : wrap(c.V),
-                Texts = uses ? c.Texts : Array.Empty<string>(),
-                Store = () => EngineTypeSlot<S>.Value = wrap(c.G)!,
-                Refuse = uses ? c.Traits.Refuse : null,
-            };
+            var shape = Of<S>(c, literal, v => wrap(v)!, required: false, uses: literal != null && literal != "null", bare: bare);
+            shape.Take = ((Func<S?, string>)EngineTypeNullableSlot<S>.Take).Method;
+            shape.Gives = new[] { ((Func<S?>)EngineTypeNullableSlot<S>.Give).Method };
+            return shape;
         }
     }
 

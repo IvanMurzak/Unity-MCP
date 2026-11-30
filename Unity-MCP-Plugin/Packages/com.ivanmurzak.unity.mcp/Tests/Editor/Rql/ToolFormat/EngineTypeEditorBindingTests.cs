@@ -29,6 +29,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             base.OneTimeSetUp();
         }
 
+        public override void OneTimeTearDown()
+        {
+            base.OneTimeTearDown();
+            RqlToolBinding.Instance.Reset(); // the signatures of the matrix' tools
+        }
+
         protected override Reflector CreateReflector() => UnityMcpPluginEditor.Instance.Reflector!;
 
         protected override void Install(McpToolManager tools)

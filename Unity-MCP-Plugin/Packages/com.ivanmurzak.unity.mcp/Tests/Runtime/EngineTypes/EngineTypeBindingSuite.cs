@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
@@ -67,7 +68,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 runners[method.Name] = RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method);
             Tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, runners);
             Install(Tools);
-            EngineTypeMatrix.CreateObjects(Destroy);
+            EngineTypeMatrix.CreateObjects();
         }
 
         [OneTimeTearDown]
@@ -135,9 +136,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
             foreach (var rule in rules.Where(r => EngineTypeMatrix.Full && r.Key.NamesTypes && !r.Value).Select(r => r.Key))
                 failures.Add($"{type}: every cell of a known issue holds now, so it should go: {rule.Pattern}: {rule.Reason}");
-            var now = CountObjects();
-            for (var i = 0; i < now.Length && EngineTypeMatrix.RuleOf(type + ": objects", InEditor) == null; i++)
-                if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
+            if (EngineTypeMatrix.RuleOf(type + ": objects", InEditor) == null)
+            {
+                var now = CountObjects();
+                for (var i = 0; i < now.Length; i++)
+                    if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
+            }
+            _tools.Clear();
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
@@ -160,10 +165,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
             var clock = System.Diagnostics.Stopwatch.StartNew();
             EngineTypeGolden.Outcome(name + ": tools", null);
-            var direct = EngineTypeMatrix.ThroughTheBinding(type);
-            if (!direct)
-                foreach (var method in shape.Gives.Prepend(shape.Take))
-                    tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method));
+            foreach (var method in shape.Gives.Prepend(shape.Take))
+                tools.AddTool(method.Name, ToolOf(method, schemas: EngineTypeMatrix.BuildsSchemas(type, shapeName)));
             Count("cells");
             EngineTypeGolden.Outcome(name + ": tools", new List<string>(), clock.ElapsedMilliseconds);
 
@@ -171,6 +174,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             string? last = null;
             void Golden(string what, string text)
             {
+                if (!EngineTypeGolden.On) return;
                 text = EngineTypeGolden.Normal(text);
                 if (text == last && what == nameof(EngineTypeSlot<int>.GiveAsync)) return; // the same as Give
                 last = text;
@@ -215,19 +219,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 Count(direction + (rule != null && found.Count > 0 ? " KnownIssue" : direction == "arg" && shape.Refuse != null ? " refused" : " run"));
             }
 
-            // A tool call, or (a type whose tools ReflectorNet takes seconds to make) what RunTool asks the binding for.
-            Task<ResponseData<ResponseCallTool>> Invoke(MethodInfo method, string json) => direct
-                ? Task.FromResult(new ResponseData<ResponseCallTool>(method.Name, ResponseStatus.Success) { Value = Direct(Tools.ToolBinding!, method, json) })
-                : Call(tools, method.Name, json);
-
-            (string status, string text) Done(Task<ResponseData<ResponseCallTool>> call) => (Outcome(call).status.ToString(), Outcome(call).text);
-
             IEnumerator Schema(List<string> found)
             {
-                var tool = direct ? null : tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == shape.Take.Name);
-                var signature = direct ? Tools.ToolBinding!.Describe(shape.Take.Name, shape.Take, null) : null;
-                var schema = tool?.InputSchema ?? JsonDocument.Parse(signature!.InputSchema.ToJsonString()).RootElement;
-                Golden("schema", (tool == null ? signature!.Description : tool.Description) + "\n" + schema.GetRawText());
+                var tool = tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == shape.Take.Name);
+                var schema = tool.InputSchema;
+                Golden("schema", tool.Description + "\n" + schema.GetRawText());
                 var required = schema.TryGetProperty("required", out var names) && names.EnumerateArray().Any(n => n.GetString() == "value");
                 if (required != shape.Required) found.Add($"required is {required}: {schema.GetRawText()}");
                 var property = schema.GetProperty("properties").GetProperty("value").GetProperty("type");
@@ -241,17 +237,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 {
                     var json = form == null ? "{}" : "{\"value\": " + form + "}";
                     EngineTypeTools.Received = EngineTypeTools.NotCalled;
-                    var call = Invoke(shape.Take, json);
-                    while (!call.IsCompleted) yield return null;
-                    var (status, text) = Done(call);
-                    Golden("arg " + EngineTypeGolden.Normal(json), status == nameof(ResponseStatus.Success) ? "took " + Show(EngineTypeTools.Received) : text);
+                    var call = Call(tools, shape.Take.Name, json);
+                    for (var wait = Wait(call); wait.MoveNext();) yield return wait.Current;
+                    var (status, text) = Outcome(call);
+                    if (EngineTypeGolden.On) Golden("arg " + EngineTypeGolden.Normal(json), status == ResponseStatus.Success ? "took " + Show(EngineTypeTools.Received) : text);
                     if (shape.Refuse == null)
                     {
-                        if (status != nameof(ResponseStatus.Success)) found.Add($"{json} refused: {text}");
+                        if (status != ResponseStatus.Success) found.Add($"{json} refused: {text}");
                         else if (!Same(shape.Value, EngineTypeTools.Received)) found.Add($"{json}: expected {Show(shape.Value)}, the method received {Show(EngineTypeTools.Received)}");
                         continue;
                     }
-                    if (status == nameof(ResponseStatus.Success)) found.Add($"{json} was accepted as {Show(EngineTypeTools.Received)}");
+                    if (status == ResponseStatus.Success) found.Add($"{json} was accepted as {Show(EngineTypeTools.Received)}");
                     else if (EngineTypeTools.Received != EngineTypeTools.NotCalled) found.Add($"{json}: the method ran and failed: {text}");
                     else if (!text.Contains("'value'") || !text.Contains(shape.Refuse)) found.Add($"{json}: the refusal does not name 'value' and {shape.Refuse}: {text}");
                     foreach (var foreign in ForeignErrors.Where(text.Contains)) found.Add($"{json}: a foreign error ({foreign}): {text}");
@@ -263,11 +259,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 shape.Store();
                 foreach (var give in shape.Gives)
                 {
-                    var call = Invoke(give, "{}");
-                    while (!call.IsCompleted) yield return null;
-                    var (status, text) = Done(call);
+                    var call = Call(tools, give.Name, "{}");
+                    for (var wait = Wait(call); wait.MoveNext();) yield return wait.Current;
+                    var (status, text) = Outcome(call);
                     Golden(give.Name, text);
-                    if (status != nameof(ResponseStatus.Success)) found.Add($"{give.Name} failed: {text}");
+                    if (status != ResponseStatus.Success) found.Add($"{give.Name} failed: {text}");
                     if (text.Length > MaxText) found.Add($"{give.Name}: a text of {text.Length} characters");
                     foreach (var part in shape.Texts)
                         if (!text.Contains(part)) found.Add($"{give.Name}: no {part} in {text}");
@@ -277,17 +273,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             IEnumerator Back(List<string> found)
             {
                 shape.Store();
-                var give = Invoke(shape.Gives[0], "{}");
-                while (!give.IsCompleted) yield return null;
+                var give = Call(tools, shape.Gives[0].Name, "{}");
+                for (var wait = Wait(give); wait.MoveNext();) yield return wait.Current;
                 // What the agent read, given back: an object as its $ref, a value as its text.
                 var back = shape.Value is UnityEngine.Object o ? $"ref(\"{RefOf(o)}\")" : Outcome(give).text;
                 if (back.Length > MaxText) yield break; // reported by Results
                 EngineTypeTools.Received = EngineTypeTools.NotCalled;
-                var call = Invoke(shape.Take, "{\"value\": " + JsonSerializer.Serialize(back) + "}");
-                while (!call.IsCompleted) yield return null;
-                var (status, text) = Done(call);
-                Golden("back", status == nameof(ResponseStatus.Success) ? "took " + Show(EngineTypeTools.Received) : text);
-                if (status != nameof(ResponseStatus.Success)) found.Add($"round trip of {back} refused: {text}");
+                var call = Call(tools, shape.Take.Name, "{\"value\": " + JsonSerializer.Serialize(back) + "}");
+                for (var wait = Wait(call); wait.MoveNext();) yield return wait.Current;
+                var (status, text) = Outcome(call);
+                if (EngineTypeGolden.On) Golden("back", status == ResponseStatus.Success ? "took " + Show(EngineTypeTools.Received) : text);
+                if (status != ResponseStatus.Success) found.Add($"round trip of {back} refused: {text}");
                 else if (!Same(shape.Value, EngineTypeTools.Received)) found.Add($"round trip of {back}: the method received {Show(EngineTypeTools.Received)}");
             }
 
@@ -310,10 +306,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [Test]
         public void OwnToolsList()
         {
+            if (!EngineTypeGolden.On) Assert.Ignore("goldens are opt-in (UNITY_MCP_GOLDEN)");
             var failures = new List<string>();
-            var listed = OwnTools().RunListTool(new RequestListTool()).Result.Value!;
+            var tools = OwnTools();
+            var listed = tools.RunListTool(new RequestListTool()).Result.Value!;
             // Other packages' tools are theirs to pin.
-            var own = OwnTools().GetAllTools().OfType<RunTool>().Where(t => t.Method?.DeclaringType?.Assembly.GetName().Name is "com.IvanMurzak.Unity.MCP.Editor" or "com.IvanMurzak.Unity.MCP.Runtime")
+            var own = tools.GetAllTools().OfType<RunTool>().Where(t => t.Method?.DeclaringType?.Assembly.GetName().Name is "com.IvanMurzak.Unity.MCP.Editor" or "com.IvanMurzak.Unity.MCP.Runtime")
                 .Select(t => t.Name).ToHashSet();
             EngineTypeGolden.Check(GoldenName, "tools/list", string.Join(" ", own.OrderBy(n => n, StringComparer.Ordinal)), failures);
             foreach (var tool in listed.Where(t => own.Contains(t.Name)))
@@ -321,24 +319,20 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
-        static ResponseCallTool Direct(IToolBinding binding, MethodInfo method, string json)
+        readonly Dictionary<MethodInfo, IRunTool> _tools = new Dictionary<MethodInfo, IRunTool>(); // of the type under test
+
+        IRunTool ToolOf(MethodInfo method, bool schemas)
         {
-            try
-            {
-                var parameter = method.GetParameters().FirstOrDefault();
-                object?[]? arguments = null;
-                if (parameter != null)
-                {
-                    object? value = null;
-                    if (JsonDocument.Parse(json).RootElement.TryGetProperty("value", out var element) && !binding.TryConvert(method, parameter, element, out value))
-                        return ResponseCallTool.Error("not converted by the binding");
-                    arguments = new[] { value };
-                }
-                var result = method.Invoke(null, arguments);
-                if (result is Task task) result = task.GetType().GetProperty("Result")!.GetValue(task);
-                return binding.Result(method, result) ?? ResponseCallTool.Success();
-            }
-            catch (ArgumentException e) { return ResponseCallTool.Error(e.Message); }
+            if (_tools.TryGetValue(method, out var tool)) return tool;
+            return _tools[method] = schemas ? RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method) : new SchemalessTool(Reflector, method);
+        }
+
+        /// <summary>A tool without ReflectorNet's schemas, which the binding replaces and which take most of the time to make.</summary>
+        sealed class SchemalessTool : RunTool
+        {
+            public SchemalessTool(Reflector reflector, MethodInfo method) : base(reflector, null, method.Name, method) { }
+            protected override JsonNode? CreateInputSchema(Reflector reflector, MethodInfo methodInfo) => new JsonObject { ["type"] = "object" };
+            protected override JsonNode? CreateOutputSchema(Reflector reflector, MethodInfo methodInfo) => null;
         }
 
         /// <summary>The file of the goldens of the binding under test.</summary>
@@ -462,7 +456,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (a is Gradient g && b is Gradient h) return Same(g.colorKeys, h.colorKeys) && Same(g.alphaKeys, h.alphaKeys);
             if (a is AnimationCurve c && b is AnimationCurve d) return Same(Keys(c), Keys(d));
             if (a is UnityEngine.Object || a is string) return a.Equals(b);
-            if (a is AIGD.GameObjectRef && b is AIGD.GameObjectRef) return a.ToString() == b.ToString();
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
             if (a is IEnumerable x && b is IEnumerable y)

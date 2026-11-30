@@ -45,6 +45,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public override void OneTimeTearDown()
         {
             base.OneTimeTearDown();
+            RqlRuntime.Reset();
             if (_own != null) UnityMcpPluginRuntime.StaticDispose();
             _own = null;
         }

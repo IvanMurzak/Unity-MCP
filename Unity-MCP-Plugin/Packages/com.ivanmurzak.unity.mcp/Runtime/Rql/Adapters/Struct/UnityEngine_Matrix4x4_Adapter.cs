@@ -9,8 +9,6 @@
 */
 
 #nullable enable
-using System.Linq;
-using System.Reflection;
 using Rql.Execution;
 using UnityEngine;
 
@@ -22,7 +20,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     /// </summary>
     public sealed class UnityEngine_Matrix4x4_Adapter : RqlTypeAdapter<Matrix4x4>
     {
-        protected override void Members(MemberTable<Matrix4x4> m) =>
-            m.Untyped.ExplicitOnly(m.Untyped.Members.Where(x => x.Member is PropertyInfo).Select(x => x.Name).ToArray());
+        protected override void Members(MemberTable<Matrix4x4> m) => m.Untyped.PropertiesExplicitOnly();
     }
 }
