@@ -186,10 +186,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 "_MainTex" => MainTexture(m),
                 _ => null,
             };
+            if (main == null || main == key) return null;
             // Only a hidden legacy name is a stand-in: a visible one next to a [MainColor] elsewhere is a color of its own.
             var shader = m.shader;
             int at = shader != null ? shader.FindPropertyIndex(key) : -1;
-            return main != null && main != key && at >= 0 && IsHidden(shader!, at) && Kind(m, main) == Kind(m, key) ? main : null;
+            return at >= 0 && IsHidden(shader!, at) && Kind(m, main) == Kind(m, key) ? main : null;
         }
 
         private static string? Validate(Material m, string key, object? value)

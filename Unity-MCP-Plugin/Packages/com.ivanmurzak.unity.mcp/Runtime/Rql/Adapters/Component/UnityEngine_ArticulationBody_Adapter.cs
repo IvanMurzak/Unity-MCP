@@ -10,7 +10,6 @@
 
 #if UNITY_MCP_RQL_PHYSICS && !UNITY_6000_6_OR_NEWER
 #nullable enable
-using System.Linq;
 using Rql.Execution;
 using UnityEngine;
 
@@ -26,9 +25,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         {
             foreach (var name in new[] { "automaticCenterOfMass", "automaticInertiaTensor" })
             {
-                var member = m.Untyped.Members.FirstOrDefault(a => a.Name == name);
-                if (member == null) continue; // stripped
-                m.Untyped.Add(name, member.Type, member.Getter, member.SetValue,
+                if (!m.Untyped.Contains(name)) continue; // stripped
+                m.Untyped.Wrap(name, validate:
                     (o, v) => ((ArticulationBody)o).isActiveAndEnabled ? null : $"{name} can be set only while the ArticulationBody is active and enabled: Unity crashes otherwise");
             }
         }
