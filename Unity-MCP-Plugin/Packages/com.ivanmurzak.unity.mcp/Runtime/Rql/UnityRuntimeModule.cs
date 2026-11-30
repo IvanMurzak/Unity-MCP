@@ -74,7 +74,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Color_Adapter())
                .AddAdapter(new UnityEngine_Gradient_Adapter())
                // A whitelist: reading every Scene member can crash a player natively (Scene.loadableSceneId).
-               .AddAdapter(new UnityEngine_Scene_Adapter());
+               .AddAdapter(new UnityEngine_Scene_Adapter())
+               .AddAdapter(new UnityEngine_Hash128_Adapter())
+               .AddAdapter(new UnityEngine_Matrix4x4_Adapter())
+               .AddAdapter(new Unity_Mathematics_Adapter());
 #if UNITY_6000_5_OR_NEWER
             ctx.AddAdapter(new UnityEngine_EntityId_Adapter());
 #endif
@@ -102,7 +105,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
 
         /// <summary>
         /// A class of the UnityEngine / UnityEditor assemblies (packages' assemblies of these names, such as UnityEngine.UI,
-        /// included) with no public parameterless constructor. UnityEngine.Objects have their adapters, an abstract class is
+        /// included) with no public parameterless constructor, or a YieldInstruction (a handle). UnityEngine.Objects have their adapters, an abstract class is
         /// never built, and structs are plain values.
         /// </summary>
         private static bool OnlyCodeBuilds(RqlEngine engine, Type type)
@@ -110,6 +113,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
             var assembly = type.Assembly.GetName().Name ?? "";
             if (!IsOrIn(assembly, "UnityEngine") && !IsOrIn(assembly, "UnityEditor")) return false;
+            // new AsyncOperation() has no native object: reading it crashes or throws.
+            if (typeof(YieldInstruction).IsAssignableFrom(type)) return true;
             try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
             catch (Exception) { return false; } // signatures that do not load: RQL uses none of the constructors
             foreach (var adapter in engine.Types.Info(type).Adapters)

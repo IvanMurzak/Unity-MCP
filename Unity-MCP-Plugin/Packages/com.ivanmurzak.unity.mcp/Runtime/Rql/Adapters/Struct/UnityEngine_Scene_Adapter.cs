@@ -9,6 +9,7 @@
 */
 
 #nullable enable
+using System;
 using System.Linq;
 using Rql.Execution;
 using UnityEngine.SceneManagement;
@@ -21,6 +22,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     /// </summary>
     public sealed class UnityEngine_Scene_Adapter : RqlTypeAdapter<Scene>
     {
+        /// <summary>A literal would be an invalid scene: only the engine's own is one.</summary>
+        public override LiteralKind? LiteralKindOf(Type type) => LiteralKind.Engine;
+
         protected override void Members(MemberTable<Scene> m)
         {
             // A Scene is a handle: a copy refers to the same loaded scene, so calls on items are real (writes-through).
