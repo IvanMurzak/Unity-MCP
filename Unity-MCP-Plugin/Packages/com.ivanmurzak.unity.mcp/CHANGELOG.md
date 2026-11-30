@@ -9,7 +9,7 @@
   converters, `IReflectorModule` with `Reflector.Converters`) has no successor but RQL. What to change in a project:
   `docs/migration-reflectornet.md`.
   - The resolver deletes the `ReflectorNet.dll` it installed (with its `.meta` and manifest entry) and installs
-    `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_58`). It never touches a copy it did not install: it warns about that one,
+    `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_59`). It never touches a copy it did not install: it warns about that one,
     and about a compiled DLL that still needs ReflectorNet.
   - An asmdef that lists `ReflectorNet.dll` still compiles when it lists `McpPlugin.dll` and `McpPlugin.Common.dll` too.
     A compiled DLL built against ReflectorNet is not loaded, and

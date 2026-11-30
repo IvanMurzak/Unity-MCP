@@ -1824,7 +1824,7 @@ GameObject (DontDestroyOnLoad): params T[]	c1408bcba4c2
 GameObject (DontDestroyOnLoad): property	96e0dbdd1c8c
 GameObject (DontDestroyOnLoad): struct in a struct	c0a8d005909a
 GameObject (destroyed): (int, T)	2f71faaa66b6
-GameObject (destroyed): Dictionary<T, string>	32976c8858fa
+GameObject (destroyed): Dictionary<T, string>	b6b41eec0b83
 GameObject (destroyed): Dictionary<string, List<T>>	eb7746c50ba0
 GameObject (destroyed): Dictionary<string, T>	0f1f4e050ffa
 GameObject (destroyed): HashSet<T>	a030770b3c0d
@@ -2220,7 +2220,7 @@ Image: constructor parameter	abb6a00f72ed
 Image: in a class	169cf4da9677
 Image: in a struct	858994e20198
 Image: init property	87ec6383d242
-Image: interface member	86376c1c6058
+Image: interface member	185250df6901
 Image: object member	9c122648a184
 Image: params T[]	a0d397ae9388
 Image: property	c635b49b9c61
@@ -2313,14 +2313,14 @@ Int64: object member	4c3c161a6a22
 Int64: params T[]	e7298c944b56
 Int64: property	83dbc432fcad
 Int64: struct in a struct	25aecc5b929b
-IntPtr: (int, T)	05c8fb14d243
+IntPtr: (int, T)	fa71a057dbed
 IntPtr: Dictionary<T, string>	cd78866efdc7
 IntPtr: Dictionary<string, List<T>>	c5a8add94d2b
 IntPtr: Dictionary<string, T>	e194acefc521
 IntPtr: HashSet<T>	775610d2f7dc
 IntPtr: IEnumerable<T>	775610d2f7dc
 IntPtr: IReadOnlyList<T>	c73c16c50409
-IntPtr: KeyValuePair<string, T>	823ef2393170
+IntPtr: KeyValuePair<string, T>	7d59f3bf6eb4
 IntPtr: List<List<T>>	30d6a255e3a7
 IntPtr: List<T>	775610d2f7dc
 IntPtr: List<T> empty	5932674258ff
@@ -2340,23 +2340,23 @@ IntPtr: T[]? null	a206a1f42ca6
 IntPtr: T[]? omitted	641a51528ebe
 IntPtr: T[][]	30d6a255e3a7
 IntPtr: Task<List<T>>	8509183d3701
-IntPtr: Tuple<int, T>	75f5d74f271e
+IntPtr: Tuple<int, T>	0f0fa79b04b2
 IntPtr: T|Give	33
 IntPtr: T|arg {"value": "5"}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
 IntPtr: T|arg {"value": 5}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
 IntPtr: T|schema	§\nIntPtr {}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: IntPtr"}},"required":["value"]}
 IntPtr: ValueTask<T>	100384b319d0
-IntPtr: Wrapper<List<Wrapper<T>>>	96b1775a7378
-IntPtr: class in a class in a class	00c7512f6531
-IntPtr: constructor parameter	53a31f380c67
-IntPtr: in a class	560a633470b9
-IntPtr: in a struct	a67dbfb6392e
-IntPtr: init property	0bb66a08e643
-IntPtr: interface member	9e63eb0efeb1
+IntPtr: Wrapper<List<Wrapper<T>>>	62c3fdfc9fba
+IntPtr: class in a class in a class	681c6686448a
+IntPtr: constructor parameter	fe9d9c07c478
+IntPtr: in a class	9aa1a692e98a
+IntPtr: in a struct	1fa589189791
+IntPtr: init property	5456a891de12
+IntPtr: interface member	8fb11fa64083
 IntPtr: object member	57667e5760b4
 IntPtr: params T[]	3ec773404251
-IntPtr: property	c591570f52a9
-IntPtr: struct in a struct	501a10652d11
+IntPtr: property	5d68ff00c6ec
+IntPtr: struct in a struct	b9f96e987910
 KeyValuePair<int, string>: (int, T)	8756366dc9d8
 KeyValuePair<int, string>: Dictionary<T, string>	fafb9913073f
 KeyValuePair<int, string>: Dictionary<string, List<T>>	8ef5d0ef8660
@@ -2848,14 +2848,14 @@ MinMaxGradient: object member	91754d9025ec
 MinMaxGradient: params T[]	72b9b66312bb
 MinMaxGradient: property	828b6a2b6e98
 MinMaxGradient: struct in a struct	85ab2de970d1
-NativeArray<int>: (int, T)	45fc2f103ff2
+NativeArray<int>: (int, T)	3b7538084f2a
 NativeArray<int>: Dictionary<T, string>	237e4b46c4b1
 NativeArray<int>: Dictionary<string, List<T>>	1732c856f083
 NativeArray<int>: Dictionary<string, T>	474a31e2da69
 NativeArray<int>: HashSet<T>	911282488e67
 NativeArray<int>: IEnumerable<T>	911282488e67
 NativeArray<int>: IReadOnlyList<T>	89ccd9e26c38
-NativeArray<int>: KeyValuePair<string, T>	15468a55804d
+NativeArray<int>: KeyValuePair<string, T>	ced13e4fc92c
 NativeArray<int>: List<List<T>>	ae0a931edad1
 NativeArray<int>: List<T>	911282488e67
 NativeArray<int>: List<T> empty	5169230adec9
@@ -2875,23 +2875,23 @@ NativeArray<int>: T[]? null	5aaa6cef056c
 NativeArray<int>: T[]? omitted	3e171b9ce81c
 NativeArray<int>: T[][]	ae0a931edad1
 NativeArray<int>: Task<List<T>>	26a5bf5415be
-NativeArray<int>: Tuple<int, T>	7b6d0c99883a
+NativeArray<int>: Tuple<int, T>	1121602eb3d5
 NativeArray<int>: T|Give	2 results\n33\n44
 NativeArray<int>: T|arg {"value": "[1, 2]"}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
 NativeArray<int>: T|arg {"value": [1, 2]}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
 NativeArray<int>: T|schema	\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: [int]"}},"required":["value"]}
 NativeArray<int>: ValueTask<T>	3e1de94c7bb0
-NativeArray<int>: Wrapper<List<Wrapper<T>>>	6fa4226bad3f
-NativeArray<int>: class in a class in a class	7c67c7f80831
-NativeArray<int>: constructor parameter	7f6555fcb313
-NativeArray<int>: in a class	25e8dc1b719b
-NativeArray<int>: in a struct	805616c5428e
-NativeArray<int>: init property	b00a0eac984e
-NativeArray<int>: interface member	094519c6d4c2
+NativeArray<int>: Wrapper<List<Wrapper<T>>>	18ee94664bfb
+NativeArray<int>: class in a class in a class	2485db1ad7d0
+NativeArray<int>: constructor parameter	8ec8e24ee65c
+NativeArray<int>: in a class	fc3c913040d8
+NativeArray<int>: in a struct	ae9199e9f5b9
+NativeArray<int>: init property	c0c89ba09f8e
+NativeArray<int>: interface member	eedb64822768
 NativeArray<int>: object member	8aa65daf9b0f
 NativeArray<int>: params T[]	8f73549a626a
-NativeArray<int>: property	dbf610c9ed75
-NativeArray<int>: struct in a struct	509008bc7853
+NativeArray<int>: property	3887074d0de9
+NativeArray<int>: struct in a struct	3ef6488f0a78
 NativeHandle: (int, T)	913746c5a360
 NativeHandle: Dictionary<T, string>	476f0010928c
 NativeHandle: Dictionary<string, List<T>>	78e6cdd407b5
@@ -2974,7 +2974,7 @@ Node (cycle): constructor parameter	f8c41f96122f
 Node (cycle): in a class	514e84c224e9
 Node (cycle): in a struct	18caadca62c2
 Node (cycle): init property	7db7cb66ed60
-Node (cycle): interface member	7afef19751b0
+Node (cycle): interface member	a7f7b5cbe98e
 Node (cycle): object member	2bf69aa5416b
 Node (cycle): params T[]	97b45fe4ff5d
 Node (cycle): property	daffb2ef3361
@@ -3018,7 +3018,7 @@ Node: constructor parameter	2f5806d8987c
 Node: in a class	f06e43b00a78
 Node: in a struct	89e74eb0b0dc
 Node: init property	03a77ea859f1
-Node: interface member	d9dfa96324f6
+Node: interface member	5392f31a9e35
 Node: object member	f93a2f783e37
 Node: params T[]	fe77f3643c04
 Node: property	8731ce2f90d2
@@ -3331,7 +3331,7 @@ Pile: params T[]	4c2e4ca802eb
 Pile: property	b468dce44520
 Pile: struct in a struct	d8d13f476610
 PlainRecord: (int, T)	71f383de1a5d
-PlainRecord: Dictionary<T, string>	83f83790918b
+PlainRecord: Dictionary<T, string>	c42ace2c74d3
 PlainRecord: Dictionary<string, List<T>>	80c7ceeca798
 PlainRecord: Dictionary<string, T>	5d78bd1e01bc
 PlainRecord: HashSet<T>	24dd3cbddef9
@@ -5047,7 +5047,7 @@ ThrowingSetter: params T[]	f983c737b0fd
 ThrowingSetter: property	727343418baa
 ThrowingSetter: struct in a struct	bd283bab0df9
 Transform (destroyed): (int, T)	738e6a246402
-Transform (destroyed): Dictionary<T, string>	cd6954521f83
+Transform (destroyed): Dictionary<T, string>	aa304f9882fc
 Transform (destroyed): Dictionary<string, List<T>>	c78e36a095be
 Transform (destroyed): Dictionary<string, T>	6291f0002130
 Transform (destroyed): HashSet<T>	8e17326f6811
@@ -5174,7 +5174,7 @@ Tuple<int, string>: constructor parameter	c315b46571f5
 Tuple<int, string>: in a class	dbf90eaa267b
 Tuple<int, string>: in a struct	98c1621cf91f
 Tuple<int, string>: init property	97cc5bea6321
-Tuple<int, string>: interface member	66b22378e523
+Tuple<int, string>: interface member	07004691790d
 Tuple<int, string>: object member	9e5f52f0f2c5
 Tuple<int, string>: params T[]	bddad1b211e3
 Tuple<int, string>: property	48d58c7ff5f7
