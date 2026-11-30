@@ -58,6 +58,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         /// <summary>The $ref of an object in the engine under test.</summary>
         protected abstract string RefOf(object o);
 
+        protected abstract global::Rql.Execution.RqlEngine ValueEngine { get; }
+
         // Once per fixture: building the tools (their ReflectorNet schemas) is most of the suite's time.
         [OneTimeSetUp]
         public virtual void OneTimeSetUp()
@@ -126,6 +128,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [UnityTest]
         public IEnumerator Matrix([ValueSource(typeof(EngineTypeMatrix), nameof(EngineTypeMatrix.Types))] string type)
         {
+            if (ForeignAdapter(type) is string adapter) Assert.Ignore($"{adapter} of an installed extension decides how {type} is written");
             LogAssert.ignoreFailingMessages = true; // refusals are logged as errors; the console is checked below
             _tools.Clear();
             var failures = new List<string>();
@@ -145,6 +148,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                     if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
             }
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>An adapter of another package for the row's type or a member of it (the ParticleSystem extension's MinMaxCurve): the rows are the plugin's own forms.</summary>
+        string? ForeignAdapter(string type)
+        {
+            var info = ValueEngine.Types.Info(EngineTypeMatrix.Row(type).ValueType);
+            return info.ImplicitMembers.Select(m => ValueEngine.Types.Info(m.Type)).Prepend(info).SelectMany(i => i.Adapters)
+                .FirstOrDefault(a => a.GetType().Assembly.GetName().Name is var name && name.StartsWith("com.IvanMurzak.Unity.MCP.", StringComparison.Ordinal)
+                    && !name.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal) && !name.StartsWith("com.IvanMurzak.Unity.MCP.Runtime", StringComparison.Ordinal)
+                    && !name.StartsWith("com.IvanMurzak.Unity.MCP.Tests", StringComparison.Ordinal))?.Name;
         }
 
         // RQL's own limit is 64 KB of items.

@@ -3,7 +3,7 @@
     "rootNamespace": "",
     "references": [
         "com.IvanMurzak.Unity.MCP.Editor",
-        "com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics",
+        "com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics",
         "com.IvanMurzak.Unity.MCP.TestFiles",
         "Unity.Mathematics"
     ],

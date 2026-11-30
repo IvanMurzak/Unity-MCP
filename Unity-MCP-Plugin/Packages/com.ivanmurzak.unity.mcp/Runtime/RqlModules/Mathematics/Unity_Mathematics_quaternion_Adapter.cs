@@ -12,7 +12,7 @@
 using Rql.Execution;
 using Unity.Mathematics;
 
-namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics
+namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics
 {
     /// <summary>
     /// quaternion (Unity.Mathematics): compact "(x, y, z, w)" output and input like UnityEngine.Quaternion; three numbers

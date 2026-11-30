@@ -350,6 +350,56 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
         }
 
+        [TestCase(1.23456f, "1.23456")]
+        [TestCase(0.1f, "0.1")]
+        [TestCase(16777217f, "16777216")]
+        [TestCase(-0f, "-0")]
+        [TestCase(float.MaxValue, "3.4028235E+38")]
+        [TestCase(float.Epsilon, "1E-45")]
+        public void AFloatIsTheShortestTextThatReadsBack(float value, string text)
+        {
+            Assert.AreEqual(text, Write(value));
+            Assert.AreEqual(value, Read(text, typeof(float)));
+            Assert.AreEqual("[" + text + "]", Write(new List<float> { value }));
+        }
+
+        [TestCase(0.1, "0.1")]
+        [TestCase(1.0 / 3, "0.3333333333333333")]
+        [TestCase(123456789.123456789, "123456789.12345679")]
+        public void ADoubleIsTheShortestTextThatReadsBack(double value, string text)
+        {
+            Assert.AreEqual(text, Write(value));
+            Assert.AreEqual(value, Read(text, typeof(double)));
+        }
+
+#if UNITY_MCP_TESTS_MATHEMATICS
+        static string TakeMath(global::Unity.Mathematics.float3 at, global::Unity.Mathematics.float4x4? matrix = null) => at.ToString();
+
+        // Schemas of every swizzle took 4-5 s per tool and were a megabyte.
+        [Test]
+        public void AToolWithMathematicsTypesIsMadeAtOnce()
+        {
+            var method = typeof(RqlJsonConverterTests).GetMethod(nameof(TakeMath), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var tool = RunTool.CreateFromStaticMethod(CreateReflector(), null, "math", method);
+            Assert.Less(clock.ElapsedMilliseconds, 1000);
+            var schema = tool.InputSchema!.ToJsonString();
+            StringAssert.Contains("float3 (Unity.Mathematics) as an RQL value", schema);
+            Assert.Less(schema.Length, 1000, schema);
+        }
+
+        [Test]
+        public void MathematicsValuesAreTheirFieldsInJson()
+        {
+            var at = new global::Unity.Mathematics.float3(1, 2.5f, -3);
+            Assert.AreEqual("{\"x\":1,\"y\":2.5,\"z\":-3}", Write(at));
+            foreach (var json in new[] { Write(at), "[1, 2.5, -3]", "\"(1, 2.5, -3)\"" }) Assert.AreEqual(at, Read(json, typeof(global::Unity.Mathematics.float3)), json);
+            var cells = new global::Unity.Mathematics.int2(4, 5);
+            Assert.AreEqual("{\"x\":4,\"y\":5}", Write(cells));
+            Assert.AreEqual(cells, Read(Write(cells), typeof(global::Unity.Mathematics.int2)));
+        }
+#endif
+
         [Test]
         public void AnyReflectorCanOptIn()
         {

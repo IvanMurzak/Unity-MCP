@@ -54,7 +54,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         // Cases that do not hold today, by the start of their name, with the reason (the test is ignored with it).
         static readonly (string name, string reason)[] KnownIssues =
         {
-            ("Vector3 wrong: omitted", "ReflectorNet fills an omitted required struct parameter with its default; the binding is not asked (older than 1.16.0)"),
+            ("Vector3 wrong: omitted", "McpPlugin fills an omitted required struct parameter with its default; the binding is not asked (older than 1.16.0)"),
             ("Vector3 wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
             ("Vector3Int wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
@@ -189,6 +189,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Forms("RectArray", () => new[] { new Rect(1, 2, 3, 4) }, "[{\"x\": 1, \"y\": 2, \"width\": 3, \"height\": 4}]");
             Forms("Color32List", () => new[] { new Color32(1, 2, 3, 4) }, "[{\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 4}]");
             Takes("Default omitted", "Default", "{}", () => Vector3.zero);
+            Takes("Default null", "Default", Value("null"), () => Vector3.zero); // as omitted
             Takes("Default given", "Default", Value("[1, 2, 3]"), () => a);
             Takes("Mixed all", "Mixed", "{\"name\": \"Crate\", \"at\": [1, 2, 3], \"count\": 4, \"tint\": \"#FF0000\", \"loud\": true, \"scale\": 0.5, \"rotation\": [0, 1, 0, 0]}",
                 () => new object?[] { "Crate", a, 4, Color.red, true, 0.5f, new Quaternion(0, 1, 0, 0) });
@@ -255,7 +256,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Refuses("Vector3", "null", "null", "Vector3");
             Refuses("Vector3", "null text", Text("null"), "Vector3");
             RefusesArgs("Vector3", "omitted", "{}");
-            Refuses("Default", "null for a parameter with a default", "null", "Vector3");
             Refuses("Vector3Int", "fraction", "[1.5, 2, 3]", "Vector3Int");
             Refuses("Vector3Int", "missing member in an object", "{\"x\": 1, \"y\": 2}", "Vector3Int");
             Refuses("Color", "name that is no color", Text("reddish"), "Color");

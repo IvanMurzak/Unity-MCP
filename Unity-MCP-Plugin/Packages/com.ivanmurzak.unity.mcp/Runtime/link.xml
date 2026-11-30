@@ -63,6 +63,7 @@
 
   <!-- Dependency assemblies in Unity Project -->
   <assembly fullname="com.IvanMurzak.Unity.MCP.Runtime" preserve="all"/>
+  <assembly fullname="com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics" preserve="all"/>
   <assembly fullname="com.IvanMurzak.Unity.MCP.Tests" preserve="all"/>
 
   <!-- Keep SignalR assemblies -->

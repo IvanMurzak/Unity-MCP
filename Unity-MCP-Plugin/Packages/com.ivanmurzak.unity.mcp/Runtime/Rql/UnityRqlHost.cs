@@ -71,15 +71,18 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
 
         protected override bool IsEngineObject(Type type) => typeof(UnityEngine.Object).IsAssignableFrom(type);
 
-        /// <summary>Unity objects (the game's components and ScriptableObjects too), UnityEngine structs, Gradient, AnimationCurve.</summary>
+        /// <summary>Unity objects (the game's components and ScriptableObjects too), UnityEngine structs, Gradient, AnimationCurve, Unity.Mathematics.</summary>
         protected override bool IsEngineType(Type type)
         {
-            if (IsEngineObject(type) || Plain.ContainsKey(type)) return true;
+            if (IsEngineObject(type) || IsPlainValue(type)) return true;
             return type.IsValueType && !type.IsEnum && !type.IsPrimitive
                 && type.Namespace is string ns && (ns == "UnityEngine" || ns.StartsWith("UnityEngine.", StringComparison.Ordinal));
         }
 
-        protected override bool IsPlainValue(Type type) => Plain.ContainsKey(type);
+        protected override bool IsPlainValue(Type type) => Plain.ContainsKey(type) || IsMathematics(type);
+
+        // By namespace (the package is optional): structs of numbers.
+        private static bool IsMathematics(Type type) => type.IsValueType && !type.IsEnum && type.Namespace == "Unity.Mathematics";
 
         // Plain numbers (Unity's curve and gradient are thread-safe): converted on the calling thread. A call arrives on a
         // background thread and a main-thread hop costs up to a frame, per element of a list. The value names the members
@@ -121,7 +124,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         /// </summary>
         protected override string? HowToGive(Type type, TypeInfo info)
         {
-            if (!IsEngineObject(type)) return null;
+            if (!IsEngineObject(type))
+                // Its keys would say a literal can be written; AsyncOperation, Ping …
+                return string.IsNullOrEmpty(info.Description) && UnityRuntimeModule.OnlyCodeBuilds(info) && Engine.LiteralShapes(type).Count == 0
+                    ? $"only C# code creates one; ref(\"{info.ShortName}@…\") from a query result" : null;
             var asset = _assetPaths ? " or an asset path \"Assets/…\"" : "";
             var component = typeof(Component).IsAssignableFrom(type);
             if (component || type.IsAssignableFrom(typeof(GameObject)))
@@ -154,6 +160,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         // ------------------------------------------------------------ JSON
 
         protected override string ExpectedJson(TypeInfo info) => info.Description ?? info.Type.Name;
+
+        /// <summary>The .NET members of a Unity.Mathematics type are its swizzles: more than a thousand, and seconds to describe.</summary>
+        protected override string? JsonSchemaDescription(Type type) => IsMathematics(type) ? $"{type.Name} (Unity.Mathematics) as an RQL value" : null;
 
         protected override IReadOnlyList<KeyValuePair<string, MemberAccessor>>? JsonMembers(TypeInfo info) =>
             Plain.TryGetValue(info.Type, out var names) && names != null ? NamedMembers(info, names) : LiteralMembers(info);

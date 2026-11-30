@@ -10,21 +10,17 @@
 
 #nullable enable
 using Rql.Execution;
+using Unity.Mathematics;
 
-namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics
+namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics
 {
-    /// <summary>
-    /// Optional module: Unity.Mathematics vectors and quaternions (used by Splines, Entities, Burst code) as compact literals.
-    /// Its assembly only compiles when com.unity.mathematics is installed (asmdef versionDefines + defineConstraints).
-    /// </summary>
-    public sealed class MathematicsModule : IRqlModule
+    /// <summary>float4 (Unity.Mathematics, used by splines): compact "(…)" output; "(…)" / [ … ] / object literal input.</summary>
+    public sealed class Unity_Mathematics_float4_Adapter : NumericTupleAdapter<float4>
     {
-        public int Order => 50;
-
-        public void Configure(RqlModuleContext ctx) =>
-            ctx.AddAdapter(new Unity_Mathematics_float2_Adapter())
-               .AddAdapter(new Unity_Mathematics_float3_Adapter())
-               .AddAdapter(new Unity_Mathematics_float4_Adapter())
-               .AddAdapter(new Unity_Mathematics_quaternion_Adapter());
+        public override string Description => "float4 (Unity.Mathematics): write as \"(x, y, z, w)\" or [x, y, z, w]";
+        protected override string Expected => "(x, y, z, w) or [x, y, z, w]";
+        protected override int Width => 4;
+        protected override float Part(float4 v, int i) => i switch { 0 => v.x, 1 => v.y, 2 => v.z, _ => v.w };
+        protected override float4? Make(float[] f) => f.Length == 4 ? new float4(f[0], f[1], f[2], f[3]) : (float4?)null;
     }
 }

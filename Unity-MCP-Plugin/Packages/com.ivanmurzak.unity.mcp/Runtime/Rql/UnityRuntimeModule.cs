@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using Rql.Execution;
 using UnityEngine;
+using TypeInfo = Rql.Execution.TypeInfo;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
 {
@@ -83,6 +84,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                // A whitelist: reading every Scene member can crash a player natively (Scene.loadableSceneId).
                .AddAdapter(new UnityEngine_Scene_Adapter())
                .AddAdapter(new UnityEngine_Hash128_Adapter())
+               .AddAdapter(new UnityEngine_PropertyName_Adapter())
                .AddAdapter(new Unity_Mathematics_Adapter());
 #if UNITY_6000_5_OR_NEWER
             ctx.AddAdapter(new UnityEngine_EntityId_Adapter());
@@ -130,8 +132,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             var kind = engine.Mutations.LiteralKindOf;
             var hint = engine.Mutations.LiteralRefusalHint;
-            engine.Mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (OnlyCodeBuilds(engine, type) ? LiteralKind.Engine : (LiteralKind?)null);
-            engine.Mutations.LiteralRefusalHint = type => type == typeof(UnityEngine.SceneManagement.Scene) ? UnityEngine_Scene_Adapter.HowToGive : kind?.Invoke(type) == null && OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
+            engine.Mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (OnlyCodeBuilds(engine.Types.Info(type)) ? LiteralKind.Engine : (LiteralKind?)null);
+            engine.Mutations.LiteralRefusalHint = type => type == typeof(UnityEngine.SceneManagement.Scene) ? UnityEngine_Scene_Adapter.HowToGive : kind?.Invoke(type) == null && OnlyCodeBuilds(engine.Types.Info(type)) ? EngineClassAdvice : hint?.Invoke(type);
         }
 
         /// <summary>
@@ -139,8 +141,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         /// included) with no public parameterless constructor, or a YieldInstruction (a handle). UnityEngine.Objects have their adapters, an abstract class is
         /// never built, and structs are plain values.
         /// </summary>
-        private static bool OnlyCodeBuilds(RqlEngine engine, Type type)
+        internal static bool OnlyCodeBuilds(TypeInfo info)
         {
+            var type = info.Type;
             if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
             var assembly = type.Assembly.GetName().Name ?? "";
             if (!IsEngineAssembly(assembly)) return false;
@@ -148,7 +151,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             if (typeof(YieldInstruction).IsAssignableFrom(type)) return true;
             try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
             catch (Exception) { return false; } // signatures that do not load: RQL uses none of the constructors
-            foreach (var adapter in engine.Types.Info(type).Adapters)
+            foreach (var adapter in info.Adapters)
                 if (adapter.LiteralKindOf(type) != null || BuildsLiterals(adapter)) return false;
             return true;
         }

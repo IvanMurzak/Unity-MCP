@@ -107,8 +107,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public string Type = "";
         /// <summary>Every shape always; other rows have the wide shapes only in the full product.</summary>
         public bool Wide;
-        public bool Mathematics;
         public bool IsObject;
+        public abstract Type ValueType { get; }
         protected readonly List<(string name, bool wide)> Names = new List<(string name, bool wide)>();
 
         public IEnumerable<string> ShapeNames(bool full) => Names.Where(n => full || Wide || !n.wide).Select(n => n.name);
@@ -121,6 +121,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     public abstract class EngineTypeRow<T> : EngineTypeRow
     {
         readonly EngineTypeTraits<T> _traits;
+
+        public override Type ValueType => typeof(T);
         readonly Dictionary<string, Func<Context, EngineTypeShape>> _shapes = new Dictionary<string, Func<Context, EngineTypeShape>>();
 
         /// <summary>The value, its literal and its texts while a shape is built.</summary>

@@ -54,6 +54,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
 
         protected override string RefOf(object o) => RqlUnity.Engine.RefOf(o);
 
+        protected override global::Rql.Execution.RqlEngine ValueEngine => RqlUnity.Engine;
+
         protected override void Destroy(Object o) => Object.DestroyImmediate(o);
     }
 }

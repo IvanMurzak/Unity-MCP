@@ -1,13 +1,11 @@
 {
-    "name": "com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics",
+    "name": "com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics",
     "rootNamespace": "",
     "references": [
-        "com.IvanMurzak.Unity.MCP.Editor",
+        "com.IvanMurzak.Unity.MCP.Runtime",
         "Unity.Mathematics"
     ],
-    "includePlatforms": [
-        "Editor"
-    ],
+    "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,
@@ -22,7 +20,8 @@
         "UNITY_MCP_READY",
         "UNITY_MCP_DEPS_56",
         "UNITY_MCP_RQL_MATHEMATICS",
-        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
+        "UNITY_EDITOR || UNITY_MCP_RUNTIME"
     ],
     "versionDefines": [
         {

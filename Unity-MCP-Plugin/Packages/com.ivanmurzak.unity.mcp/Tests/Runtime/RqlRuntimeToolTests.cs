@@ -61,6 +61,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// <summary>Members an object literal may write; user types with constructors, which literals build.</summary>
     public static class RqlRuntimeConstructed
     {
+        public static string WaitFor(AsyncOperation operation, Marker marker) => "done";
+
         public class Holder
         {
             public ILogger? any;
@@ -243,6 +245,32 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             StringAssert.StartsWith("Ping is an engine object and cannot be built from an object literal; ", refused);
             Assert.IsEmpty(engine.LiteralShapes(typeof(Ping)));
 #endif
+        }
+
+        // The keys of a class no literal builds would say one can be written.
+        [Test]
+        public void AnEngineClassIsDescribedByHowToGiveItNotByKeys()
+        {
+            var method = typeof(RqlRuntimeConstructed).GetMethod(nameof(RqlRuntimeConstructed.WaitFor))!;
+            var description = RqlRuntime.Binding.Describe("wait", method, null)!.Description!;
+            StringAssert.Contains("\nAsyncOperation — only C# code creates one; ref(\"AsyncOperation@…\") from a query result", description);
+            StringAssert.Contains("\nMarker {position Vector3}", description);
+            StringAssert.DoesNotContain("allowSceneActivation", description);
+        }
+
+        [Test]
+        public void APropertyNameIsItsName()
+        {
+            var engine = RqlRuntime.Engine;
+            var health = new PropertyName("health");
+            var shown = engine.Present(health).Value!.ToJsonString();
+            Assert.AreEqual(Application.isEditor ? "\"health\"" : health.GetHashCode().ToString(), shown);
+            foreach (var text in new[] { "\"health\"", "health", shown })
+            {
+                Assert.IsTrue(engine.TryEvaluateValue(text, typeof(PropertyName), out var value, out var error), text + ": " + error);
+                Assert.AreEqual(health, value, text);
+            }
+            Assert.IsFalse(engine.TryEvaluateValue("{name: \"health\"}", typeof(PropertyName), out _, out _));
         }
 
         [Test]

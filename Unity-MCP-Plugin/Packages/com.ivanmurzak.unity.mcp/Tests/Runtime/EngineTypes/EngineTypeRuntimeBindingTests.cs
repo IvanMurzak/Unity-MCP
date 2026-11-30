@@ -52,6 +52,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
         protected override string RefOf(object o) => RqlRuntime.Engine.RefOf(o);
 
+        protected override global::Rql.Execution.RqlEngine ValueEngine => RqlRuntime.Engine;
+
         protected override void Destroy(Object o) => Object.Destroy(o);
 
         /// <summary>A game's own tool type given to UnityMcpPluginRuntime as in a player: the built plugin's tools have the binding.</summary>

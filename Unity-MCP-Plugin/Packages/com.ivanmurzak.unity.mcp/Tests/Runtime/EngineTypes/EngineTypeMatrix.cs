@@ -46,12 +46,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public static EngineTypeShape Shape(string type, string shape, Func<object, string> refOf) => Row(type).Shape(shape, refOf);
 
         /// <summary>
-        /// Whether a cell's tools have ReflectorNet's schemas, as programmers' tools do. Making them is most of the time, so the default
-        /// run makes them for the bare type; never for Unity.Mathematics (4–5 s for one tool, the schema of every swizzle).
+        /// Whether a cell's tools have JSON schemas of their own, as programmers' tools do. Making them is most of the time, so the default
+        /// run makes them for the bare type.
         /// </summary>
-        public static bool BuildsSchemas(string type, string shape) => (Full || shape == "T") && !Row(type).Mathematics;
+        public static bool BuildsSchemas(string type, string shape) => Full || shape == "T";
 
-        static EngineTypeRow Row(string type) => ByType[type];
+        public static EngineTypeRow Row(string type) => ByType[type];
 
         // ------------------------------------------------------------ what does not hold
 
@@ -120,12 +120,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "GameObjectRef: Dictionary<T, string>: arg", "a text key is a reference by name"),
             new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
-            new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "ReflectorNet awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task", shows: "IsCompleted"),
+            new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "McpPlugin awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task", shows: "IsCompleted"),
             new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
             new Rule(Why.KnownIssue, "RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|…|error|must be greater"),
             new Rule(Why.KnownIssue, "AnimationCurve: *: back", ReadOnlyText, shows: "read-only"),
-            new Rule(Why.KnownIssue, "PropertyName: *: arg;PropertyName: *: result;PropertyName: *: back", "a PropertyName has no members: it reads as {} and takes no text", shows: "expected PropertyName|no health|round trip|invalid key"),
             new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path", shows: "invalid number|value is missing|unexpected|the method received GameObjectRef"),
             new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type", shows: "is abstract|@"),
             new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]|…"),
@@ -138,7 +137,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             row.Wide = wide;
             row.IsObject = typeof(UnityEngine.Object).IsAssignableFrom(typeof(T));
-            row.Mathematics = typeof(T).Namespace == "Unity.Mathematics";
             Rows.Add(row);
             ByType.Add(row.Type, row);
             if (traits.View != null) Views[typeof(T)] = o => traits.View((T)o);
@@ -220,7 +218,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Val("{position: [1, 2, 3], rotation: [0, 0, 0, 1]}", new Pose(new Vector3(1, 2, 3), Quaternion.identity), "(1, 2, 3) && (0, 0, 0, 1)");
             Val("\"0123456789abcdef0123456789abcdef\"", Hash128.Parse("0123456789abcdef0123456789abcdef"), "0123456789abcdef");
             Val("{width: 33, height: 44}", new Resolution { width = 33, height = 44 }, "33 && 44");
-            Val("\"health\"", new PropertyName("health"), "health");
+            Val("\"health\"", new PropertyName("health"), Application.isEditor ? "health" : new PropertyName("health").GetHashCode().ToString());
             Val("{point: [1, 2, 3], distance: 44}", new RaycastHit { point = new Vector3(1, 2, 3), distance = 44 }, "(1, 2, 3) && 44");
             Val("{}", default(ContactPoint), "separation", name: "ContactPoint");
             Val("{name: \"x\"}", default(UnityEngine.SceneManagement.Scene), texts: "isLoaded:true && " + ParentName, refuse: "engine object", give: UnityEngine.SceneManagement.SceneManager.GetActiveScene);

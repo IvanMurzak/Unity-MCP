@@ -148,7 +148,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                          "UnityEngine.Subsystems.ExampleSubsystemDescriptor, UnityEngine.SubsystemsModule", "UnityEngine.Subsystems.ExampleSubsystem, UnityEngine.SubsystemsModule",
                          "UnityEngine.VFX.VFXSpawnerState, UnityEngine.VFXModule", "UnityEngine.Jobs.TransformAccess, UnityEngine.CoreModule",
                      })
-                if (Type.GetType(name) is { } handle) yield return (name, () => Activator.CreateInstance(handle)!);
+                // A class whose constructor IL2CPP stripped (nothing calls it) is one no code of the player makes.
+                if (Type.GetType(name) is { } handle && (handle.IsValueType || handle.GetConstructor(Type.EmptyTypes) != null))
+                    yield return (name, () => Activator.CreateInstance(handle)!);
         }
 
         [Test]
@@ -311,7 +313,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var handle = Type.GetType("UnityEngine.Jobs.TransformAccess, UnityEngine.CoreModule")!;
             var table = Engine.Types.Info(handle);
             Assert.IsTrue(table.WritesThrough);
-            Assert.AreEqual(typeof(Vector3?), table.Find("position")!.Type);
+            Assert.AreEqual(typeof(Vector3), table.Find("position")!.Type);
             var guarded = new RqlEngine();
             guarded.AddAdapter(new com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters.NativeHandle_Adapter(handle)); // configured after Ruled
             guarded.AddAdapter(new Ruled(handle));
@@ -320,6 +322,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsTrue(position.Owning);
             Assert.IsFalse(position.CanWrite);
         }
+
+        // Never called: IL2CPP keeps the engine members that code names.
+        static void KeepMembers(UnityEngine.Jobs.TransformAccess handle) => handle.position = handle.position;
 
         sealed class Ruled : RqlTypeAdapter
         {
