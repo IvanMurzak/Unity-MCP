@@ -4,6 +4,19 @@
 
 ### Changed (BREAKING)
 
+- **The ReflectorNet package is gone.** Its JSON, JSON Schema and main-thread code is part of McpPlugin under the same
+  namespaces (`com.IvanMurzak.ReflectorNet.Utils.MainThread` …); its object layer (`SerializedMember`, reflection
+  converters, `IReflectorModule` with `Reflector.Converters`) has no successor but RQL. What to change in a project:
+  `docs/migration-reflectornet.md`.
+  - The resolver deletes the `ReflectorNet.dll` it installed (with its `.meta` and manifest entry) and installs
+    `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_58`). It never touches a copy it did not install: it warns about that one,
+    and about a compiled DLL that still needs ReflectorNet.
+  - An asmdef that lists `ReflectorNet.dll` still compiles. A compiled DLL built against ReflectorNet is not loaded, and
+    player builds with it fail: rebuild it, or add ReflectorNet 6.0.0, which forwards to McpPlugin.
+- The tools' RQL layer is the package McpPlugin.Rql, shared with the other engine plugins; Unity's part is
+  `UnityRqlHost`. `RqlToolBindingCore` is an obsolete name of `com.IvanMurzak.McpPlugin.Rql.RqlToolBinding`; its static
+  `NameInRef` / `RefByNameHint`, and `CompactText` and `TypeNames`, are gone.
+
 - **Unity-MCP is no longer in player builds by default.** A player build contains none of its code (the plugin's and
   the extensions' Runtime assemblies) and none of its NuGet DLLs unless `UNITY_MCP_RUNTIME` is defined for that build.
   **A game that uses Unity-MCP at runtime** (`UnityMcpPluginRuntime`, runtime tools) must turn on **Include in game
@@ -42,6 +55,11 @@
   PlayerPrefsEx (it came in with the plugin) adds `extensions.unity.playerprefsex` to its `Packages/manifest.json`.
 
 ### Added
+
+- `docs/custom-tools.md`, "Your own class in a tool": attributes, `[JsonConverter]`, an RQL adapter in an `IRqlModule`
+  of your own assembly, stripping, getters, threads, with an example that the tests compile and run.
+- Unity.Mathematics vectors and quaternions as compact values in built games too (they were Editor-only).
+- `PropertyName` is shown and taken as its name (it was `{}`).
 
 - **Several RQL statements in one call** (RQL 0.4.0). `rql-query` and `rql-mutate` take statements separated by `;` (at
   most 10), run in order, each answered in its own `[i/n]` block. In `rql-mutate` every statement must end with `set` /
@@ -252,6 +270,14 @@
   `tool-timeout`) behaves as before. The `tests-run` stale-run lease now follows the tool timeout.
 
 ### Fixed
+
+- A tool with a Unity.Mathematics parameter (`float3`) took 4-5 seconds to register and had a schema of a megabyte: every
+  swizzle was described. It is described as one value now.
+- A tool of plain data (numbers, texts, vectors, lists of them) answers while the main thread is busy: an adapter that
+  only configures members no longer sends every value there.
+- Floats and doubles in JSON are the shortest text that reads back on Mono and IL2CPP too (1.23456f was 1.23456001, -0
+  was 0, and the shortest text of `float.MaxValue` was refused).
+- A parameter of an engine class that no text can create (`AsyncOperation`) is described by how to give one.
 
 - **`GameObjectRef` works in a built player** (by `unity.find(...)` / `ref(...)`, name and hierarchy path); it never found
   anything there. A path and a name search every loaded scene and the DontDestroyOnLoad objects, inactive ones included,

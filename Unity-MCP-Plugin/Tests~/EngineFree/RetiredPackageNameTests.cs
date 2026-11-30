@@ -38,7 +38,9 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
             "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Tests/Runtime/EngineTypes/EngineTypeBindingSuite.cs", // what no agent may read
             "commands/extensions.py", // the test asmdefs as they were migrated
             ".github/scripts/chain_feed.py", // vendored from the workspace
-            "docs/migration-reflectornet", // + the language
+            "docs/migration-reflectornet.md",
+            "docs/custom-tools", // the link to it, in every language
+            "docs/_sidebar.md",
         };
 
         // Comments the owner of the workflows changes with the release (no CI change in the retirement).

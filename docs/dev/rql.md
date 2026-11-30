@@ -82,7 +82,9 @@ A game's own module and adapters work in players too: `RqlRuntime` finds them in
 `ref()` by id, path and name) and `ObjectRefTests.cs` (ObjectRef / AssetObjectRef by id), all in Play Mode and in a
 player, `Tests/Runtime/EngineTypes/` (tools with engine-type parameters and results: every type × shape, wrong values;
 `RqlJsonConverterTests`: values without a binding; the Editor's binding and the runtime one run the same cases, known gaps
-are listed as rules in `EngineTypeMatrix`: the full product fails when a known issue that names types no longer fails). Local run
+are listed as rules in `EngineTypeMatrix`: the full product fails when a known issue that names types no longer fails).
+`Tests/RuntimeGameTools/DocsExample.cs` is the example of `docs/custom-tools*.md` (the same text: EngineFree `DocsExampleCodeTests`;
+what the page says it does: `Tests/Runtime/DocsExampleTests.cs`). Local run
 (project `Unity-Tests/6000.6.7f1`):
 
 ```bash

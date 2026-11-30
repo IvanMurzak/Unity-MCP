@@ -50,6 +50,144 @@ public class Tool_GameObject
 
 `Visible = false` on `[AiTool]` hides a tool from the agent's tool list by default (it still runs when called by name). Show or hide any tool in the AI Game Developer window, with the `tool-set-visibility` tool, or with `unity-mcp-cli configure <path> --enable-tools <ids>`.
 
+## Your own class in a tool
+
+Tool parameters and results are [RQL](https://www.nuget.org/packages/com.IvanMurzak.Rql/) values, in the Editor and in a built game. The agent reads your types in the tool's description and writes a value as text: `{name: rope, count: 2}`, `[a, b]`, `ref("GameObject#12")` from an earlier result, `unity.find("Name")`. JSON objects and lists work too.
+
+```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.McpPlugin.Common;
+using Rql;
+using Rql.Execution;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace MyGame
+{
+    // No code needed: public fields and properties are the keys of the argument and the members of the result.
+    [Serializable, Preserve]
+    public class Item
+    {
+        public string name = "";
+        public int count = 1;
+        [RqlDescription("0 is new, 1 is broken")] public float wear;
+        [RqlReadOnly] public string id = "i-1";              // shown, not taken
+        [RqlIgnore] public float cachedWeight;               // neither shown nor taken ([JsonIgnore] does the same)
+        public string Note { set => note = value; }          // write-only: taken, never shown
+        private string note = "";
+        public string ReadNote() => note;
+    }
+
+    // A System.Text.Json converter you already have is used as it is.
+    [JsonConverter(typeof(MoneyConverter))]
+    public readonly struct Money
+    {
+        public readonly int Cents;
+        public Money(int cents) { Cents = cents; }
+    }
+
+    public class MoneyConverter : JsonConverter<Money>
+    {
+        public override Money Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            new Money((int)Math.Round(reader.GetDecimal() * 100));
+
+        public override void Write(Utf8JsonWriter writer, Money value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value.Cents / 100m);
+    }
+
+    // State that is not in public members, or a shorter form: an RQL adapter.
+    public readonly struct Cell
+    {
+        private readonly int index;
+        public Cell(int column, int row) { index = row * 8 + column; }
+        public override string ToString() => $"{(char)('A' + index % 8)}{index / 8 + 1}";
+    }
+
+    public class CellAdapter : RqlTypeAdapter<Cell>
+    {
+        public override string Description => "a board cell such as \"C4\"";   // what the agent reads
+
+        protected override JsonNode? Encode(Cell value, EncodeContext context) => JsonValue.Create(value.ToString());
+
+        public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
+        {
+            var ok = value is string s && s.Length == 2 && s[0] >= 'A' && s[0] <= 'H' && s[1] >= '1' && s[1] <= '8';
+            result = ok ? new Cell(((string)value!)[0] - 'A', ((string)value!)[1] - '1') : (object?)null;
+            reason = ok ? null : "expected a cell such as \"C4\"";
+            return ok ? AdapterOutcome.Ok : AdapterOutcome.Failed;
+        }
+    }
+
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Nothing else names it, so keep it from stripping.
+    [Preserve]
+    public class MyGameRqlModule : IRqlModule
+    {
+        [Preserve] public MyGameRqlModule() { }
+        public int Order => 0;
+        public void Configure(RqlModuleContext ctx) => ctx.AddAdapter(new CellAdapter());
+    }
+
+    [Preserve]
+    [AiToolType(Target = ToolTarget.Runtime)]
+    public static class ShopTools
+    {
+        [AiTool("shop-buy", Title = "Buy items"), Preserve]
+        [Description("Buys items and puts them at a cell.")]
+        public static string Buy(List<Item> items, Money price, Cell at, Transform? buyer = null) =>
+            $"{items.Count} x {items[0].name} ({items[0].ReadNote()}) for {price.Cents} at {at}" + (buyer == null ? "" : " by " + buyer.name);
+
+        [AiTool("shop-offer", Title = "Offer of a cell"), Preserve]
+        public static Dictionary<Cell, Item> Offer(Cell at) =>
+            new Dictionary<Cell, Item> { [at] = new Item { name = "rope", count = 2 } };
+    }
+}
+#endif
+```
+
+What the agent reads of these types in the description of `shop-buy`:
+
+```text
+Item {name string, count int, wear float (0 is new, 1 is broken), Note string (write-only)}
+Money — JSON that its converter MoneyConverter reads (text, a number, a list or an object: not known here)
+Cell — a board cell such as "C4"
+```
+
+Two calls and their results:
+
+```text
+shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": 1.25, "at": "C4", "buyer": "unity.find(\"Trader\")"}
+1 x rope (dry) for 125 at C4 by Trader
+
+shop-offer {"at": "C4"}
+{C4:{name:rope,count:2,wear:0,id:"i-1"}}
+```
+
+| You write | What it does |
+| --- | --- |
+| nothing | Public fields and writable properties are keys; a class without a parameterless constructor is built through its constructor's parameters. Keys the agent leaves out keep their default |
+| `[RqlDescription("…")]` | Text for the agent, on a member or a type |
+| `[RqlReadOnly]` | The member is shown, not taken |
+| `[RqlIgnore]`, `[JsonIgnore]` | The member is neither shown nor taken |
+| a property with only `set` | Write-only: taken, never shown |
+| `[JsonPropertyName("…")]` | The agent may use this key too |
+| `[JsonConverter(typeof(…))]` on a type, an enum or a member | Your System.Text.Json converter reads the argument and writes the result. Newtonsoft.Json converters are not run (a warning names the type): write an adapter |
+| `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | A class that implements `IEnumerable` is an object with members / a list of its elements |
+| `RqlTypeAdapter<T>` in an `IRqlModule` | Full control: the text the agent reads, what is accepted, what is shown. Also for types you cannot change |
+
+- **In your own asmdef**: reference `com.IvanMurzak.Unity.MCP.Runtime`, and with **Override References** on also `McpPlugin.dll`, `McpPlugin.Common.dll`, `System.Text.Json.dll`, `Rql.Contracts.dll` and `Rql.Execution.dll`. Define constraint: `UNITY_EDITOR || UNITY_MCP_RUNTIME`.
+- **Built games**: the module is found by reflection only. With **Medium** or **High** managed stripping mark the module, its constructor, the tool class and the tool methods `[Preserve]` as above, or keep the whole assembly with a `link.xml`. IL2CPP also strips engine members that only reflection reaches: the plugin keeps those of the common value types; add the rest your tools show (`<assembly fullname="UnityEngine.PhysicsModule"><type fullname="UnityEngine.RaycastHit" preserve="all"/></assembly>`).
+- **Getters run when a value is shown.** Keep them free of side effects, fast and safe: a getter that loads, creates or changes something does so for every result. Mark such a member `[RqlIgnore]`, or make it a method.
+- **Threads**: numbers, bools, texts, vectors, colors and lists of them are converted on the calling thread, so a tool of only these answers while the main thread is busy. Everything else (your classes, converters, adapters, Unity objects) waits for the main thread.
+
+Code written for ReflectorNet (converters, `SerializedMember`, `ReflectorNet.dll` in an asmdef): [From ReflectorNet](migration-reflectornet.md).
+
 ## Add a prompt
 
 ```csharp
