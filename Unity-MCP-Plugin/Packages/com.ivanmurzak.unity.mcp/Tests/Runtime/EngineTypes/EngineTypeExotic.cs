@@ -102,6 +102,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests.Exotic
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    public static class Delegates
+    {
+        public static void Run() { }
+        public static string Text(int i) => "";
+    }
+
     public class WithEvent
     {
         public int V;

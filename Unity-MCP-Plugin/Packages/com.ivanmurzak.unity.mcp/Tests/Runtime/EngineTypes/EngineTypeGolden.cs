@@ -59,8 +59,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             text = Regex.Replace(text, "Argument types — give these arguments as RQL values[^\n]*:", "§");
             text = Regex.Replace(text, "(?<=\\w)#-?[0-9]+", "#ID");
             text = Regex.Replace(text, "(?<=\\w)@[0-9]+", "@N");
-            text = Regex.Replace(text, "(?i)((?:instanceID|entityId|randomSeed|m_Ptr|nativePtr\\w*|handle)\"?[:=] ?[\"']?)-?[0-9][0-9:]*", "$1ID");
-            text = Regex.Replace(text, "(?<![0-9.])[0-9]{12,}(?![0-9.])", "ID");
+            text = Regex.Replace(text, "(?i)((?:instanceID|\\w+EntityId|entityId|randomSeed|sceneCullingMask|m_Ptr|nativePtr\\w*|handle)\"?[:=] ?[\"']?)-?[0-9][0-9:]*", "$1ID");
             // Unity gives uninitialized memory: an Animator without an avatar, the colors a particle gradient does not use.
             text = Regex.Replace(text, "(?<=bodyRotation:\")[^\"]*", "MEMORY");
             text = Regex.Replace(text, "colorMax:\"[^\"]*\",colorMin:\"[^\"]*\",color:\"[^\"]*\",gradient:", "MEMORY,gradient:");
@@ -94,6 +93,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 return;
             }
             if (!Goldens.TryGetValue(name, out var goldens)) Goldens[name] = goldens = Read(name);
+            if (goldens.Count == 0) throw new InvalidOperationException("no goldens in " + Folder + " for " + Application.unityVersion + "-" + name + ": record them first (UNITY_MCP_GOLDEN=record, UNITY_MCP_ENGINE_TYPES_FULL=1)");
             goldens.TryGetValue(key, out var golden);
             if (golden != line) found.Add($"golden: {key}\n  was {golden ?? "(none)"}\n  now {line}");
         }

@@ -126,6 +126,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public IEnumerator Matrix([ValueSource(typeof(EngineTypeMatrix), nameof(EngineTypeMatrix.Types))] string type)
         {
             LogAssert.ignoreFailingMessages = true; // refusals are logged as errors; the console is checked below
+            _tools.Clear();
             var failures = new List<string>();
             var rules = new Dictionary<EngineTypeMatrix.Rule, bool>(); // the known issues met, and whether one of their cells failed
             var objects = CountObjects();
@@ -142,7 +143,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 for (var i = 0; i < now.Length; i++)
                     if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
             }
-            _tools.Clear();
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
@@ -203,19 +203,23 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 }
                 Application.logMessageReceivedThreaded += Log;
                 var steps = run(found);
-                while (true)
+                try
                 {
-                    bool more;
-                    try { more = steps.MoveNext(); }
-                    catch (Exception e) { found.Add("threw " + e); break; }
-                    if (!more) break;
-                    yield return steps.Current;
+                    while (true)
+                    {
+                        bool more;
+                        try { more = steps.MoveNext(); }
+                        catch (Exception e) { found.Add("threw " + e); break; }
+                        if (!more) break;
+                        yield return steps.Current;
+                    }
                 }
-                Application.logMessageReceivedThreaded -= Log;
+                finally { Application.logMessageReceivedThreaded -= Log; }
                 found.AddRange(logged.Distinct().Select(l => "console: " + l));
                 EngineTypeGolden.Outcome(cell, found, clock.ElapsedMilliseconds);
                 if (rule == null) failures.AddRange(found.Select(f => cell + ": " + f));
-                else rules[rule] = rules.TryGetValue(rule, out var failed) && failed || found.Count > 0;
+                else failures.AddRange(found.Where(f => !rule.Explains(f)).Select(f => cell + ": " + f + " (not what its known issue is about: " + rule.Reason + ")"));
+                if (rule != null) rules[rule] = rules.TryGetValue(rule, out var failed) && failed || found.Count > 0;
                 Count(direction + (rule != null && found.Count > 0 ? " KnownIssue" : direction == "arg" && shape.Refuse != null ? " refused" : " run"));
             }
 
@@ -458,6 +462,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (a is UnityEngine.Object || a is string) return a.Equals(b);
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
+            if (a is Array m1 && b is Array m2 && (m1.Rank != m2.Rank || Enumerable.Range(0, m1.Rank).Any(d => m1.GetLength(d) != m2.GetLength(d)))) return false;
             if (a is IEnumerable x && b is IEnumerable y)
             {
                 var left = x.Cast<object?>().ToList();

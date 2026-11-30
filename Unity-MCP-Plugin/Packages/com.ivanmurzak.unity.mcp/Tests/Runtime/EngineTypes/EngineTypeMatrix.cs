@@ -74,6 +74,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             readonly Regex _regex;
             readonly Where _where;
             readonly bool _onlyObjects;
+            readonly string[] _shows;
 
 #if ENABLE_IL2CPP && !UNITY_EDITOR
             const Where Runtime = Where.Runtime | Where.Il2cpp;
@@ -81,15 +82,19 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             const Where Runtime = Where.Runtime;
 #endif
 
-            public Rule(Why why, string pattern, string reason, Where where = Where.Both, bool onlyObjects = false)
+            public Rule(Why why, string pattern, string reason, Where where = Where.Both, bool onlyObjects = false, string shows = "")
             {
                 Pattern = pattern;
                 Why = why;
                 Reason = reason;
                 _where = where;
                 _onlyObjects = onlyObjects;
+                _shows = shows.Split('|');
                 _regex = new Regex("^(" + string.Join("|", pattern.Split(';').Select(p => Regex.Escape(p.Trim()).Replace("\\*", ".*"))) + ")$");
             }
+
+            /// <summary>Whether a failure is the one the rule is about (its text has a part of it); another one is a failure.</summary>
+            public bool Explains(string failure) => !failure.StartsWith("console:", StringComparison.Ordinal) && !failure.StartsWith("threw", StringComparison.Ordinal) && _shows.Any(failure.Contains);
 
             /// <summary>The rule is about named types (not "*"): each must still have a failing cell.</summary>
             public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal) && (Runtime & Where.Il2cpp) == 0; // stripping hides members
@@ -110,18 +115,24 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "ThrowingGetter: *: back", "the text has the error in place of the member"),
             new Rule(Why.Unsupported, string.Join(";", new[] { "Dictionary*", "in a *", "*property", "constructor parameter", "struct in*", "class in*", "Wrapper*", "KeyValue*", "(int, T)", "Tuple*" }
                 .SelectMany(shape => new[] { $"EngineTypeMatrixScriptable: {shape}: back", $"ExoticAssetA: {shape}: back" })), "in the Editor the members of a data asset are the literal of a new one", Where.Editor),
+            new Rule(Why.Unsupported, string.Join(";", new[] { "NativeArray<int>", "IntPtr", "Action", "Func<int, string>" }.SelectMany(t => new[] { "in a *", "*property", "constructor parameter", "struct in*", "class in*", "Wrapper*", "KeyValue*", "(int, T)", "Tuple*", "interface member" }
+                .Select(shape => $"{t}: {shape}: result"))), "members of native memory, pointer and delegate types do not exist for RQL"),
+            new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
-            new Rule(Why.KnownIssue, "*: class in a class in a class: *;*: Wrapper<List<Wrapper<T>>>: *", "RQL writes a result a few levels deep: the rest is …"),
-            new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "ReflectorNet awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task"),
-            new Rule(Why.KnownIssue, "MinMaxCurve: *;MinMaxGradient: *;Burst: *;ContactPoint: *;RaycastHit: *", "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
-            new Rule(Why.KnownIssue, "Rect: *: back;RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText),
-            new Rule(Why.KnownIssue, "AnimationCurve: *: result;AnimationCurve: *: back;Gradient: *: result;Gradient: *: back", "RQL writes a nested curve or gradient a few levels deep, its length is read-only, and an object member skips the adapter of its type (Encoder.Inline)"),
-            new Rule(Why.KnownIssue, "PropertyName: *", "a PropertyName has no members: it reads as {} and takes no text"),
-            new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path"),
-            new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type"),
-            new Rule(Why.KnownIssue, "GUIStyle: *: back;Wrapper<Wrapper<Wrapper<int>>>: *;Zoo: *: result", "RQL writes a result a few levels deep: the rest is a session handle or …"),
-            new Rule(Why.KnownIssue, "mathematics.quaternion: Dictionary<string, List<T>>: *;mathematics.quaternion: struct in a struct: *;mathematics.quaternion: interface member: *", "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime),
-            new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: object member: result;*: interface member: result", Scenes, onlyObjects: true),
+            new Rule(Why.KnownIssue, "*: class in a class in a class: result;*: class in a class in a class: back;*: Wrapper<List<Wrapper<T>>>: result;*: Wrapper<List<Wrapper<T>>>: back",
+                "RQL writes a result a few levels deep: the rest is …, or an object's handle or members without its $ref", shows: "…|@|no |round trip"),
+            new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "ReflectorNet awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task", shows: "IsCompleted"),
+            new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
+                "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
+            new Rule(Why.KnownIssue, "Rect: *: back;RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|…|error|must be greater"),
+            new Rule(Why.KnownIssue, "AnimationCurve: *: result;AnimationCurve: *: back;Gradient: *: result;Gradient: *: back", "RQL writes a nested curve or gradient a few levels deep, its length is read-only, and an object member skips the adapter of its type (Encoder.Inline)", shows: "…|read-only"),
+            new Rule(Why.KnownIssue, "PropertyName: *: arg;PropertyName: *: result;PropertyName: *: back", "a PropertyName has no members: it reads as {} and takes no text", shows: "expected PropertyName|no health|round trip|invalid key"),
+            new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path", shows: "invalid number|value is missing|unexpected|the method received GameObjectRef"),
+            new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type", shows: "is abstract|@"),
+            new Rule(Why.KnownIssue, "GUIStyle: *: back;Wrapper<Wrapper<Wrapper<int>>>: *: result;Wrapper<Wrapper<Wrapper<int>>>: *: back;Zoo: *: result", "RQL writes a result a few levels deep: the rest is a session handle or …", shows: "@|…|read-only|expected Texture2D[]"),
+            new Rule(Why.KnownIssue, string.Join(";", new[] { "Dictionary<string, List<T>>", "struct in a struct", "interface member" }.SelectMany(shape => new[] { $"mathematics.quaternion: {shape}: result", $"mathematics.quaternion: {shape}: back" })),
+                "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime, shows: "…"),
+            new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: object member: result;*: interface member: result", Scenes, onlyObjects: true, shows: "round trip|Give"),
         };
 
         // ------------------------------------------------------------ the rows
@@ -146,9 +157,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             };
 
         static void Val<T>(string literal, T value, string? texts = null, string? name = null, string? refuse = null, Func<T>? give = null,
-            Func<T, object?>? view = null, string? key = null, bool plain = false, bool wide = false) where T : struct
+            Func<T, object?>? view = null, string? key = null, bool plain = false, bool wide = false, Func<T>? made = null) where T : struct
         {
-            var traits = Traits(literal, () => value, texts, name, refuse, give, view, key, plain);
+            var traits = Traits(literal, made ?? (() => value), texts, name, refuse, give, view, key, plain);
             Add(new EngineTypeStructRow<T>(traits), traits, wide);
         }
 
@@ -214,16 +225,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Val("{width: 33, height: 44}", new Resolution { width = 33, height = 44 }, "33 && 44");
             Val("\"health\"", new PropertyName("health"), "health");
             Val("{point: [1, 2, 3], distance: 44}", new RaycastHit { point = new Vector3(1, 2, 3), distance = 44 }, "(1, 2, 3) && 44");
-            Val("{}", default(ContactPoint), name: "ContactPoint");
-            Val("{name: \"x\"}", default(UnityEngine.SceneManagement.Scene), refuse: "Scene", give: UnityEngine.SceneManagement.SceneManager.GetActiveScene);
+            Val("{}", default(ContactPoint), "separation", name: "ContactPoint");
+            Val("{name: \"x\"}", default(UnityEngine.SceneManagement.Scene), texts: "isLoaded:true && " + ParentName, refuse: "engine object", give: UnityEngine.SceneManagement.SceneManager.GetActiveScene);
+            Val($"unity.find(\"{ParentName}\").scene", default(UnityEngine.SceneManagement.Scene), "isLoaded:true", name: "Scene (of an object)", made: () => Objects[nameof(GameObject)] is GameObject go ? go.scene : default);
             Val("{mode: \"Constant\", constant: 33}", new ParticleSystem.MinMaxCurve(33), "33", view: c => (c.mode, c.constant));
             Val("{mode: \"Color\", color: [1, 0, 0, 1]}", new ParticleSystem.MinMaxGradient(Color.red), "(1, 0, 0, 1)", view: g => (g.mode, g.color));
             Val("{time: 33, count: {constant: 44}}", new ParticleSystem.Burst(33, 44), "33 && 44", view: b => (b.time, b.count.constant));
             // Handles: only the engine's own reach a particle system.
-            Val("{duration: 5}", default(ParticleSystem.MainModule), name: "ParticleSystem.MainModule", refuse: "MainModule", give: () => Particles.main, view: v => null);
-            Val("{enabled: true}", default(ParticleSystem.EmissionModule), name: "ParticleSystem.EmissionModule", refuse: "EmissionModule", give: () => Particles.emission, view: v => null);
-            Val("{radius: 5}", default(ParticleSystem.ShapeModule), name: "ParticleSystem.ShapeModule", refuse: "ShapeModule", give: () => Particles.shape, view: v => null);
-            Val("[1, 2]", default(global::Unity.Collections.NativeArray<int>), name: "NativeArray<int>", refuse: "", give: () => _native, view: v => null);
+            Val("{duration: 5}", default(ParticleSystem.MainModule), name: "ParticleSystem.MainModule", texts: "duration:5", refuse: "MainModule", give: () => Particles.main, view: v => null);
+            Val("{enabled: true}", default(ParticleSystem.EmissionModule), name: "ParticleSystem.EmissionModule", texts: "rateOverTime", refuse: "EmissionModule", give: () => Particles.emission, view: v => null);
+            Val("{radius: 5}", default(ParticleSystem.ShapeModule), name: "ParticleSystem.ShapeModule", texts: "shapeType:Cone", refuse: "ShapeModule", give: () => Particles.shape, view: v => null);
+            Val("[1, 2]", default(global::Unity.Collections.NativeArray<int>), name: "NativeArray<int>", texts: "33", refuse: "", give: () => _native, view: v => null);
 #if UNITY_6000_5_OR_NEWER
             Val("12345", com.IvanMurzak.Unity.MCP.Runtime.Utils.EntityIdUtils.FromNumber(12345), EntityId.ToULong(com.IvanMurzak.Unity.MCP.Runtime.Utils.EntityIdUtils.FromNumber(12345)).ToString());
 #endif
@@ -246,13 +258,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Ref("{fontSize: 33}", () => new GUIStyle { fontSize = 33 }, "33", view: s => s.fontSize);
             Ref("{left: 1, right: 2, top: 33, bottom: 44}", () => new RectOffset(1, 2, 33, 44), "33 && 44", view: r => (r.left, r.right, r.top, r.bottom));
             Ref("{}", () => new UnityEvent(), view: e => e.GetPersistentEventCount());
-            Ref("{}", () => new WWWForm(), view: f => f.data.Length);
-            Only<WaitForSeconds>("{seconds: 2}", "WaitForSeconds", () => new WaitForSeconds(2));
-            Only<Coroutine>("{}", "Coroutine", () => Behaviour.StartCoroutine(Wait()));
-            Only<AsyncOperation>("{}", "AsyncOperation", () => Resources.LoadAsync("no such asset"));
+            Ref("{}", () => new WWWForm(), "headers", view: f => f.data.Length);
+            Only<WaitForSeconds>("{seconds: 2}", "only C# code creates one", () => new WaitForSeconds(2));
+            Only<Coroutine>("{}", "only C# code creates one", () => Behaviour.StartCoroutine(Wait()));
+            Only<AsyncOperation>("{}", "only C# code creates one", () => Resources.LoadAsync("no such asset"), "isDone");
             Ref($"unity.find(\"{TargetName}\")", () => new AIGD.GameObjectRef((GameObject)Objects[nameof(GameObject)]), TargetName, view: r => r.ToString());
 #if UNITY_EDITOR
-            Only<UnityEditor.SerializedObject>("{}", "SerializedObject", () => new UnityEditor.SerializedObject(Behaviour));
+            Only<UnityEditor.SerializedObject>("{}", "SerializedObject", () => new UnityEditor.SerializedObject(Behaviour), "targetObject");
 #endif
         }
 
@@ -286,8 +298,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Obj<UnityEngine.Object>(find: TargetName);
             Obj<GameObject>(name: "GameObject (inactive)", find: InactiveName);
             Obj<GameObject>(name: "GameObject (DontDestroyOnLoad)");
-            Obj<GameObject>("null", name: "GameObject (destroyed)", refuse: "");
-            Obj<Transform>("null", name: "Transform (destroyed)", refuse: "");
+            Obj<GameObject>("null", name: "GameObject (destroyed)", refuse: "does not resolve to a live object");
+            Obj<Transform>("null", name: "Transform (destroyed)", refuse: "does not resolve to a live object");
 #if UNITY_MCP_TESTS_UGUI
             Obj<UnityEngine.UI.Image>();
             Obj<UnityEngine.UI.Button>();
@@ -316,18 +328,18 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Ref("{V: 5}", () => new WriteOnly { V = 5 }, view: v => v.Seen());
             Ref("{Name: 33}", () => new ReadOnlyMember { Name = 33 }, "33 && 7", view: v => (v.Name, v.Fixed));
             Ref("{Good: 33}", () => new ThrowingGetter { Good = 33 }, "33 && getter-threw", view: v => v.Good);
-            Only("{Bad: 1}", "the setter threw", () => new ThrowingSetter());
+            Only("{Bad: 1}", "the setter threw", () => new ThrowingSetter(), "Bad:0");
             Only("{}", "the constructor threw", () => new ThrowingCtor(33), "33");
             Only("{V: 1}", "PrivateCtor", () => PrivateCtor.Make(33), "33");
             Ref("{Number: 33}", () => new NativeHandle { Number = 33 }, "33", view: v => (v.Number, v.Handle));
-            Val("5", default(IntPtr), refuse: "IntPtr", give: () => new IntPtr(33), view: v => null);
+            Val("5", default(IntPtr), texts: "33", refuse: "IntPtr", give: () => new IntPtr(33), view: v => null);
             Ref("{Label: \"a\", Next: {Label: \"b\"}}", () => new Node { Label = "a", Next = new Node { Label = "b" } }, "a && b", view: v => (v.Label, v.Next?.Label));
             Ref("{Label: \"a\"}", () => new Node { Label = "a" }, "first && second", name: "Node (cycle)", give: Node.Cycle, view: v => (v.Label, v.Next?.Label));
             Ref("{Size: 33}", () => new Pile { Size = 33 }, "33", view: v => v.Size);
             Ref("{Start: 33}", () => new EndlessPile { Start = 33 }, "33", view: v => v.Start);
-            Only("[1, 2]", "Endless", () => Endless.From(33), "33");
-            Only<Action>("{}", "Action", () => () => { });
-            Only<Func<int, string>>("{}", "Func", () => i => "", name: "Func<int, string>");
+            Only("[1, 2]", "cannot construct Endless", () => Endless.From(33), "33");
+            Only<Action>("{}", "Action", () => Delegates.Run, "Run");
+            Only<Func<int, string>>("{}", "Func", () => Delegates.Text, "Text", name: "Func<int, string>");
             Ref("{V: 33}", () => new WithEvent { V = 33 }, "33", view: v => v.V);
             Ref("{\"$type\": \"ExoticDog\", Age: 33, Bark: \"woof\"}", () => new ExoticDog { Age = 33, Bark = "woof" }, "33 && woof", name: "abstract Animal", view: (Animal v) => (v.GetType(), v.Age, (v as ExoticDog)?.Bark), wide: true);
             Ref<IAnimal>("{\"$type\": \"ExoticDog\", Age: 33, Bark: \"woof\"}", () => new ExoticDog { Age = 33, Bark = "woof" }, "33 && woof", name: "interface IAnimal", view: v => (v.GetType(), v.Age, (v as ExoticDog)?.Bark));
@@ -359,12 +371,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             Val("\"Run\"", EngineTypeMode.Run, "Run", plain: true, key: "Run");
             Val("42", 42, "42", plain: true, key: "42", wide: true);
-            Val("1.5", 1.5f, "1.5", plain: true);
+            Val("1.5", 1.5f, "1.5", plain: true, key: "1.5");
             Val("true", true, "true", plain: true);
             Val("\"c\"", 'c', "c", plain: true);
-            Val("9007199254740993", 9007199254740993, "9007199254740993", plain: true);
-            Val("\"2026-11-29T10:20:30Z\"", new DateTime(2026, 11, 29, 10, 20, 30, DateTimeKind.Utc), "2026-11-29T10:20:30");
-            Val("\"01234567-89ab-cdef-0123-456789abcdef\"", new Guid("01234567-89ab-cdef-0123-456789abcdef"), "01234567-89ab-cdef");
+            Val("9007199254740993", 9007199254740993, "9007199254740993", plain: true, key: "9007199254740993");
+            Val("\"2026-11-29T10:20:30Z\"", new DateTime(2026, 11, 29, 10, 20, 30, DateTimeKind.Utc), "2026-11-29T10:20:30", key: "2026-11-29T10:20:30Z");
+            Val("\"01234567-89ab-cdef-0123-456789abcdef\"", new Guid("01234567-89ab-cdef-0123-456789abcdef"), "01234567-89ab-cdef", key: "01234567-89ab-cdef-0123-456789abcdef");
             Ref("\"some text\"", () => "some text", "some text", plain: true, key: "some text", wide: true);
         }
 

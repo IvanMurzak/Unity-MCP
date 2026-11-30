@@ -57,8 +57,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Transform_Adapter())
                .AddAdapter(new UnityEngine_Renderer_Adapter())
                .AddAdapter(new UnityEngine_MeshFilter_Adapter())
-               .AddAdapter(new UnityEngine_Mesh_Adapter())
-               .AddAdapter(new UnityEngine_YieldInstruction_Adapter());
+               .AddAdapter(new UnityEngine_Mesh_Adapter());
 #if UNITY_MCP_RQL_PHYSICS
             ctx.AddAdapter(new UnityEngine_Collider_Adapter());
 #endif
@@ -101,12 +100,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             var kind = engine.Mutations.LiteralKindOf;
             var hint = engine.Mutations.LiteralRefusalHint;
             engine.Mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (OnlyCodeBuilds(engine, type) ? LiteralKind.Engine : (LiteralKind?)null);
-            engine.Mutations.LiteralRefusalHint = type => kind?.Invoke(type) == null && OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
+            engine.Mutations.LiteralRefusalHint = type => type == typeof(UnityEngine.SceneManagement.Scene) ? UnityEngine_Scene_Adapter.HowToGive : kind?.Invoke(type) == null && OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
         }
 
         /// <summary>
         /// A class of the UnityEngine / UnityEditor assemblies (packages' assemblies of these names, such as UnityEngine.UI,
-        /// included) with no public parameterless constructor. UnityEngine.Objects have their adapters, an abstract class is
+        /// included) with no public parameterless constructor, or a YieldInstruction (a handle). UnityEngine.Objects have their adapters, an abstract class is
         /// never built, and structs are plain values.
         /// </summary>
         private static bool OnlyCodeBuilds(RqlEngine engine, Type type)
@@ -114,6 +113,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
             var assembly = type.Assembly.GetName().Name ?? "";
             if (!IsOrIn(assembly, "UnityEngine") && !IsOrIn(assembly, "UnityEditor")) return false;
+            // An AsyncOperation of a literal would have no native object: reading it crashes or throws.
+            if (typeof(YieldInstruction).IsAssignableFrom(type)) return true;
             try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
             catch (Exception) { return false; } // signatures that do not load: RQL uses none of the constructors
             foreach (var adapter in engine.Types.Info(type).Adapters)

@@ -23,6 +23,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         protected override JsonNode? Encode(Hash128 value, EncodeContext context) => JsonValue.Create(value.ToString());
 
+        // isValid is no part of the value: comparing and grouping would compare only it.
+        protected override void Members(MemberTable<Hash128> m) => m.Untyped.PropertiesExplicitOnly();
+
+        protected override bool? Equal(Hash128 value, object? other, RqlKernel kernel) =>
+            kernel.TryCoerce(other, typeof(Hash128), out var coerced, out _) && coerced is Hash128 hash ? value == hash : (bool?)null;
+
         public override AdapterOutcome TryCoerce(object? value, System.Type target, RqlKernel kernel, out object? result, out string? reason)
         {
             // Hash128.Parse makes a zero or a short hash of other text.

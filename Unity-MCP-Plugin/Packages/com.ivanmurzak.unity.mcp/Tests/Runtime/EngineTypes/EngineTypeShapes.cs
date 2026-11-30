@@ -131,7 +131,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             public T G = default!;
             public string L = "";
             public string[] Texts = Array.Empty<string>();
-            public bool Wide;
         }
 
         protected EngineTypeRow(EngineTypeTraits<T> traits)
@@ -152,15 +151,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Core("in a class", c => Of(c, $"{{value: {c.L}}}", v => new EngineTypeBox<T> { value = v }, roundTrip: true));
             Core("in a struct", c => Of(c, $"{{first: {c.L}, second: {c.L}}}", v => new EngineTypePair<T> { first = v, second = v }, roundTrip: true));
 
-            Wider("T[] empty", c => Of(c, "[]", v => new T[0], uses: false));
-            Wider("List<T> empty", c => Of(c, "[]", v => new List<T>(), uses: false));
-            Wider("T[]?", c => OfNullable(c, $"[{c.L}]", v => new[] { v }));
-            Wider("T[]? null", c => OfNullable<T[]>(c, "null", v => null));
-            Wider("List<T>?", c => OfNullable(c, $"[{c.L}]", v => new List<T> { v }));
-            Wider("List<T>? null", c => OfNullable<List<T>>(c, "null", v => null));
-            Wider("T[][]", c => Of(c, $"[[{c.L}], []]", v => new[] { new[] { v }, new T[0] }));
+            Core("T[] empty", c => Of(c, "[]", v => new T[0], uses: false));
+            Core("List<T> empty", c => Of(c, "[]", v => new List<T>(), uses: false));
+            Core("T[]?", c => OfNullable(c, $"[{c.L}]", v => new[] { v }));
+            Core("T[]? null", c => OfNullable<T[]>(c, "null", v => null));
+            Core("List<T>?", c => OfNullable(c, $"[{c.L}]", v => new List<T> { v }));
+            Core("List<T>? null", c => OfNullable<List<T>>(c, "null", v => null));
+            Core("T[][]", c => Of(c, $"[[{c.L}], []]", v => new[] { new[] { v }, new T[0] }));
             Wider("T[,]", c => Of(c, $"[[{c.L}, {c.L}]]", v => new T[1, 2] { { v, v } }));
-            Wider("List<List<T>>", c => Of(c, $"[[{c.L}], []]", v => new List<List<T>> { new List<T> { v }, new List<T>() }));
+            Core("List<List<T>>", c => Of(c, $"[[{c.L}], []]", v => new List<List<T>> { new List<T> { v }, new List<T>() }));
             Wider("HashSet<T>", c => Of(c, $"[{c.L}]", v => new HashSet<T> { v }));
             Wider("IReadOnlyList<T>", c => Of<IReadOnlyList<T>>(c, $"[{c.L}, {c.L}]", v => new List<T> { v, v }));
             Wider("IEnumerable<T>", c => Of<IEnumerable<T>>(c, $"[{c.L}]", v => new List<T> { v }));
@@ -172,9 +171,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             });
             Wider("Dictionary<T, string>", c =>
             {
-                var shape = Of(c, $"{{{JsonSerializer.Serialize(c.Traits.Key ?? "x")}: \"v\"}}", v => new Dictionary<T, string> { [v] = "v" });
-                shape.Texts = new[] { "v" };
-                if (c.Traits.Key == null) shape.Refuse = "";
+                var shape = Of(c, $"{{{JsonSerializer.Serialize(c.Traits.Key ?? "x")}: \"kept\"}}", v => new Dictionary<T, string> { [v] = "kept" });
+                shape.Texts = new[] { "kept" };
+                if (c.Traits.Key == null) shape.Refuse = c.Traits.Refuse != null ? "" : "invalid key 'x'"; // what cannot be a key is refused, and says which
                 return shape;
             });
             Wider("Dictionary<string, List<T>>", c => Of(c, $"{{\"a\": [{c.L}]}}", v => new Dictionary<string, List<T>> { ["a"] = new List<T> { v } }, roundTrip: true));
@@ -223,7 +222,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             return _shapes[name](new Context
             {
                 Traits = _traits,
-                Wide = Wide,
                 V = value,
                 G = give,
                 L = _traits.Literal ?? $"ref(\"{reference}\")",
@@ -261,10 +259,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new EngineTypeShape
             {
                 Take = ((Func<S, string>)EngineTypeSlot<S>.Take).Method,
-                // Making a tool is most of the time (ReflectorNet's schemas): the async twin of the other shapes is in the full product.
-                Gives = bare || EngineTypeMatrix.Full || c.Wide
-                    ? new[] { ((Func<S>)EngineTypeSlot<S>.Give).Method, ((Func<Task<S>>)EngineTypeSlot<S>.GiveAsync).Method }
-                    : new[] { ((Func<S>)EngineTypeSlot<S>.Give).Method },
+                Gives = new[] { ((Func<S>)EngineTypeSlot<S>.Give).Method, ((Func<Task<S>>)EngineTypeSlot<S>.GiveAsync).Method },
                 Forms = FormsOf(c, literal, bare),
                 Value = uses && c.Traits.Refuse != null ? null : wrap(c.V),
                 Required = required,
@@ -289,9 +284,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             Core("T?", c => Of<T?>(c, c.L, v => v, required: false, bare: true));
             Core("T? null", c => Of<T?>(c, "null", v => null, required: false, uses: false));
-            Wider("T? omitted", c => Of<T?>(c, null, v => null, required: false, uses: false));
-            Wider("T?[]", c => Of(c, $"[{c.L}, null]", v => new T?[] { v, null }));
-            Wider("List<T?>", c => Of(c, $"[null, {c.L}]", v => new List<T?> { null, v }));
+            Core("T? omitted", c => Of<T?>(c, null, v => null, required: false, uses: false));
+            Core("T?[]", c => Of(c, $"[{c.L}, null]", v => new T?[] { v, null }));
+            Core("List<T?>", c => Of(c, $"[null, {c.L}]", v => new List<T?> { null, v }));
         }
     }
 
@@ -301,9 +296,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             Core("T?", c => OfNullable(c, c.L, v => v, bare: true));
             Core("T? null", c => OfNullable<T>(c, "null", v => null));
-            Wider("T? omitted", c => OfNullable<T>(c, null, v => null));
-            Wider("T?[]", c => Of(c, $"[{c.L}, null]", v => new T?[] { v, null }));
-            Wider("List<T?>", c => Of(c, $"[null, {c.L}]", v => new List<T?> { null, v }));
+            Core("T? omitted", c => OfNullable<T>(c, null, v => null));
+            Core("T?[]", c => Of(c, $"[{c.L}, null]", v => new T?[] { v, null }));
+            Core("List<T?>", c => Of(c, $"[null, {c.L}]", v => new List<T?> { null, v }));
         }
     }
 }
