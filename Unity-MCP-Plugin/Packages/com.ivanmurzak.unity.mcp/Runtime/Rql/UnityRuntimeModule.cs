@@ -11,6 +11,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using Rql.Execution;
 using UnityEngine;
@@ -42,22 +43,29 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             ctx.TreatAsObject(typeof(Transform));
 
             // Never expose native pointers / unmanaged views (crash or garbage when read), nor engine plumbing members by type:
-            // cancellation tokens (MonoBehaviour.destroyCancellationToken) and TransformHandle (Unity 6.x, every component).
+            // cancellation tokens (MonoBehaviour.destroyCancellationToken), TransformHandle (Unity 6.x, every component), the
+            // reflection graph (a Type is shown by its name), and handles that are invalid outside their owner.
             ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || t.FullName == "UnityEngine.TransformHandle"
+                                  || typeof(MemberInfo).IsAssignableFrom(t) && !typeof(Type).IsAssignableFrom(t)
+                                  || typeof(Assembly).IsAssignableFrom(t) || typeof(Module).IsAssignableFrom(t) || typeof(ParameterInfo).IsAssignableFrom(t)
+                                  || ExcludedNames.Contains((t.IsGenericType ? t.GetGenericTypeDefinition().FullName : t.FullName) ?? "")
                                   || (t.IsGenericType && (t.GetGenericTypeDefinition().FullName ?? "").StartsWith("Unity.Collections.Native", StringComparison.Ordinal)));
 
             RefuseEngineClassLiterals(engine);
 
             // UnityEngine.Object family
-            ctx.AddAdapter(new UnityEngine_Object_Adapter())
+            ctx.AddAdapter(new EngineMembers_Adapter())
+               .AddAdapter(new System_Type_Adapter())
+               .AddAdapter(new UnityEngine_Object_Adapter())
                .AddAdapter(new UnityEngine_GameObject_Adapter())
                .AddAdapter(new UnityEngine_Component_Adapter())
                .AddAdapter(new UnityEngine_MonoBehaviour_Adapter())
                .AddAdapter(new UnityEngine_Transform_Adapter())
                .AddAdapter(new UnityEngine_Renderer_Adapter())
                .AddAdapter(new UnityEngine_MeshFilter_Adapter())
-               .AddAdapter(new UnityEngine_Mesh_Adapter());
+               .AddAdapter(new UnityEngine_Mesh_Adapter())
+               .AddAdapter(new UnityEngine_Material_Adapter())
+               .AddAdapter(new UnityEngine_TextAsset_Adapter());
 #if UNITY_MCP_RQL_PHYSICS
             ctx.AddAdapter(new UnityEngine_Collider_Adapter());
 #endif
@@ -73,6 +81,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Quaternion_Adapter())
                .AddAdapter(new UnityEngine_Color_Adapter())
                .AddAdapter(new UnityEngine_Gradient_Adapter())
+               .AddAdapter(new UnityEngine_Matrix4x4_Adapter())
                // A whitelist: reading every Scene member can crash a player natively (Scene.loadableSceneId).
                .AddAdapter(new UnityEngine_Scene_Adapter());
 #if UNITY_6000_5_OR_NEWER
@@ -82,6 +91,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             // Tool argument types
             ctx.AddAdapter(new AIGD_GameObjectRef_Adapter());
         }
+
+        private static readonly HashSet<string> ExcludedNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "UnityEngine.TransformHandle",
+            "UnityEngine.LowLevelPhysics.GeometryHolder", // a union: reading the geometry it does not hold
+            "Fusion.NetworkBehaviourBuffer", // Photon: IL-weaved
+            "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle", // Addressables
+            "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1",
+        };
 
         /// <summary>The advice ending the refusal of a literal of an engine class (<see cref="RefuseEngineClassLiterals"/>).</summary>
         private const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
@@ -117,7 +135,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             return true;
         }
 
-        private static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
+        internal static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
 
         private static bool BuildsLiterals(RqlTypeAdapter adapter) =>
             adapter.GetType().GetMethod(nameof(RqlTypeAdapter.CreateForLiteral), new[] { typeof(Type), typeof(object) })!.DeclaringType != typeof(RqlTypeAdapter);

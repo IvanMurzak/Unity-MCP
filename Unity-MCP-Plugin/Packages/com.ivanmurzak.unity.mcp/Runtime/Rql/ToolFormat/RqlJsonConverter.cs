@@ -158,13 +158,40 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 try { member = m.Getter(value); }
                 catch (Exception e) when (!(e is OutOfMemoryException)) { continue; }
                 writer.WritePropertyName(name);
-                // NaN and the infinities as text (ReflectorNet's converter for float refuses them).
-                if (member is float number && (float.IsNaN(number) || float.IsInfinity(number)))
-                    writer.WriteStringValue(number.ToString(CultureInfo.InvariantCulture));
+                if (member is float f) WriteNumber(writer, f, Shortest(f));
+                else if (member is double d) WriteNumber(writer, d, Shortest(d));
                 else
                     System.Text.Json.JsonSerializer.Serialize(writer, member, m.Type, options);
             }
             writer.WriteEndObject();
+        }
+
+        // NaN and the infinities as text (ReflectorNet's converters refuse them).
+        private static void WriteNumber(Utf8JsonWriter writer, double value, string text)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value)) writer.WriteStringValue(text);
+            else writer.WriteRawValue(text);
+        }
+
+        // The shortest text that reads back as the same number: System.Text.Json writes 1.23456f as 1.23456001 on Unity's runtimes.
+        private static string Shortest(float value)
+        {
+            for (int digits = 6; digits < 9; digits++)
+            {
+                var text = value.ToString("G" + digits, CultureInfo.InvariantCulture);
+                if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back.Equals(value)) return text;
+            }
+            return value.ToString("G9", CultureInfo.InvariantCulture);
+        }
+
+        private static string Shortest(double value)
+        {
+            for (int digits = 15; digits < 17; digits++)
+            {
+                var text = value.ToString("G" + digits, CultureInfo.InvariantCulture);
+                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back.Equals(value)) return text;
+            }
+            return value.ToString("G17", CultureInfo.InvariantCulture);
         }
 
         // What a literal sets and the objects the struct refers to (RaycastHit.collider); null = not a value of writable members.

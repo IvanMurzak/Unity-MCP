@@ -66,7 +66,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Modules
                .AddAdapter(new TransformOrPosition_Adapter());
 
             // Assets
-            ctx.AddAdapter(new UnityEngine_Material_Adapter())
+            ctx.AddAdapter(new UnityEngine_Material_EditorAdapter())
                .AddAdapter(new UnityEngine_Sprite_Adapter())
                .AddAdapter(new UnityEngine_Mesh_EditorAdapter());
         }

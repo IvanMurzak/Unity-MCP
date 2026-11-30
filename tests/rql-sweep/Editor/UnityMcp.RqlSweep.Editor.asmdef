@@ -1,0 +1,25 @@
+{
+    "name": "UnityMcp.RqlSweep.Editor",
+    "references": [
+        "com.IvanMurzak.Unity.MCP.Runtime",
+        "com.IvanMurzak.Unity.MCP.Editor",
+        "UnityMcp.RqlSweep"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "McpPlugin.dll",
+        "McpPlugin.Common.dll",
+        "ReflectorNet.dll",
+        "System.Text.Json.dll",
+        "Rql.Contracts.dll",
+        "Rql.Parser.dll",
+        "Rql.Execution.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_MCP_READY"
+    ]
+}

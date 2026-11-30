@@ -143,7 +143,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         {
             var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             Assert.IsFalse(scene.isDirty);
-            var builtIn = UnityEngine_Material_Adapter.BuiltinMaterial(UnityEngine_Material_Adapter.DefaultMaterialName);
+            var builtIn = UnityEngine_Material_EditorAdapter.BuiltinMaterial(UnityEngine_Material_Adapter.DefaultMaterialName);
             Assert.IsNotNull(builtIn);
             Assert.IsFalse(scene.isDirty, "resolving the default material dirtied the scene");
             Assert.AreEqual(0, scene.rootCount);
@@ -156,8 +156,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         [Test]
         public void EveryListedBuiltInMaterialExists()
         {
-            foreach (var name in UnityEngine_Material_Adapter.Builtins)
-                Assert.IsNotNull(UnityEngine_Material_Adapter.BuiltinMaterial(name), name);
+            foreach (var name in UnityEngine_Material_EditorAdapter.Builtins)
+                Assert.IsNotNull(UnityEngine_Material_EditorAdapter.BuiltinMaterial(name), name);
         }
 
         // color / mainTexture: the shader's main color and texture, the properties Material.color / mainTexture use.
