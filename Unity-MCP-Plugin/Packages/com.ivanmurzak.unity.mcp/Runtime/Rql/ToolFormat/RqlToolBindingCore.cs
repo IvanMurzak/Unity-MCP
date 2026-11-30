@@ -211,7 +211,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 }
                 if (!_named.Contains(t)) _named.Add(t);
                 if (info.Description == null && !typeof(UnityEngine.Object).IsAssignableFrom(t))
-                    foreach (var key in Shapes(t, info).SelectMany(keys => keys)) Ref(key.type, depth + 1); // name the key types too
+                    foreach (var type in Shapes(t, info).SelectMany(keys => keys).Select(k => k.type).Distinct()) Ref(type, depth + 1); // name the key types too
                 return Placeholder(t);
             }
 
@@ -248,7 +248,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                     else
                     {
                         sb.Append(' ').Append(string.Join(" or ", Shapes(t, info).Select(keys => "{" + string.Join(", ", keys.Select(k =>
-                            k.name + " " + Ref(k.type, 1) + (string.IsNullOrWhiteSpace(k.description) ? "" : " (" + k.description!.Trim() + ")"))) + "}")));
+                            k.name + " " + Ref(k.type, 1) + (string.IsNullOrWhiteSpace(k.description) ? "" : " (" + k.description!.Trim() + ")"))) + "}").Distinct()));
                         var typeDescription = t.GetCustomAttribute<DescriptionAttribute>()?.Description;
                         if (!string.IsNullOrWhiteSpace(typeDescription)) sb.Append(" — ").Append(typeDescription!.Trim());
                     }

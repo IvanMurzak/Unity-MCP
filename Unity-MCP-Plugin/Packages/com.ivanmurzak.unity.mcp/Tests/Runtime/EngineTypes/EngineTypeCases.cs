@@ -278,8 +278,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Refuses("Holder", "null member", "{\"position\": null}", "position");
             Refuses("Holder", "unknown member", "{\"positon\": [1, 2, 3]}", "positon");
             Refuses("ReadonlyMember", "read-only member", "{\"Fixed\": [1, 2, 3]}", "Fixed", "read-only");
-            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "EngineTypeCtorOnly");
-            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "EngineTypeSeveralConstructors");
+            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "Expected EngineTypeCtorOnly {Position Vector3}");
+            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "Expected EngineTypeSeveralConstructors {position Vector3} or {name string");
             Refuses("Nullable", "text", Text("up"), "Vector3");
         }
     }
