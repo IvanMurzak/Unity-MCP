@@ -118,8 +118,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.KnownIssue, "Rect: *: back;RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText),
             new Rule(Why.KnownIssue, "AnimationCurve: *: result;AnimationCurve: *: back;Gradient: *: result;Gradient: *: back", "RQL writes a nested curve or gradient a few levels deep, its length is read-only, and an object member skips the adapter of its type (Encoder.Inline)"),
             new Rule(Why.KnownIssue, "PropertyName: *", "a PropertyName has no members: it reads as {} and takes no text"),
-            new Rule(Why.KnownIssue, "[JsonIgnore]: *;[JsonConverter]: *", "RQL knows no System.Text.Json attributes (DEV-331)"),
-            new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path), which reads as an expression; a whole GameObjectRef then passes as a path"),
+            new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path"),
             new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type"),
             new Rule(Why.KnownIssue, "GUIStyle: *: back;Wrapper<Wrapper<Wrapper<int>>>: *;Zoo: *: result", "RQL writes a result a few levels deep: the rest is a session handle or …"),
             new Rule(Why.KnownIssue, "mathematics.quaternion: Dictionary<string, List<T>>: *;mathematics.quaternion: struct in a struct: *;mathematics.quaternion: interface member: *", "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime),
@@ -339,7 +338,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Ref("{Item1: 33, Item2: \"b\"}", () => Tuple.Create(33, "b"), "33 && b", name: "Tuple<int, string>");
             Val("{Key: 33, Value: \"b\"}", new KeyValuePair<int, string>(33, "b"), "33 && b", name: "KeyValuePair<int, string>");
             Val("\"Fire, Wind\"", Elements.Fire | Elements.Wind, "Fire && Wind", plain: true, key: "Fire, Wind");
-            Ref("{Shown: 33, Transient: 2, OutOfInspector: 3}", () => new SerializedData { Shown = 33, Transient = 2, OutOfInspector = 3 }, "33", view: d => (d.Shown, d.Transient, d.OutOfInspector, d.Hidden()));
+            Ref("{Shown: 33, OutOfInspector: 3}", () => new SerializedData { Shown = 33, OutOfInspector = 3 }, "33", view: d => (d.Shown, d.Transient, d.OutOfInspector, d.Hidden()));
+            Ref("{Shown: 33, Transient: 2}", () => null!, refuse: "Transient", give: () => new SerializedData { Shown = 33, Transient = 2 }, name: "SerializedData ([NonSerialized])", texts: "33");
             Ref("{V: 33}", () => new ObsoleteMember { V = 33 }, "33", view: o => o.V);
             Ref("{Animals: [{\"$type\": \"ExoticDog\", Age: 33}, {\"$type\": \"ExoticCat\", Purrs: true}]}",
                 () => new Zoo { Animals = { new ExoticDog { Age = 33 }, new ExoticCat { Purrs = true } } }, "33 && true", view: z => string.Join(",", z.Animals.Select(a => a.GetType().Name + a.Age + (a as ExoticCat)?.Purrs)));
@@ -347,7 +347,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Ref("{V: 1, Ignored: 2}", () => null!, refuse: "Ignored", give: () => new RqlMarked { V = 33 }, name: "RqlMarked (ignored member)", view: m => (m.V, m.Ignored, m.Locked), texts: "33");
             Ref("{V: 1, Locked: 2}", () => null!, refuse: "read-only", give: () => new RqlMarked { V = 33 }, name: "RqlMarked (read-only member)", view: m => (m.V, m.Ignored, m.Locked), texts: "33");
             Ref("{V: 1, Secret: 2}", () => null!, refuse: "Secret", give: () => new JsonMarked { V = 33 }, name: "[JsonIgnore]", view: m => (m.V, m.Secret), texts: "33");
-            Ref("\"red-1\"", () => new Code("red-1"), "red-1", name: "[JsonConverter]", view: c => c.Text);
+            Ref("\"red-1\"", () => new Code("red-1"), "red-1", name: "[JsonConverter]", key: "red-1");
             Ref("{Value: {Value: {Value: 33}}}", () => Boxes(33), "33", name: "Wrapper<Wrapper<Wrapper<int>>>");
             Val("\"C4\"", new BoardCell(2, 3), "C4", wide: true);
         }

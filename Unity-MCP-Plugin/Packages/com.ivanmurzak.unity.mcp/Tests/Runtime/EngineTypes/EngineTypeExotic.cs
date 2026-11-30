@@ -172,6 +172,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests.Exotic
     {
         public Code(string text) { Text = text; }
         public string Text { get; }
+        public override bool Equals(object? other) => other is Code c && c.Text == Text;
+        public override int GetHashCode() => Text.GetHashCode();
     }
 
     public class CodeConverter : JsonConverter<Code>

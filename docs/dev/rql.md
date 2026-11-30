@@ -62,6 +62,10 @@ An extension contributes an `IRqlModule` (discovered through `TypeCache`): adapt
 and `ctx.AddGuide(topic, markdown)`. The guide is rendered into the `unity-rql` skill, so agents learn the extension's
 sources and literals as soon as it is installed.
 
+A game's own module and adapters work in players too: `RqlRuntime` finds them in the loaded assemblies that reference
+`Rql.Execution`. Mark the module and its constructor `[UnityEngine.Scripting.Preserve]`, or High managed stripping removes it
+(`Tests/RuntimeGameTools/EngineTypeGameModule.cs`).
+
 ## Tests
 
 `Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`,
@@ -69,7 +73,7 @@ sources and literals as soon as it is installed.
 `ref()` by id, path and name) and `ObjectRefTests.cs` (ObjectRef / AssetObjectRef by id), all in Play Mode and in a
 player, `Tests/Runtime/EngineTypes/` (tools with engine-type parameters and results: every type × shape, wrong values;
 `RqlJsonConverterTests`: values without a binding; the Editor's binding and the runtime one run the same cases, known gaps
-are listed as `KnownIssues`). Local run
+are listed as rules in `EngineTypeMatrix`: a known issue fails when it no longer fails). Local run
 (project `Unity-Tests/6000.6.7f1`):
 
 ```bash
@@ -79,6 +83,12 @@ U=<Unity 6000.6.7f1 editor>
 # opt-in: run `python commands/extensions.py prepare --project Unity-Tests/6000.6.7f1` first (it adds UNITY_MCP_RUNTIME)
 "$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter "RqlRuntimeToolTests;GameObjectRefTests;ObjectRefTests" -testResults player.xml -CI true
 ```
+
+The matrix runs every type in its core shapes; `UNITY_MCP_ENGINE_TYPES_FULL=1` runs every type × shape. Goldens
+(`Tests/Goldens~`, opt-in): `UNITY_MCP_GOLDEN=check` compares what agents read byte for byte (add `..._FULL=1` for all cells),
+`=record` re-records the file of that Unity version and binding (EditMode: editor, PlayMode: runtime), `=record-full` with
+`UNITY_MCP_GOLDEN_DIR=<folder>` writes every text uncut, to diff two sides when a hash differs. Record and check under the same
+RQL pin, project and graphics mode; re-record after any intended change of a text, a rule or a row.
 
 With `-nographics` the tests that render (`[RequiresGraphicsDevice]`, category `Graphics`) are ignored; drop it to run them.
 Chain fixtures (`tests/chain-fixtures/`) record the tool list per Unity version; re-record them with
