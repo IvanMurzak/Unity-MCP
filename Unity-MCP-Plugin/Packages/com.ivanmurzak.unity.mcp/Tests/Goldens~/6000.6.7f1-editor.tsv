@@ -174,79 +174,79 @@ AnimationClip: object member	3649a9313fcf
 AnimationClip: params T[]	b837e7185fbb
 AnimationClip: property	cbb79ab95a31
 AnimationClip: struct in a struct	3ce280cb5c2d
-AnimationCurve: (int, T)	7ec3495d2fcc
-AnimationCurve: Dictionary<T, string>	1d41c923547a
-AnimationCurve: Dictionary<string, List<T>>	02ab2efad25e
-AnimationCurve: Dictionary<string, T>	708346329696
-AnimationCurve: HashSet<T>	305e229e6b30
-AnimationCurve: IEnumerable<T>	305e229e6b30
-AnimationCurve: IReadOnlyList<T>	f4e317c1c626
-AnimationCurve: KeyValuePair<string, T>	9ac9b1e3ecef
-AnimationCurve: List<List<T>>	3dbe785b7d5c
-AnimationCurve: List<T>	305e229e6b30
-AnimationCurve: List<T> empty	bc2365cbf738
-AnimationCurve: List<T>?	055bd0fbba65
-AnimationCurve: List<T>? null	28835e4051b4
-AnimationCurve: List<T?>	ccb0b6c01eb4
-AnimationCurve: T omitted default	f8b45d7fcec6
-AnimationCurve: T?	cb1abdce6fb2
-AnimationCurve: T? null	187e2c90aba3
-AnimationCurve: T? omitted	f8b45d7fcec6
-AnimationCurve: T?[]	7a4d4e86c6fa
-AnimationCurve: T[,]	b43f209e219a
-AnimationCurve: T[]	f4e317c1c626
-AnimationCurve: T[] empty	bc2365cbf738
-AnimationCurve: T[]?	055bd0fbba65
-AnimationCurve: T[]? null	28835e4051b4
-AnimationCurve: T[]? omitted	24682cd3a7c0
-AnimationCurve: T[][]	3dbe785b7d5c
-AnimationCurve: Task<List<T>>	5278c620be39
-AnimationCurve: Tuple<int, T>	9e0c15c03cc6
-AnimationCurve: T|Give	{keys:[{time:0,value:1,inTangent:0,outTangent:0,inWeight:0,outWeight:0,weightedMode:None,tangentMode:0},{time:1,value:33,inTangent:0,outTangent:0,inWeight:0,outWeight:0,weightedMode:None,tangentMode:0}],length:2,preWrapMode:ClampForever,postWrapMode:ClampForever}
+AnimationCurve: (int, T)	381859301913
+AnimationCurve: Dictionary<T, string>	fd53024c666f
+AnimationCurve: Dictionary<string, List<T>>	3601d2262109
+AnimationCurve: Dictionary<string, T>	ecb630688ec8
+AnimationCurve: HashSet<T>	c43d2950409c
+AnimationCurve: IEnumerable<T>	c43d2950409c
+AnimationCurve: IReadOnlyList<T>	3dd1218dd7c5
+AnimationCurve: KeyValuePair<string, T>	e6b01f55b85f
+AnimationCurve: List<List<T>>	19f06b00e731
+AnimationCurve: List<T>	c43d2950409c
+AnimationCurve: List<T> empty	3d44c49b0a0e
+AnimationCurve: List<T>?	e03ecef02666
+AnimationCurve: List<T>? null	239d7e5b2409
+AnimationCurve: List<T?>	7d1295cb7f17
+AnimationCurve: T omitted default	170e1bb4b7fd
+AnimationCurve: T?	0a3c337266fe
+AnimationCurve: T? null	d8279703c1ba
+AnimationCurve: T? omitted	170e1bb4b7fd
+AnimationCurve: T?[]	01fb0a148065
+AnimationCurve: T[,]	b527622af039
+AnimationCurve: T[]	3dd1218dd7c5
+AnimationCurve: T[] empty	3d44c49b0a0e
+AnimationCurve: T[]?	e03ecef02666
+AnimationCurve: T[]? null	239d7e5b2409
+AnimationCurve: T[]? omitted	dcd8a5ab3034
+AnimationCurve: T[][]	19f06b00e731
+AnimationCurve: Task<List<T>>	094bfc0bcb0c
+AnimationCurve: Tuple<int, T>	cec83668f746
+AnimationCurve: T|Give	{keys:[{time:0,value:1,inTangent:0,outTangent:0,inWeight:0,outWeight:0,weightedMode:None},{time:1,value:33,inTangent:0,outTangent:0,inWeight:0,outWeight:0,weightedMode:None}],length:2,preWrapMode:ClampForever,postWrapMode:ClampForever}
 AnimationCurve: T|arg {"value": "{keys: [{time: 0, value: 1}, {time: 1, value: 33}]}"}	took AnimationCurve[(0, 1), (1, 33)]
 AnimationCurve: T|back	Parameter validation failed for tool 'Take': 'value': member 'length' of AnimationCurve is read-only. Expected AnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}
-AnimationCurve: T|schema	§\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both, tangentMode int}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: AnimationCurve"}},"required":["value"]}
-AnimationCurve: ValueTask<T>	eb0b72273f58
-AnimationCurve: Wrapper<List<Wrapper<T>>>	3a6fac3904c4
-AnimationCurve: class in a class in a class	8994e3cb0bdc
-AnimationCurve: constructor parameter	ffe53564c765
-AnimationCurve: in a class	25c9d599eeb9
-AnimationCurve: in a struct	bd4c268193b8
-AnimationCurve: init property	ceab059b2fe6
-AnimationCurve: interface member	4277b341b5bd
-AnimationCurve: object member	437b40d0a40f
-AnimationCurve: params T[]	f4e317c1c626
-AnimationCurve: property	ba030bba04e6
-AnimationCurve: struct in a struct	7a11982d7326
+AnimationCurve: T|schema	§\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: AnimationCurve"}},"required":["value"]}
+AnimationCurve: ValueTask<T>	6e51857ca7d6
+AnimationCurve: Wrapper<List<Wrapper<T>>>	5dd5e291e56e
+AnimationCurve: class in a class in a class	1350ecc8f753
+AnimationCurve: constructor parameter	52429080cb8a
+AnimationCurve: in a class	5c3337825e7f
+AnimationCurve: in a struct	d4772bbcba85
+AnimationCurve: init property	d08c482dba56
+AnimationCurve: interface member	f51a360a0932
+AnimationCurve: object member	84566c4198ef
+AnimationCurve: params T[]	3dd1218dd7c5
+AnimationCurve: property	de5760b151fc
+AnimationCurve: struct in a struct	07d36345369b
 Animator: (int, T)	2595e6354ffc
 Animator: Dictionary<T, string>	32dcb47e0de5
 Animator: Dictionary<string, List<T>>	f36c73545a2a
 Animator: Dictionary<string, T>	465835468a3b
-Animator: HashSet<T>	4c33ff1b6299
-Animator: IEnumerable<T>	4c33ff1b6299
-Animator: IReadOnlyList<T>	c890554e2d48
+Animator: HashSet<T>	fa6ce0db175f
+Animator: IEnumerable<T>	fa6ce0db175f
+Animator: IReadOnlyList<T>	8fbd4d977627
 Animator: KeyValuePair<string, T>	7700bf1f1fc1
 Animator: List<List<T>>	37c3cf041c92
-Animator: List<T>	4c33ff1b6299
+Animator: List<T>	fa6ce0db175f
 Animator: List<T> empty	f78e609848d0
-Animator: List<T>?	a5bf226eff2b
+Animator: List<T>?	b82efcaa6212
 Animator: List<T>? null	e8fd5653c06b
-Animator: List<T?>	aaa3d9b23458
+Animator: List<T?>	bba06d19ce7b
 Animator: T omitted default	a9794a0fe391
-Animator: T?	eed4de0949e4
+Animator: T?	1504681a846f
 Animator: T? null	8539ceac7f03
 Animator: T? omitted	a9794a0fe391
-Animator: T?[]	e27a1f753b17
+Animator: T?[]	99ab0d9f7f8b
 Animator: T[,]	546caed42808
-Animator: T[]	c890554e2d48
+Animator: T[]	8fbd4d977627
 Animator: T[] empty	f78e609848d0
-Animator: T[]?	a5bf226eff2b
+Animator: T[]?	b82efcaa6212
 Animator: T[]? null	e8fd5653c06b
 Animator: T[]? omitted	1e7e32508f37
 Animator: T[][]	37c3cf041c92
-Animator: Task<List<T>>	3944b15c19c9
+Animator: Task<List<T>>	f2dca30d56ae
 Animator: Tuple<int, T>	f11eea850004
-Animator: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…16250 b77dc74be519
+Animator: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…16262 9ff37d376ba2
 Animator: T|arg {"value": "ref(\u0022Animator#ID\u0022)"}	took Animator EngineTypeMatrixTarget
 Animator: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Animator EngineTypeMatrixTarget
 Animator: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Animator EngineTypeMatrixTarget
@@ -261,7 +261,7 @@ Animator: in a struct	e9c3b8cc0fbe
 Animator: init property	1c4c60a92255
 Animator: interface member	7f6a87d28fbd
 Animator: object member	ffb8ef627003
-Animator: params T[]	c890554e2d48
+Animator: params T[]	8fbd4d977627
 Animator: property	0f6cef1f12a4
 Animator: struct in a struct	9c8228df7a9a
 AsyncOperation: (int, T)	4f8d6f865c49
@@ -356,31 +356,31 @@ AudioSource: (int, T)	8c4502be65ab
 AudioSource: Dictionary<T, string>	c23c68a56cb3
 AudioSource: Dictionary<string, List<T>>	63171b86c045
 AudioSource: Dictionary<string, T>	96a48f9d94a3
-AudioSource: HashSet<T>	83695fe61f87
-AudioSource: IEnumerable<T>	83695fe61f87
-AudioSource: IReadOnlyList<T>	434f83faa147
+AudioSource: HashSet<T>	d58fbccf8679
+AudioSource: IEnumerable<T>	d58fbccf8679
+AudioSource: IReadOnlyList<T>	6c31f3ab1807
 AudioSource: KeyValuePair<string, T>	34bf70609fd3
 AudioSource: List<List<T>>	d688696d78c0
-AudioSource: List<T>	83695fe61f87
+AudioSource: List<T>	d58fbccf8679
 AudioSource: List<T> empty	7ae30cbacb46
-AudioSource: List<T>?	5ae8b7880626
+AudioSource: List<T>?	547bd62510c6
 AudioSource: List<T>? null	b6ab294cb9a9
-AudioSource: List<T?>	303aa289308b
+AudioSource: List<T?>	8a594989b9e5
 AudioSource: T omitted default	34389db83970
-AudioSource: T?	716ad45f2ced
+AudioSource: T?	42bda9643239
 AudioSource: T? null	0484cce1debf
 AudioSource: T? omitted	34389db83970
-AudioSource: T?[]	7002bdd4fde1
+AudioSource: T?[]	c1e9bfee231f
 AudioSource: T[,]	2b670459ac03
-AudioSource: T[]	434f83faa147
+AudioSource: T[]	6c31f3ab1807
 AudioSource: T[] empty	7ae30cbacb46
-AudioSource: T[]?	5ae8b7880626
+AudioSource: T[]?	547bd62510c6
 AudioSource: T[]? null	b6ab294cb9a9
 AudioSource: T[]? omitted	4d89bb061dd5
 AudioSource: T[][]	d688696d78c0
-AudioSource: Task<List<T>>	415120875a0b
+AudioSource: Task<List<T>>	26098c8e608f
 AudioSource: Tuple<int, T>	d9e6b8141e08
-AudioSource: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13402 77953ab2d617
+AudioSource: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13414 f4ea25c7b01d
 AudioSource: T|arg {"value": "ref(\u0022AudioSource#ID\u0022)"}	took AudioSource EngineTypeMatrixTarget
 AudioSource: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took AudioSource EngineTypeMatrixTarget
 AudioSource: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took AudioSource EngineTypeMatrixTarget
@@ -395,38 +395,38 @@ AudioSource: in a struct	7c95f0df798d
 AudioSource: init property	ca0615775c4e
 AudioSource: interface member	df9309cfc9fc
 AudioSource: object member	946d64a71134
-AudioSource: params T[]	434f83faa147
+AudioSource: params T[]	6c31f3ab1807
 AudioSource: property	933c8db65dfa
 AudioSource: struct in a struct	6a3d827f3f6b
 Behaviour: (int, T)	d863c7a44538
 Behaviour: Dictionary<T, string>	e12665004c0d
 Behaviour: Dictionary<string, List<T>>	b0103e10692e
 Behaviour: Dictionary<string, T>	6a77a7fe34d8
-Behaviour: HashSet<T>	c25ec5a7669a
-Behaviour: IEnumerable<T>	c25ec5a7669a
-Behaviour: IReadOnlyList<T>	67be902d3b44
+Behaviour: HashSet<T>	e2f78ab7aa5e
+Behaviour: IEnumerable<T>	e2f78ab7aa5e
+Behaviour: IReadOnlyList<T>	2876f9ca29a7
 Behaviour: KeyValuePair<string, T>	c9c5f45ca0aa
 Behaviour: List<List<T>>	906048790848
-Behaviour: List<T>	c25ec5a7669a
+Behaviour: List<T>	e2f78ab7aa5e
 Behaviour: List<T> empty	19040d6d6d4e
-Behaviour: List<T>?	808533ceb8ef
+Behaviour: List<T>?	f1faa13d75ef
 Behaviour: List<T>? null	0844b8d05e6d
-Behaviour: List<T?>	26779753aafb
+Behaviour: List<T?>	56ed509c7477
 Behaviour: T omitted default	67d28037617b
-Behaviour: T?	a292d8202cd7
+Behaviour: T?	5e08327b6b21
 Behaviour: T? null	bd048fc865aa
 Behaviour: T? omitted	67d28037617b
-Behaviour: T?[]	d35750e5387d
+Behaviour: T?[]	4a74108985cb
 Behaviour: T[,]	11e5ad08a21f
-Behaviour: T[]	67be902d3b44
+Behaviour: T[]	2876f9ca29a7
 Behaviour: T[] empty	19040d6d6d4e
-Behaviour: T[]?	808533ceb8ef
+Behaviour: T[]?	f1faa13d75ef
 Behaviour: T[]? null	0844b8d05e6d
 Behaviour: T[]? omitted	ffef3a993b8a
 Behaviour: T[][]	906048790848
-Behaviour: Task<List<T>>	b5b79e146aef
+Behaviour: Task<List<T>>	137146374125
 Behaviour: Tuple<int, T>	ea7af2abc821
-Behaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13645 a17f9e5ba964
+Behaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13657 12b2ada196bf
 Behaviour: T|arg {"value": "ref(\u0022Light#ID\u0022)"}	took Light EngineTypeMatrixTarget
 Behaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Light EngineTypeMatrixTarget
 Behaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Light EngineTypeMatrixTarget
@@ -441,7 +441,7 @@ Behaviour: in a struct	20c57788ada2
 Behaviour: init property	7852672d311a
 Behaviour: interface member	256f7b9227da
 Behaviour: object member	1685fccac1eb
-Behaviour: params T[]	67be902d3b44
+Behaviour: params T[]	2876f9ca29a7
 Behaviour: property	59875e3efe91
 Behaviour: struct in a struct	518362974785
 BoardCell: (int, T)	509eb09b7f48
@@ -621,169 +621,169 @@ BoundsInt: object member	bb0949560fbc
 BoundsInt: params T[]	fae2e4cb8792
 BoundsInt: property	3677a3cd5dec
 BoundsInt: struct in a struct	dabfe0f446ae
-BoxCollider: (int, T)	eb1c1d58b147
+BoxCollider: (int, T)	1b2884db4add
 BoxCollider: Dictionary<T, string>	f156891960b5
-BoxCollider: Dictionary<string, List<T>>	6e33633a56ed
-BoxCollider: Dictionary<string, T>	a0f9334c2c71
-BoxCollider: HashSet<T>	2eb4a3a298dc
-BoxCollider: IEnumerable<T>	2eb4a3a298dc
-BoxCollider: IReadOnlyList<T>	ef439ce9337f
-BoxCollider: KeyValuePair<string, T>	aca8968be1e7
-BoxCollider: List<List<T>>	b2e98a28914d
-BoxCollider: List<T>	2eb4a3a298dc
+BoxCollider: Dictionary<string, List<T>>	422099559632
+BoxCollider: Dictionary<string, T>	608afe46715a
+BoxCollider: HashSet<T>	1e3710176d54
+BoxCollider: IEnumerable<T>	1e3710176d54
+BoxCollider: IReadOnlyList<T>	9f2a321d9c86
+BoxCollider: KeyValuePair<string, T>	a492d4979394
+BoxCollider: List<List<T>>	adac7ddecc49
+BoxCollider: List<T>	1e3710176d54
 BoxCollider: List<T> empty	ad0f1d3b545d
-BoxCollider: List<T>?	d57d412634ce
+BoxCollider: List<T>?	326765aee0dc
 BoxCollider: List<T>? null	20b1370d985f
-BoxCollider: List<T?>	6b5dee537173
+BoxCollider: List<T?>	d2afe48189a0
 BoxCollider: T omitted default	cbc3d06637b2
-BoxCollider: T?	5d112258c415
+BoxCollider: T?	4d9648a7af34
 BoxCollider: T? null	20de9fd21765
 BoxCollider: T? omitted	cbc3d06637b2
-BoxCollider: T?[]	5d1bfa1fe95d
-BoxCollider: T[,]	3011abab4804
-BoxCollider: T[]	ef439ce9337f
+BoxCollider: T?[]	79dd25585686
+BoxCollider: T[,]	2bc3fc0e8927
+BoxCollider: T[]	9f2a321d9c86
 BoxCollider: T[] empty	ad0f1d3b545d
-BoxCollider: T[]?	d57d412634ce
+BoxCollider: T[]?	326765aee0dc
 BoxCollider: T[]? null	20b1370d985f
 BoxCollider: T[]? omitted	acab745bb1c0
-BoxCollider: T[][]	b2e98a28914d
-BoxCollider: Task<List<T>>	feb124cd2f8b
-BoxCollider: Tuple<int, T>	b84dd223d941
-BoxCollider: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…17248 d7edc830d86e
+BoxCollider: T[][]	adac7ddecc49
+BoxCollider: Task<List<T>>	f518aba231f3
+BoxCollider: Tuple<int, T>	75e8b9f5a09b
+BoxCollider: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…17251 fcd608891c79
 BoxCollider: T|arg {"value": "ref(\u0022BoxCollider#ID\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 BoxCollider: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 BoxCollider: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 BoxCollider: T|back	took BoxCollider EngineTypeMatrixTarget
 BoxCollider: T|schema	§\nBoxCollider — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("BoxCollider#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: BoxCollider"}},"required":["value"]}
 BoxCollider: ValueTask<T>	944db78689c8
-BoxCollider: Wrapper<List<Wrapper<T>>>	a08090136595
-BoxCollider: class in a class in a class	094af8fbfc0d
-BoxCollider: constructor parameter	87205b1bb247
-BoxCollider: in a class	91c7311ab51e
-BoxCollider: in a struct	cd963c932ac4
-BoxCollider: init property	9bd31377971f
-BoxCollider: interface member	8fc0e09af249
-BoxCollider: object member	39ac635a7a28
-BoxCollider: params T[]	ef439ce9337f
-BoxCollider: property	41a968d1f4ac
-BoxCollider: struct in a struct	0876b3f2f716
-Burst: (int, T)	83d10dd469df
-Burst: Dictionary<T, string>	7217f9be1c91
-Burst: Dictionary<string, List<T>>	7321ea24c1e4
-Burst: Dictionary<string, T>	d3d304e78692
-Burst: HashSet<T>	a7179bf10007
-Burst: IEnumerable<T>	a7179bf10007
-Burst: IReadOnlyList<T>	940e024cfe21
-Burst: KeyValuePair<string, T>	27587e2f22c4
-Burst: List<List<T>>	b47de3e4aceb
-Burst: List<T>	a7179bf10007
-Burst: List<T> empty	cc0fcdc5f8b8
-Burst: List<T>?	ab6889979400
-Burst: List<T>? null	778d1e3ab7f2
-Burst: List<T?>	9ac91887841b
-Burst: T omitted default	722e9c9785dc
-Burst: T?	b3fa177c74d1
-Burst: T? null	4a15f8f5e3df
-Burst: T? omitted	9af86f4039b3
-Burst: T?[]	8c4bbb389c1c
-Burst: T[,]	7810eadda166
-Burst: T[]	940e024cfe21
-Burst: T[] empty	cc0fcdc5f8b8
-Burst: T[]?	ab6889979400
-Burst: T[]? null	778d1e3ab7f2
-Burst: T[]? omitted	cf65070a623b
-Burst: T[][]	b47de3e4aceb
-Burst: Task<List<T>>	e86ae712641e
-Burst: Tuple<int, T>	af6cfe73b0bf
-Burst: T|Give	{time:33,count:{curveScalar:0,mode:Constant,curveMultiplier:0,curveMax:null,curveMin:null,constantMax:44,constantMin:0,constant:44,curve:null},minCount:0,maxCount:44,cycleCount:1,repeatInterval:0,probability:1}
+BoxCollider: Wrapper<List<Wrapper<T>>>	d3d12e0847af
+BoxCollider: class in a class in a class	7e148facf204
+BoxCollider: constructor parameter	e204c5119fe8
+BoxCollider: in a class	a633ef0be360
+BoxCollider: in a struct	dec6096adac0
+BoxCollider: init property	6f1bb7db8a08
+BoxCollider: interface member	178061b5f751
+BoxCollider: object member	89e79b3db1c4
+BoxCollider: params T[]	9f2a321d9c86
+BoxCollider: property	568ecfd925b6
+BoxCollider: struct in a struct	7d89f6237a5f
+Burst: (int, T)	b20b7c4857f3
+Burst: Dictionary<T, string>	b7329087cab0
+Burst: Dictionary<string, List<T>>	f9bad98ce69f
+Burst: Dictionary<string, T>	540c9deab817
+Burst: HashSet<T>	7dc507d02e68
+Burst: IEnumerable<T>	7dc507d02e68
+Burst: IReadOnlyList<T>	48b539c8af9b
+Burst: KeyValuePair<string, T>	69217a373ab0
+Burst: List<List<T>>	0b8d074ccfd4
+Burst: List<T>	7dc507d02e68
+Burst: List<T> empty	6dc878780c69
+Burst: List<T>?	1a8fb36d7872
+Burst: List<T>? null	0c04c0485c70
+Burst: List<T?>	7a63b7b381fa
+Burst: T omitted default	d16ea6de6b77
+Burst: T?	a49e6e7ea851
+Burst: T? null	52aa7c3bbf83
+Burst: T? omitted	adb3aadbb4c8
+Burst: T?[]	b33b1c945aab
+Burst: T[,]	c28122b88ad9
+Burst: T[]	48b539c8af9b
+Burst: T[] empty	6dc878780c69
+Burst: T[]?	1a8fb36d7872
+Burst: T[]? null	0c04c0485c70
+Burst: T[]? omitted	2a629a394637
+Burst: T[][]	0b8d074ccfd4
+Burst: Task<List<T>>	20895c2844df
+Burst: Tuple<int, T>	795cf2014ec8
+Burst: T|Give	{time:33,count:{mode:Constant,curveMultiplier:0,curveMax:null,curveMin:null,constantMax:44,constantMin:0,constant:44,curve:null},minCount:0,maxCount:44,cycleCount:1,repeatInterval:0,probability:1}
 Burst: T|arg {"value": "{time: 33, count: {constant: 44}}"}	took Burst (33, 44)
 Burst: T|back	Parameter validation failed for tool 'Take': 'value': 'repeatInterval': repeatInterval must be greater than 0.0f: 0\nParameter name: repeatInterval. Expected Burst {time float, count MinMaxCurve, minCount int, maxCount int, cycleCount int, repeatInterval float, probability float}
-Burst: T|schema	§\nBurst {time float, count MinMaxCurve, minCount int, maxCount int, cycleCount int, repeatInterval float, probability float}\nMinMaxCurve {curveScalar float, mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight fl…759 598c1ad3483e
-Burst: ValueTask<T>	3f352d5a2905
-Burst: Wrapper<List<Wrapper<T>>>	9ff5734524e2
-Burst: class in a class in a class	c744d93f60d2
-Burst: constructor parameter	05c57662a583
-Burst: in a class	165cc48d764a
-Burst: in a struct	f9456e6a4b1b
-Burst: init property	57f5ba79b291
-Burst: interface member	e77e3591207c
-Burst: object member	ab77997e5d7d
-Burst: params T[]	940e024cfe21
-Burst: property	33b05514378d
-Burst: struct in a struct	15617f9e9764
-Button: (int, T)	1baf8312f15f
+Burst: T|schema	§\nBurst {time float, count MinMaxCurve, minCount int, maxCount int, cycleCount int, repeatInterval float, probability float}\nMinMaxCurve {mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode N…723 c23207eea12f
+Burst: ValueTask<T>	149508b0ac4a
+Burst: Wrapper<List<Wrapper<T>>>	b204b3f071e1
+Burst: class in a class in a class	b10bfb926de7
+Burst: constructor parameter	94c934b499f2
+Burst: in a class	fdee583a3b4b
+Burst: in a struct	2fd946808c42
+Burst: init property	b7dd6bfb34e9
+Burst: interface member	075ac688a3d9
+Burst: object member	df1396878238
+Burst: params T[]	48b539c8af9b
+Burst: property	7f1faa319cb2
+Burst: struct in a struct	6345e53599c0
+Button: (int, T)	800bead49639
 Button: Dictionary<T, string>	95496e3f9219
-Button: Dictionary<string, List<T>>	171b37c94515
-Button: Dictionary<string, T>	77598ff3b77e
-Button: HashSet<T>	30052a962883
-Button: IEnumerable<T>	30052a962883
-Button: IReadOnlyList<T>	6f906cd2fdcc
-Button: KeyValuePair<string, T>	b42cfc74986f
-Button: List<List<T>>	06781abe453c
-Button: List<T>	30052a962883
+Button: Dictionary<string, List<T>>	502ab5800a33
+Button: Dictionary<string, T>	311c8186db5d
+Button: HashSet<T>	fc21fa7c4415
+Button: IEnumerable<T>	fc21fa7c4415
+Button: IReadOnlyList<T>	dc13870b9fe9
+Button: KeyValuePair<string, T>	fb5a27383492
+Button: List<List<T>>	78a9e2e98c09
+Button: List<T>	fc21fa7c4415
 Button: List<T> empty	73eb59290596
-Button: List<T>?	0570627e4fe0
+Button: List<T>?	8b514f3677ec
 Button: List<T>? null	9afee0320ed6
-Button: List<T?>	84ba02c7b25d
+Button: List<T?>	cc7a711fb337
 Button: T omitted default	9f0b24b67c0a
-Button: T?	acccb1c238bd
+Button: T?	57e702182127
 Button: T? null	dcea732e992a
 Button: T? omitted	9f0b24b67c0a
-Button: T?[]	e2528eeab8c8
-Button: T[,]	9923f6036b2c
-Button: T[]	6f906cd2fdcc
+Button: T?[]	b4f252b7f29c
+Button: T[,]	9fc5b13f7bd8
+Button: T[]	dc13870b9fe9
 Button: T[] empty	73eb59290596
-Button: T[]?	0570627e4fe0
+Button: T[]?	8b514f3677ec
 Button: T[]? null	9afee0320ed6
 Button: T[]? omitted	b9f94ee364c7
-Button: T[][]	06781abe453c
-Button: Task<List<T>>	be7fe6a17a37
-Button: Tuple<int, T>	f247da2d27bf
-Button: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…45829 4051f51ee81f
+Button: T[][]	78a9e2e98c09
+Button: Task<List<T>>	2fd98e3e7f7e
+Button: Tuple<int, T>	f9443244539f
+Button: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…26144 defc2716d872
 Button: T|arg {"value": "ref(\u0022Button#ID\u0022)"}	took Button EngineTypeMatrixUi
 Button: T|back	took Button EngineTypeMatrixUi
 Button: T|schema	§\nButton — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("Button#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Button"}},"required":["value"]}
 Button: ValueTask<T>	eae883490bc2
 Button: Wrapper<List<Wrapper<T>>>	4534971142de
 Button: class in a class in a class	50efc61d6db0
-Button: constructor parameter	7db07b58b654
-Button: in a class	f16c640cd046
-Button: in a struct	ba09c94a2b14
-Button: init property	3c540748503f
-Button: interface member	8f58fb1c2217
-Button: object member	758d03ffa4d6
-Button: params T[]	6f906cd2fdcc
-Button: property	9ecdad4b1dd3
-Button: struct in a struct	051ec9d43b2b
-Camera: (int, T)	bade1f017144
+Button: constructor parameter	96a2520db1c0
+Button: in a class	cd0cbde99049
+Button: in a struct	8f783970a835
+Button: init property	80da1a344d91
+Button: interface member	501d88523bbd
+Button: object member	d307b002191b
+Button: params T[]	dc13870b9fe9
+Button: property	95b02486df0d
+Button: struct in a struct	56937b3a362d
+Camera: (int, T)	403ed603763d
 Camera: Dictionary<T, string>	f7b469cb4450
 Camera: Dictionary<string, List<T>>	1ae9402a3df8
-Camera: Dictionary<string, T>	5b3c49432b89
-Camera: HashSet<T>	963536d5177f
-Camera: IEnumerable<T>	963536d5177f
-Camera: IReadOnlyList<T>	bf559e4b5ba6
-Camera: KeyValuePair<string, T>	43353c9548c5
-Camera: List<List<T>>	93e81ba9cb85
-Camera: List<T>	963536d5177f
+Camera: Dictionary<string, T>	3b9aa08bad54
+Camera: HashSet<T>	44c8134154d5
+Camera: IEnumerable<T>	44c8134154d5
+Camera: IReadOnlyList<T>	d9774e49bfa3
+Camera: KeyValuePair<string, T>	26d6428dda5e
+Camera: List<List<T>>	f91e81856925
+Camera: List<T>	44c8134154d5
 Camera: List<T> empty	39e641c546bb
-Camera: List<T>?	96804a5fccd1
+Camera: List<T>?	392f2f53ed3d
 Camera: List<T>? null	c3df58c3f4db
-Camera: List<T?>	4e45ac8d6ca0
+Camera: List<T?>	0e61a8d9c75f
 Camera: T omitted default	9102de32e3cc
-Camera: T?	02c4b3acf9e0
+Camera: T?	935a17f7c27e
 Camera: T? null	df33f9463acf
 Camera: T? omitted	9102de32e3cc
-Camera: T?[]	c51c5ad8471e
-Camera: T[,]	539da1a8344b
-Camera: T[]	bf559e4b5ba6
+Camera: T?[]	dd7f8b0ac965
+Camera: T[,]	120564aa4cd4
+Camera: T[]	d9774e49bfa3
 Camera: T[] empty	39e641c546bb
-Camera: T[]?	96804a5fccd1
+Camera: T[]?	392f2f53ed3d
 Camera: T[]? null	c3df58c3f4db
 Camera: T[]? omitted	b1b657d5a1e6
-Camera: T[][]	93e81ba9cb85
-Camera: Task<List<T>>	9d9ab308c3bd
-Camera: Tuple<int, T>	d09fbfc140e6
-Camera: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…14584 2f375e6463f0
+Camera: T[][]	f91e81856925
+Camera: Task<List<T>>	5fa8314ed793
+Camera: Tuple<int, T>	6e7fb4b45a8a
+Camera: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…14532 704cd3192dfd
 Camera: T|arg {"value": "ref(\u0022Camera#ID\u0022)"}	took Camera EngineTypeMatrixTarget
 Camera: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Camera EngineTypeMatrixTarget
 Camera: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Camera EngineTypeMatrixTarget
@@ -792,88 +792,88 @@ Camera: T|schema	§\nCamera — give one as unity.find("Name") or unity.find("Ro
 Camera: ValueTask<T>	88d5beb4b60a
 Camera: Wrapper<List<Wrapper<T>>>	125cbb45989e
 Camera: class in a class in a class	97dba8af8041
-Camera: constructor parameter	3a9dea9d33bc
-Camera: in a class	d4a67096fff3
-Camera: in a struct	3f2d807b644b
-Camera: init property	72e5c9bbf2f3
+Camera: constructor parameter	0eca9351dbab
+Camera: in a class	92c405e4c73a
+Camera: in a struct	eba583799699
+Camera: init property	179079ee6238
 Camera: interface member	5a3654a23764
-Camera: object member	8f8d316d05cc
-Camera: params T[]	bf559e4b5ba6
-Camera: property	0dd9545f8ad4
+Camera: object member	c34adb79e1b9
+Camera: params T[]	d9774e49bfa3
+Camera: property	56dbb0d20141
 Camera: struct in a struct	8488b5649fd4
-Canvas: (int, T)	0dc76e63aafe
+Canvas: (int, T)	500f95dc5505
 Canvas: Dictionary<T, string>	c831ad952e2d
 Canvas: Dictionary<string, List<T>>	f9892f518a85
-Canvas: Dictionary<string, T>	88d6b59d745f
-Canvas: HashSet<T>	b06b004e29ba
-Canvas: IEnumerable<T>	b06b004e29ba
-Canvas: IReadOnlyList<T>	db09d4787527
-Canvas: KeyValuePair<string, T>	d79736d32636
-Canvas: List<List<T>>	648c4c91d022
-Canvas: List<T>	b06b004e29ba
+Canvas: Dictionary<string, T>	7b6702bfd6e8
+Canvas: HashSet<T>	3c6a7522e173
+Canvas: IEnumerable<T>	3c6a7522e173
+Canvas: IReadOnlyList<T>	09cb56d93e8b
+Canvas: KeyValuePair<string, T>	f8c9acad60ef
+Canvas: List<List<T>>	36d026908b5f
+Canvas: List<T>	3c6a7522e173
 Canvas: List<T> empty	08eece69c14c
-Canvas: List<T>?	ffd263a17b51
+Canvas: List<T>?	be6502e463a5
 Canvas: List<T>? null	a10191c15c6b
-Canvas: List<T?>	dc350e460516
+Canvas: List<T?>	34409c9de6d4
 Canvas: T omitted default	6e6ba769d5c1
-Canvas: T?	52d7f150a416
+Canvas: T?	12d460c0d453
 Canvas: T? null	4ed189e93605
 Canvas: T? omitted	6e6ba769d5c1
-Canvas: T?[]	0423cbe2f54e
-Canvas: T[,]	0e9c813fbb58
-Canvas: T[]	db09d4787527
+Canvas: T?[]	6164158fe160
+Canvas: T[,]	7d582ba54395
+Canvas: T[]	09cb56d93e8b
 Canvas: T[] empty	08eece69c14c
-Canvas: T[]?	ffd263a17b51
+Canvas: T[]?	be6502e463a5
 Canvas: T[]? null	a10191c15c6b
 Canvas: T[]? omitted	59c15c02961e
-Canvas: T[][]	648c4c91d022
-Canvas: Task<List<T>>	b735e0f2faf4
-Canvas: Tuple<int, T>	3c1bb796a547
-Canvas: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…9592 1cc4185842bd
+Canvas: T[][]	36d026908b5f
+Canvas: Task<List<T>>	ceddce04badb
+Canvas: Tuple<int, T>	826f0a44c759
+Canvas: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…9468 772149b4a39c
 Canvas: T|arg {"value": "ref(\u0022Canvas#ID\u0022)"}	took Canvas EngineTypeMatrixUi
 Canvas: T|back	took Canvas EngineTypeMatrixUi
 Canvas: T|schema	§\nCanvas — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("Canvas#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Canvas"}},"required":["value"]}
 Canvas: ValueTask<T>	31452d335148
 Canvas: Wrapper<List<Wrapper<T>>>	22ef70ccd72a
 Canvas: class in a class in a class	dbc43fcdd1f4
-Canvas: constructor parameter	348ca1e2cc81
-Canvas: in a class	b1740c36c6c4
-Canvas: in a struct	643a3ed6f595
-Canvas: init property	e929586584da
+Canvas: constructor parameter	f6abcb24d73c
+Canvas: in a class	b83e8f6e39be
+Canvas: in a struct	456c44782be8
+Canvas: init property	9ec24260c5ce
 Canvas: interface member	526b281a12aa
-Canvas: object member	6ebe5261389d
-Canvas: params T[]	db09d4787527
-Canvas: property	9935c4ce3d78
+Canvas: object member	b815768304c4
+Canvas: params T[]	09cb56d93e8b
+Canvas: property	4353c1f2ade9
 Canvas: struct in a struct	0ec6e07d6f69
 CanvasGroup: (int, T)	3887a4b8a68d
 CanvasGroup: Dictionary<T, string>	3478be47f0fa
 CanvasGroup: Dictionary<string, List<T>>	3eaab7b853c7
 CanvasGroup: Dictionary<string, T>	99838f3c91ed
-CanvasGroup: HashSet<T>	1bf422142bf9
-CanvasGroup: IEnumerable<T>	1bf422142bf9
-CanvasGroup: IReadOnlyList<T>	0aa71e02eef7
+CanvasGroup: HashSet<T>	b40dc2d1797c
+CanvasGroup: IEnumerable<T>	b40dc2d1797c
+CanvasGroup: IReadOnlyList<T>	0cb47e496afa
 CanvasGroup: KeyValuePair<string, T>	ed546aeefbd3
 CanvasGroup: List<List<T>>	e17c9cae578f
-CanvasGroup: List<T>	1bf422142bf9
+CanvasGroup: List<T>	b40dc2d1797c
 CanvasGroup: List<T> empty	f09cb1b46363
-CanvasGroup: List<T>?	7a7a102e3523
+CanvasGroup: List<T>?	75ca0e73fb7f
 CanvasGroup: List<T>? null	593786bc6a25
-CanvasGroup: List<T?>	b6ee06d6153b
+CanvasGroup: List<T?>	53e92f999dfd
 CanvasGroup: T omitted default	cfb6c6cc384d
-CanvasGroup: T?	56a3e377c618
+CanvasGroup: T?	8d85430b1d07
 CanvasGroup: T? null	97125ad7d34e
 CanvasGroup: T? omitted	cfb6c6cc384d
-CanvasGroup: T?[]	942a8f40de4f
+CanvasGroup: T?[]	75b8d24c243c
 CanvasGroup: T[,]	b9a98988aee1
-CanvasGroup: T[]	0aa71e02eef7
+CanvasGroup: T[]	0cb47e496afa
 CanvasGroup: T[] empty	f09cb1b46363
-CanvasGroup: T[]?	7a7a102e3523
+CanvasGroup: T[]?	75ca0e73fb7f
 CanvasGroup: T[]? null	593786bc6a25
 CanvasGroup: T[]? omitted	de8f5a33849b
 CanvasGroup: T[][]	e17c9cae578f
-CanvasGroup: Task<List<T>>	5ebc0560c7b2
+CanvasGroup: Task<List<T>>	f0b24a8e7120
 CanvasGroup: Tuple<int, T>	85d7baf413d4
-CanvasGroup: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…9416 caafddb0dec8
+CanvasGroup: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…9326 723ac3a13ff8
 CanvasGroup: T|arg {"value": "ref(\u0022CanvasGroup#ID\u0022)"}	took CanvasGroup EngineTypeMatrixUi
 CanvasGroup: T|back	took CanvasGroup EngineTypeMatrixUi
 CanvasGroup: T|schema	§\nCanvasGroup — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("CanvasGroup#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: CanvasGroup"}},"required":["value"]}
@@ -886,7 +886,7 @@ CanvasGroup: in a struct	b1633b7db516
 CanvasGroup: init property	8a4281a7b3e5
 CanvasGroup: interface member	030fde14363a
 CanvasGroup: object member	3b76561cf871
-CanvasGroup: params T[]	0aa71e02eef7
+CanvasGroup: params T[]	0cb47e496afa
 CanvasGroup: property	1c3a1ac7c544
 CanvasGroup: struct in a struct	9b6a73891f7a
 Char: (int, T)	451c9a8a62ee
@@ -933,52 +933,52 @@ Char: object member	c039527f2b27
 Char: params T[]	fa3b7eb0b1c2
 Char: property	ee76df1cde85
 Char: struct in a struct	22ffa8a19d94
-Collider: (int, T)	55b149b8bd61
+Collider: (int, T)	988efe2eb3e8
 Collider: Dictionary<T, string>	21aecbfbd063
-Collider: Dictionary<string, List<T>>	9d3fcbca9a29
-Collider: Dictionary<string, T>	513c01837d8b
-Collider: HashSet<T>	32ec6c47977f
-Collider: IEnumerable<T>	32ec6c47977f
-Collider: IReadOnlyList<T>	6d99f527fd96
-Collider: KeyValuePair<string, T>	0d41de4811bc
-Collider: List<List<T>>	b670183ec5fc
-Collider: List<T>	32ec6c47977f
+Collider: Dictionary<string, List<T>>	b7ac65a7f030
+Collider: Dictionary<string, T>	c05bc88959c7
+Collider: HashSet<T>	643af53432c5
+Collider: IEnumerable<T>	643af53432c5
+Collider: IReadOnlyList<T>	fb830eaea9bd
+Collider: KeyValuePair<string, T>	5c80e23280ab
+Collider: List<List<T>>	f07711a76629
+Collider: List<T>	643af53432c5
 Collider: List<T> empty	263354421a57
-Collider: List<T>?	ad4f52888cc3
+Collider: List<T>?	95b6c1bb3166
 Collider: List<T>? null	077ab11e9bbb
-Collider: List<T?>	55d57c8b4cb7
+Collider: List<T?>	3b59c873d856
 Collider: T omitted default	2a00f9043322
-Collider: T?	3922bf003738
+Collider: T?	4eb703a207bb
 Collider: T? null	ae299cd2db0b
 Collider: T? omitted	2a00f9043322
-Collider: T?[]	4307ec547378
-Collider: T[,]	9357d49d5779
-Collider: T[]	6d99f527fd96
+Collider: T?[]	2c4354798839
+Collider: T[,]	c9b025f77ae1
+Collider: T[]	fb830eaea9bd
 Collider: T[] empty	263354421a57
-Collider: T[]?	ad4f52888cc3
+Collider: T[]?	95b6c1bb3166
 Collider: T[]? null	077ab11e9bbb
 Collider: T[]? omitted	fad9e84dfa9f
-Collider: T[][]	b670183ec5fc
-Collider: Task<List<T>>	e2027a057b02
-Collider: Tuple<int, T>	c4b09ce1d08c
-Collider: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…17248 d7edc830d86e
+Collider: T[][]	f07711a76629
+Collider: Task<List<T>>	d55cf8d04b8e
+Collider: Tuple<int, T>	68bccaf2a277
+Collider: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…17251 fcd608891c79
 Collider: T|arg {"value": "ref(\u0022BoxCollider#ID\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 Collider: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 Collider: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took BoxCollider EngineTypeMatrixTarget
 Collider: T|back	took BoxCollider EngineTypeMatrixTarget
 Collider: T|schema	§\nCollider — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("Collider#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Collider"}},"required":["value"]}
 Collider: ValueTask<T>	baf5e7a8017f
-Collider: Wrapper<List<Wrapper<T>>>	b1d16d4c9dc2
-Collider: class in a class in a class	387714154ce0
-Collider: constructor parameter	731c2bf79808
-Collider: in a class	e2a957c335cd
-Collider: in a struct	3600f9626cde
-Collider: init property	860c4f0131f6
-Collider: interface member	92c38ba5556a
-Collider: object member	39ac635a7a28
-Collider: params T[]	6d99f527fd96
-Collider: property	6655b1146631
-Collider: struct in a struct	64c0b659840f
+Collider: Wrapper<List<Wrapper<T>>>	436ee1409bf7
+Collider: class in a class in a class	396cc2c6b91c
+Collider: constructor parameter	a2b3fc7422f4
+Collider: in a class	9679e172d2b6
+Collider: in a struct	031d1ceb0b41
+Collider: init property	d8b25b17fdf5
+Collider: interface member	6ef0f3898d70
+Collider: object member	89e79b3db1c4
+Collider: params T[]	fb830eaea9bd
+Collider: property	95084473d64b
+Collider: struct in a struct	62510411e563
 Color32: (int, T)	a79953f54cdf
 Color32: Dictionary<T, string>	d133890c6f1c
 Color32: Dictionary<string, List<T>>	92724b0be826
@@ -1072,31 +1072,31 @@ Component: (int, T)	deed6536e073
 Component: Dictionary<T, string>	394f910fd4a8
 Component: Dictionary<string, List<T>>	b7439129ef84
 Component: Dictionary<string, T>	dfdba9cd9a9b
-Component: HashSet<T>	947e7cb01ace
-Component: IEnumerable<T>	947e7cb01ace
-Component: IReadOnlyList<T>	03263ff23419
+Component: HashSet<T>	0ec92274d094
+Component: IEnumerable<T>	0ec92274d094
+Component: IReadOnlyList<T>	d4c542ac3819
 Component: KeyValuePair<string, T>	452d665876ea
 Component: List<List<T>>	c006b478eb33
-Component: List<T>	947e7cb01ace
+Component: List<T>	0ec92274d094
 Component: List<T> empty	16198ea5961c
-Component: List<T>?	ff9de239848b
+Component: List<T>?	b51dad4be4e6
 Component: List<T>? null	c2f2a9c50d84
-Component: List<T?>	f49f278a8272
+Component: List<T?>	ea63e0b24040
 Component: T omitted default	1284983252b1
-Component: T?	eea5766735f9
+Component: T?	c95a79728182
 Component: T? null	aa9a7cbd5a13
 Component: T? omitted	1284983252b1
-Component: T?[]	0af3aa2eb8ba
+Component: T?[]	e4592b53da92
 Component: T[,]	1a29336376ad
-Component: T[]	03263ff23419
+Component: T[]	d4c542ac3819
 Component: T[] empty	16198ea5961c
-Component: T[]?	ff9de239848b
+Component: T[]?	b51dad4be4e6
 Component: T[]? null	c2f2a9c50d84
 Component: T[]? omitted	b3a9437bf4dd
 Component: T[][]	c006b478eb33
-Component: Task<List<T>>	c6a74c9f927a
+Component: Task<List<T>>	b2030afdc9f6
 Component: Tuple<int, T>	e1fc4ba61967
-Component: T|Give	{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(…11391 0358d657f656
+Component: T|Give	{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(…11403 d9f4511cc04d
 Component: T|arg {"value": "ref(\u0022Transform#ID\u0022)"}	took Transform EngineTypeMatrixTarget
 Component: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Transform EngineTypeMatrixTarget
 Component: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Transform EngineTypeMatrixTarget
@@ -1111,7 +1111,7 @@ Component: in a struct	297124c8d436
 Component: init property	c9671e2f05a8
 Component: interface member	21aaafced8be
 Component: object member	e72e75fdbfa1
-Component: params T[]	03263ff23419
+Component: params T[]	d4c542ac3819
 Component: property	95c60d7f39b8
 Component: struct in a struct	de2a5242a5b8
 ContactPoint: (int, T)	a69b2ebfed1c
@@ -1605,31 +1605,31 @@ ExoticBehaviour: (int, T)	668c8c172ed9
 ExoticBehaviour: Dictionary<T, string>	a9948d6a8744
 ExoticBehaviour: Dictionary<string, List<T>>	aba9475fce73
 ExoticBehaviour: Dictionary<string, T>	33980a4a1a4b
-ExoticBehaviour: HashSet<T>	827f0a31ba54
-ExoticBehaviour: IEnumerable<T>	827f0a31ba54
-ExoticBehaviour: IReadOnlyList<T>	c9c17f3e50d6
+ExoticBehaviour: HashSet<T>	c7b603719714
+ExoticBehaviour: IEnumerable<T>	c7b603719714
+ExoticBehaviour: IReadOnlyList<T>	e56d69399680
 ExoticBehaviour: KeyValuePair<string, T>	50d480a3cb2a
 ExoticBehaviour: List<List<T>>	7a61c1865735
-ExoticBehaviour: List<T>	827f0a31ba54
+ExoticBehaviour: List<T>	c7b603719714
 ExoticBehaviour: List<T> empty	ea4ef774de28
-ExoticBehaviour: List<T>?	46c27899097e
+ExoticBehaviour: List<T>?	c2be115ec009
 ExoticBehaviour: List<T>? null	020ff583a3a4
-ExoticBehaviour: List<T?>	aec5469ac2e7
+ExoticBehaviour: List<T?>	1b7460e09d57
 ExoticBehaviour: T omitted default	53f903f732a4
-ExoticBehaviour: T?	3cd61965b666
+ExoticBehaviour: T?	1d3da328c8f2
 ExoticBehaviour: T? null	45e538472ba1
 ExoticBehaviour: T? omitted	53f903f732a4
-ExoticBehaviour: T?[]	a9be346fd0c5
+ExoticBehaviour: T?[]	1335c2f8438d
 ExoticBehaviour: T[,]	217cbdb3aae3
-ExoticBehaviour: T[]	c9c17f3e50d6
+ExoticBehaviour: T[]	e56d69399680
 ExoticBehaviour: T[] empty	ea4ef774de28
-ExoticBehaviour: T[]?	46c27899097e
+ExoticBehaviour: T[]?	c2be115ec009
 ExoticBehaviour: T[]? null	020ff583a3a4
 ExoticBehaviour: T[]? omitted	f4fa6094e324
 ExoticBehaviour: T[][]	7a61c1865735
-ExoticBehaviour: Task<List<T>>	19cc3920cea9
+ExoticBehaviour: Task<List<T>>	ae75c001bfbd
 ExoticBehaviour: Tuple<int, T>	5d514cf24f04
-ExoticBehaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13495 d8ceb9ae470c
+ExoticBehaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13507 864f319836dd
 ExoticBehaviour: T|arg {"value": "ref(\u0022ExoticBehaviour#ID\u0022)"}	took ExoticBehaviour EngineTypeMatrixTarget
 ExoticBehaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took ExoticBehaviour EngineTypeMatrixTarget
 ExoticBehaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took ExoticBehaviour EngineTypeMatrixTarget
@@ -1644,7 +1644,7 @@ ExoticBehaviour: in a struct	d273098ff97e
 ExoticBehaviour: init property	743848637304
 ExoticBehaviour: interface member	e8475d0ae5d8
 ExoticBehaviour: object member	8089aba9fa15
-ExoticBehaviour: params T[]	c9c17f3e50d6
+ExoticBehaviour: params T[]	e56d69399680
 ExoticBehaviour: property	3b2c9fbfd25d
 ExoticBehaviour: struct in a struct	c0d0fd55d2db
 Func<int, string>: (int, T)	2b77fba00e89
@@ -1735,50 +1735,50 @@ GUIContent: object member	8a8186345606
 GUIContent: params T[]	fa27d4b9fa3f
 GUIContent: property	5dbc21003edc
 GUIContent: struct in a struct	0b3c0e00d77f
-GUIStyle: (int, T)	964398db1f35
-GUIStyle: Dictionary<T, string>	a6f23ba2acc8
-GUIStyle: Dictionary<string, List<T>>	2ebc94385ed0
-GUIStyle: Dictionary<string, T>	68a87e0dbbf4
-GUIStyle: HashSet<T>	843e028157ed
-GUIStyle: IEnumerable<T>	843e028157ed
-GUIStyle: IReadOnlyList<T>	3f440938ffc8
-GUIStyle: KeyValuePair<string, T>	1430fa82997c
-GUIStyle: List<List<T>>	94676ec726c0
-GUIStyle: List<T>	843e028157ed
-GUIStyle: List<T> empty	1854ea216f00
-GUIStyle: List<T>?	422c0fff033c
-GUIStyle: List<T>? null	7bfbd195b408
-GUIStyle: List<T?>	57643547b863
-GUIStyle: T omitted default	57f6cf502da4
-GUIStyle: T?	28f09937e3b4
-GUIStyle: T? null	acbd96de4149
-GUIStyle: T? omitted	57f6cf502da4
-GUIStyle: T?[]	747bee440abd
-GUIStyle: T[,]	3cda49f8fdf3
-GUIStyle: T[]	3f440938ffc8
-GUIStyle: T[] empty	1854ea216f00
-GUIStyle: T[]?	422c0fff033c
-GUIStyle: T[]? null	7bfbd195b408
-GUIStyle: T[]? omitted	b201d84ee4e5
-GUIStyle: T[][]	94676ec726c0
-GUIStyle: Task<List<T>>	82643797221d
-GUIStyle: Tuple<int, T>	8c402809d40e
-GUIStyle: T|Give	{font:null,imagePosition:ImageLeft,alignment:UpperLeft,wordWrap:false,clipping:Overflow,contentOffset:"(0, 0)",fixedWidth:0,fixedHeight:0,stretchWidth:true,stretchHeight:false,fontSize:33,fontStyle:Normal,richText:true,clipOffset:"(0, 0)",name:"",normal:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},hover:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},active:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},onNormal:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},onHover:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:…1123 0153aadfc8d3
+GUIStyle: (int, T)	14ec041d1b58
+GUIStyle: Dictionary<T, string>	74ef8ca7082f
+GUIStyle: Dictionary<string, List<T>>	81b4a8a2f02b
+GUIStyle: Dictionary<string, T>	d126e69d4059
+GUIStyle: HashSet<T>	bd318af532c3
+GUIStyle: IEnumerable<T>	bd318af532c3
+GUIStyle: IReadOnlyList<T>	79634ffa543f
+GUIStyle: KeyValuePair<string, T>	981827168ab0
+GUIStyle: List<List<T>>	4b8a0969ae19
+GUIStyle: List<T>	bd318af532c3
+GUIStyle: List<T> empty	0e6b97dd78a8
+GUIStyle: List<T>?	06a257501231
+GUIStyle: List<T>? null	3204fde8fa95
+GUIStyle: List<T?>	2fa7878ce192
+GUIStyle: T omitted default	f4a8bbabb248
+GUIStyle: T?	5d24c249684a
+GUIStyle: T? null	484cf131f710
+GUIStyle: T? omitted	f4a8bbabb248
+GUIStyle: T?[]	9f3747d99798
+GUIStyle: T[,]	7fe2f87d7a18
+GUIStyle: T[]	79634ffa543f
+GUIStyle: T[] empty	0e6b97dd78a8
+GUIStyle: T[]?	06a257501231
+GUIStyle: T[]? null	3204fde8fa95
+GUIStyle: T[]? omitted	c06de1021793
+GUIStyle: T[][]	4b8a0969ae19
+GUIStyle: Task<List<T>>	962b434e9bc2
+GUIStyle: Tuple<int, T>	4a52f8a0101f
+GUIStyle: T|Give	{font:null,imagePosition:ImageLeft,alignment:UpperLeft,wordWrap:false,clipping:Overflow,contentOffset:"(0, 0)",fixedWidth:0,fixedHeight:0,stretchWidth:true,stretchHeight:false,fontSize:33,fontStyle:Normal,richText:true,name:"",normal:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},hover:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},active:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},onNormal:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},onHover:{background:null,textColor:"(0, 0, 0, 1)",scaledBackgrounds:[]},onActive:{backgr…1103 66533fda5a4d
 GUIStyle: T|arg {"value": "{fontSize: 33}"}	took GUIStyle 33
-GUIStyle: T|back	Parameter validation failed for tool 'Take': 'value': 'border': member 'horizontal' of RectOffset is read-only. Expected GUIStyle {font Font, imagePosition ImageLeft|ImageAbove|ImageOnly|TextOnly, alignment UpperLeft|UpperCenter|UpperRight|MiddleLeft|MiddleCenter|MiddleRight|LowerLeft|LowerCenter|LowerRight, wordWrap bool, clipping Overflow|Clip|Ellipsis, contentOffset Vector2, fixedWidth float, fixedHeight float, stretchWidth bool, stretchHeight bool, fontSize int, fontStyle Normal|Bold|Italic|BoldAndItalic, richText bool, clipOffset Vector2, name string, normal GUIStyleState, hover GUIStyleS…825 64b97e774660
-GUIStyle: T|schema	§\nGUIStyle {font Font, imagePosition ImageLeft|ImageAbove|ImageOnly|TextOnly, alignment UpperLeft|UpperCenter|UpperRight|MiddleLeft|MiddleCenter|MiddleRight|LowerLeft|LowerCenter|LowerRight, wordWrap bool, clipping Overflow|Clip|Ellipsis, contentOffset Vector2, fixedWidth float, fixedHeight float, stretchWidth bool, stretchHeight bool, fontSize int, fontStyle Normal|Bold|Italic|BoldAndItalic, richText bool, clipOffset Vector2, name string, normal GUIStyleState, hover GUIStyleState, active GUIStyleState, onNormal GUIStyleState, onHover GUIStyleState, onActive GUIStyleState, focused GUIStyleStat…1290 e13f6ea88d33
-GUIStyle: ValueTask<T>	2e5640ab367e
-GUIStyle: Wrapper<List<Wrapper<T>>>	63ba4e40c99a
-GUIStyle: class in a class in a class	041ff10203b8
-GUIStyle: constructor parameter	510f42832388
-GUIStyle: in a class	65ff4fbdeaf6
-GUIStyle: in a struct	20976c4e473c
-GUIStyle: init property	7b51831c01e3
-GUIStyle: interface member	ca5563ea5db3
-GUIStyle: object member	4930528d98fb
-GUIStyle: params T[]	3f440938ffc8
-GUIStyle: property	56c051101ad0
-GUIStyle: struct in a struct	c19bb370fa0c
+GUIStyle: T|back	Parameter validation failed for tool 'Take': 'value': 'border': member 'horizontal' of RectOffset is read-only. Expected GUIStyle {font Font, imagePosition ImageLeft|ImageAbove|ImageOnly|TextOnly, alignment UpperLeft|UpperCenter|UpperRight|MiddleLeft|MiddleCenter|MiddleRight|LowerLeft|LowerCenter|LowerRight, wordWrap bool, clipping Overflow|Clip|Ellipsis, contentOffset Vector2, fixedWidth float, fixedHeight float, stretchWidth bool, stretchHeight bool, fontSize int, fontStyle Normal|Bold|Italic|BoldAndItalic, richText bool, name string, normal GUIStyleState, hover GUIStyleState, active GUIStyl…805 6d5b7354a4bf
+GUIStyle: T|schema	§\nGUIStyle {font Font, imagePosition ImageLeft|ImageAbove|ImageOnly|TextOnly, alignment UpperLeft|UpperCenter|UpperRight|MiddleLeft|MiddleCenter|MiddleRight|LowerLeft|LowerCenter|LowerRight, wordWrap bool, clipping Overflow|Clip|Ellipsis, contentOffset Vector2, fixedWidth float, fixedHeight float, stretchWidth bool, stretchHeight bool, fontSize int, fontStyle Normal|Bold|Italic|BoldAndItalic, richText bool, name string, normal GUIStyleState, hover GUIStyleState, active GUIStyleState, onNormal GUIStyleState, onHover GUIStyleState, onActive GUIStyleState, focused GUIStyleState, onFocused GUIStyl…1270 6afbada95f2e
+GUIStyle: ValueTask<T>	5934e3571f66
+GUIStyle: Wrapper<List<Wrapper<T>>>	26944adaeeef
+GUIStyle: class in a class in a class	48e30d977c4c
+GUIStyle: constructor parameter	ac64cee55a89
+GUIStyle: in a class	5fc5abacb4dd
+GUIStyle: in a struct	5513b23c3694
+GUIStyle: init property	57a9eb1aa713
+GUIStyle: interface member	14fa63cd4921
+GUIStyle: object member	d77d1eee56d2
+GUIStyle: params T[]	79634ffa543f
+GUIStyle: property	26e7acb00451
+GUIStyle: struct in a struct	7c830cee56fc
 GameObject (DontDestroyOnLoad): (int, T)	a8cc2f8c4d98
 GameObject (DontDestroyOnLoad): Dictionary<T, string>	59bf36ec3c3e
 GameObject (DontDestroyOnLoad): Dictionary<string, List<T>>	0bee5bd25e8a
@@ -1912,35 +1912,35 @@ GameObject (inactive): object member	ffc89dde6108
 GameObject (inactive): params T[]	cd9c835b5375
 GameObject (inactive): property	895d208c77ed
 GameObject (inactive): struct in a struct	0296ea11b9dd
-GameObject: (int, T)	7319014ca0fb
+GameObject: (int, T)	956fe31dbf5b
 GameObject: Dictionary<T, string>	59bf36ec3c3e
 GameObject: Dictionary<string, List<T>>	f215fb626038
-GameObject: Dictionary<string, T>	539de4fa6a1e
-GameObject: HashSet<T>	468dc84b54f6
-GameObject: IEnumerable<T>	468dc84b54f6
-GameObject: IReadOnlyList<T>	bde8f6cb75a7
-GameObject: KeyValuePair<string, T>	b90a9e032191
-GameObject: List<List<T>>	d78506ffc1c2
-GameObject: List<T>	468dc84b54f6
+GameObject: Dictionary<string, T>	96992619051e
+GameObject: HashSet<T>	5bf0c3295b96
+GameObject: IEnumerable<T>	5bf0c3295b96
+GameObject: IReadOnlyList<T>	0ac33593666d
+GameObject: KeyValuePair<string, T>	db73643e0326
+GameObject: List<List<T>>	4a5896ec5167
+GameObject: List<T>	5bf0c3295b96
 GameObject: List<T> empty	206a9ce659a3
-GameObject: List<T>?	524738a19e23
+GameObject: List<T>?	e71486bdf535
 GameObject: List<T>? null	0462429a1c73
-GameObject: List<T?>	a8af60b5afb0
+GameObject: List<T?>	66a3a80cac35
 GameObject: T omitted default	11e695048dc0
-GameObject: T?	73698def872d
+GameObject: T?	0dd524962822
 GameObject: T? null	b7c8e635bec6
 GameObject: T? omitted	11e695048dc0
-GameObject: T?[]	7db673c1b69b
-GameObject: T[,]	1aca9f1fd91d
-GameObject: T[]	bde8f6cb75a7
+GameObject: T?[]	1f6ee8b0d496
+GameObject: T[,]	03e13e7845d4
+GameObject: T[]	0ac33593666d
 GameObject: T[] empty	206a9ce659a3
-GameObject: T[]?	524738a19e23
+GameObject: T[]?	e71486bdf535
 GameObject: T[]? null	0462429a1c73
 GameObject: T[]? omitted	984c58095fde
-GameObject: T[][]	d78506ffc1c2
-GameObject: Task<List<T>>	2436fae67512
-GameObject: Tuple<int, T>	45d7420f4bfe
-GameObject: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(EngineTypeMatrixTarget),tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",localEulerAngles:"(0, 0, 0)",right:"(1, 0, 0)",up:"(0, 1, 0)",forward:"(0, 0, 1)",rotation:"(0, 0, 0, 1)",localRotation:"(0, 0, 0, 1)",localScale:"(1, 1, 1)",parent:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),gameObject:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),layer:0,activeSelf:true,…19923 1f938d21db0b
+GameObject: T[][]	4a5896ec5167
+GameObject: Task<List<T>>	ef9de6c1b2e7
+GameObject: Tuple<int, T>	374d7bdc4867
+GameObject: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(EngineTypeMatrixTarget),tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",localEulerAngles:"(0, 0, 0)",right:"(1, 0, 0)",up:"(0, 1, 0)",forward:"(0, 0, 1)",rotation:"(0, 0, 0, 1)",localRotation:"(0, 0, 0, 1)",localScale:"(1, 1, 1)",parent:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),gameObject:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),layer:0,activeSelf:true,…19808 ac402d69aa03
 GameObject: T|arg {"value": "ref(\u0022GameObject#ID\u0022)"}	took GameObject EngineTypeMatrixTarget
 GameObject: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took GameObject EngineTypeMatrixTarget
 GameObject: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took GameObject EngineTypeMatrixTarget
@@ -1949,14 +1949,14 @@ GameObject: T|schema	§\nGameObject — GameObject: navigate with components / c
 GameObject: ValueTask<T>	571801e6dcbc
 GameObject: Wrapper<List<Wrapper<T>>>	1ed191d33734
 GameObject: class in a class in a class	869a064d5b8d
-GameObject: constructor parameter	7b4162ea0c45
-GameObject: in a class	fe4320af7106
-GameObject: in a struct	7d79a33c395a
-GameObject: init property	fe10983986d3
+GameObject: constructor parameter	80158c46f483
+GameObject: in a class	a86d27845c22
+GameObject: in a struct	058a1010a31c
+GameObject: init property	2d5eb64cea7f
 GameObject: interface member	a08a4d36dbfd
-GameObject: object member	c00503ca2506
-GameObject: params T[]	bde8f6cb75a7
-GameObject: property	4bb3e59cb82e
+GameObject: object member	564c38bf68bd
+GameObject: params T[]	0ac33593666d
+GameObject: property	e6c4deb649c3
 GameObject: struct in a struct	cdf9b5492a42
 GameObjectRef: (int, T)	1112c95dff0d
 GameObjectRef: Dictionary<T, string>	92ec5cc466ff
@@ -2029,23 +2029,23 @@ Gradient: T[]? null	befbec98eea6
 Gradient: T[]? omitted	eb96fd64e89c
 Gradient: T[][]	b5d9d9e608e3
 Gradient: Task<List<T>>	65090800a6e3
-Gradient: Tuple<int, T>	49c1ff5661d6
+Gradient: Tuple<int, T>	4160ad749e7d
 Gradient: T|Give	[["(1, 0, 0, 1)",0],["(0, 0, 1, 1)",1]]
 Gradient: T|arg {"value": "[[[1, 0, 0], 0], [[0, 0, 1], 1]]"}	took Gradient UnityEngine.Gradient
 Gradient: T|arg {"value": [[[1, 0, 0], 0], [[0, 0, 1], 1]]}	took Gradient UnityEngine.Gradient
 Gradient: T|back	took Gradient UnityEngine.Gradient
 Gradient: T|schema	§\nGradient — Gradient: write as [[color, time], …] or [{color: "#ff0000", time: 0}, …]\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Gradient"}},"required":["value"]}
 Gradient: ValueTask<T>	92f1032f73b5
-Gradient: Wrapper<List<Wrapper<T>>>	93f50c6922f0
-Gradient: class in a class in a class	810d7722ccee
-Gradient: constructor parameter	dfcba75a36db
-Gradient: in a class	184b210e7f53
+Gradient: Wrapper<List<Wrapper<T>>>	4f40306e7838
+Gradient: class in a class in a class	644d2d887b14
+Gradient: constructor parameter	4f9d20e45571
+Gradient: in a class	eddc8d95ec16
 Gradient: in a struct	a43c0f857324
-Gradient: init property	a9a721246cce
-Gradient: interface member	491eb68603e3
-Gradient: object member	174bb277f8a2
+Gradient: init property	d77bb69b790d
+Gradient: interface member	c08d55b6d610
+Gradient: object member	4762135f9edb
 Gradient: params T[]	00b38b2715e2
-Gradient: property	709183f77d9a
+Gradient: property	f310a9aced60
 Gradient: struct in a struct	a15fdfc8ecca
 GradientColorKey: (int, T)	e278f689befb
 GradientColorKey: Dictionary<T, string>	0e2501359d56
@@ -2181,50 +2181,50 @@ Hash128: object member	538977b06e6a
 Hash128: params T[]	18693572e45b
 Hash128: property	71704f34dab3
 Hash128: struct in a struct	ab856e186e72
-Image: (int, T)	ad1e5a7d1e94
+Image: (int, T)	19d7a8c0c336
 Image: Dictionary<T, string>	424103d35c33
-Image: Dictionary<string, List<T>>	304743023df7
-Image: Dictionary<string, T>	793c8a2db727
-Image: HashSet<T>	ee0fa3f407f9
-Image: IEnumerable<T>	ee0fa3f407f9
-Image: IReadOnlyList<T>	edc2c9a9bcc4
-Image: KeyValuePair<string, T>	a06f32eeb5a4
-Image: List<List<T>>	902a657eab0b
-Image: List<T>	ee0fa3f407f9
+Image: Dictionary<string, List<T>>	41588ddb25fa
+Image: Dictionary<string, T>	993d1ab95eda
+Image: HashSet<T>	120c3ca73906
+Image: IEnumerable<T>	120c3ca73906
+Image: IReadOnlyList<T>	f2bc819dc141
+Image: KeyValuePair<string, T>	104c1e3eb3ac
+Image: List<List<T>>	d2726c772653
+Image: List<T>	120c3ca73906
 Image: List<T> empty	c4584622018f
-Image: List<T>?	b4e624dbf80b
+Image: List<T>?	da92a69ff0f2
 Image: List<T>? null	01514c69e8d5
-Image: List<T?>	11280bba5078
+Image: List<T?>	69be739446c4
 Image: T omitted default	0b536bbf00ee
-Image: T?	a3fbf3eff961
+Image: T?	b97fd1172fbe
 Image: T? null	dd034b25670f
 Image: T? omitted	0b536bbf00ee
-Image: T?[]	e7ad5b10355a
-Image: T[,]	5c66c2523489
-Image: T[]	edc2c9a9bcc4
+Image: T?[]	26a365ab7569
+Image: T[,]	a3f556a2e2c2
+Image: T[]	f2bc819dc141
 Image: T[] empty	c4584622018f
-Image: T[]?	b4e624dbf80b
+Image: T[]?	da92a69ff0f2
 Image: T[]? null	01514c69e8d5
 Image: T[]? omitted	add98f840a7c
-Image: T[][]	902a657eab0b
-Image: Task<List<T>>	6fc1ddc4df2a
-Image: Tuple<int, T>	50db58b90fa2
-Image: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…22213 32a6797f1d9d
+Image: T[][]	d2726c772653
+Image: Task<List<T>>	62280532cf56
+Image: Tuple<int, T>	0afc2a35e44c
+Image: T|Give	{name:EngineTypeMatrixUi,transform:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),Canvas#ID(EngineTypeMatrixUi),CanvasGroup#ID(EngineTypeMatrixUi),CanvasRenderer#ID(EngineTypeMatrixUi),Image#ID(EngineTypeMatrixUi),Button#ID(EngineTypeMatrixUi)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0,…21576 1ea216f5f47f
 Image: T|arg {"value": "ref(\u0022Image#ID\u0022)"}	took Image EngineTypeMatrixUi
 Image: T|back	took Image EngineTypeMatrixUi
 Image: T|schema	§\nImage — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("Image#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Image"}},"required":["value"]}
 Image: ValueTask<T>	bc95f3238e83
-Image: Wrapper<List<Wrapper<T>>>	85866ed7acf8
-Image: class in a class in a class	a51e9b1d9b0d
-Image: constructor parameter	78b614163be8
-Image: in a class	5685fa7956fe
-Image: in a struct	544be8f6b740
-Image: init property	518846415234
-Image: interface member	259760fd7267
-Image: object member	5e539b16667a
-Image: params T[]	edc2c9a9bcc4
-Image: property	0069a7316ab9
-Image: struct in a struct	4c27ca80e405
+Image: Wrapper<List<Wrapper<T>>>	97fc5f0d3b78
+Image: class in a class in a class	feffca00d82d
+Image: constructor parameter	e891b12bfd27
+Image: in a class	f9fc3ac701b0
+Image: in a struct	256ff49f2a5a
+Image: init property	6566e22e5ace
+Image: interface member	3f6892c5c7db
+Image: object member	011ab3946ac3
+Image: params T[]	f2bc819dc141
+Image: property	c04794eaf385
+Image: struct in a struct	0e82f065fcd2
 Int32: (int, T)	f9322be7036e
 Int32: Dictionary<T, string>	70c19037d952
 Int32: Dictionary<string, List<T>>	a55296c3c647
@@ -2401,50 +2401,50 @@ KeyValuePair<int, string>: object member	5f872e42426f
 KeyValuePair<int, string>: params T[]	1a2476c745ed
 KeyValuePair<int, string>: property	8ee3c71025b9
 KeyValuePair<int, string>: struct in a struct	bd40a452ecd0
-Keyframe: (int, T)	7c219a89ca3b
-Keyframe: Dictionary<T, string>	db1fdaa8df7f
-Keyframe: Dictionary<string, List<T>>	8a4ec6eb5fd6
-Keyframe: Dictionary<string, T>	1331b842e710
-Keyframe: HashSet<T>	3965c92ec696
-Keyframe: IEnumerable<T>	3965c92ec696
-Keyframe: IReadOnlyList<T>	8f8e833ecf02
-Keyframe: KeyValuePair<string, T>	1161a7304c10
-Keyframe: List<List<T>>	b60f4aa76055
-Keyframe: List<T>	3965c92ec696
-Keyframe: List<T> empty	4ed7228198ed
-Keyframe: List<T>?	010753875162
-Keyframe: List<T>? null	821e1a5146c8
-Keyframe: List<T?>	5d53c532cb0a
-Keyframe: T omitted default	b93c411e7404
-Keyframe: T?	475a0a96cd2d
-Keyframe: T? null	01e380214cb2
-Keyframe: T? omitted	9ee31152631e
-Keyframe: T?[]	aadf54946faa
-Keyframe: T[,]	b826719c6956
-Keyframe: T[]	8f8e833ecf02
-Keyframe: T[] empty	4ed7228198ed
-Keyframe: T[]?	010753875162
-Keyframe: T[]? null	821e1a5146c8
-Keyframe: T[]? omitted	44d2e0a98d88
-Keyframe: T[][]	b60f4aa76055
-Keyframe: Task<List<T>>	42157d2f1a78
-Keyframe: Tuple<int, T>	65010b478896
-Keyframe: T|Give	{time:0.5,value:33,inTangent:1,outTangent:2,inWeight:0,outWeight:0,weightedMode:None,tangentMode:0}
+Keyframe: (int, T)	1b96fa5bde3c
+Keyframe: Dictionary<T, string>	b970cdb78e4e
+Keyframe: Dictionary<string, List<T>>	e6b0a570444e
+Keyframe: Dictionary<string, T>	2dd864432ba6
+Keyframe: HashSet<T>	9e11505ff290
+Keyframe: IEnumerable<T>	9e11505ff290
+Keyframe: IReadOnlyList<T>	cb3bb94d29b4
+Keyframe: KeyValuePair<string, T>	09fd5783c478
+Keyframe: List<List<T>>	4320c14c9c23
+Keyframe: List<T>	9e11505ff290
+Keyframe: List<T> empty	9726a68fe939
+Keyframe: List<T>?	d1e370104b68
+Keyframe: List<T>? null	f89855218d4e
+Keyframe: List<T?>	62b370c8a113
+Keyframe: T omitted default	568816c621ce
+Keyframe: T?	5fae9e4b3d7e
+Keyframe: T? null	e6b2821d8ef2
+Keyframe: T? omitted	1ef3ade7e681
+Keyframe: T?[]	aa6b967b95ab
+Keyframe: T[,]	2d0b7accbda4
+Keyframe: T[]	cb3bb94d29b4
+Keyframe: T[] empty	9726a68fe939
+Keyframe: T[]?	d1e370104b68
+Keyframe: T[]? null	f89855218d4e
+Keyframe: T[]? omitted	b88030d1c4f7
+Keyframe: T[][]	4320c14c9c23
+Keyframe: Task<List<T>>	542291397452
+Keyframe: Tuple<int, T>	c34b99d986c9
+Keyframe: T|Give	{time:0.5,value:33,inTangent:1,outTangent:2,inWeight:0,outWeight:0,weightedMode:None}
 Keyframe: T|arg {"value": "{time: 0.5, value: 33, inTangent: 1, outTangent: 2}"}	took Keyframe UnityEngine.Keyframe
 Keyframe: T|back	took Keyframe UnityEngine.Keyframe
-Keyframe: T|schema	§\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both, tangentMode int}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Keyframe"}},"required":["value"]}
-Keyframe: ValueTask<T>	43a01b18e220
-Keyframe: Wrapper<List<Wrapper<T>>>	8f189cc59056
-Keyframe: class in a class in a class	f7453b8610d1
-Keyframe: constructor parameter	440c200d643c
-Keyframe: in a class	79ed035cde4d
-Keyframe: in a struct	b6ab3f20600a
-Keyframe: init property	af00523c2807
-Keyframe: interface member	0e50d7c836e6
-Keyframe: object member	140e9b3b9b39
-Keyframe: params T[]	8f8e833ecf02
-Keyframe: property	c62daf44d24c
-Keyframe: struct in a struct	e316c279c3d9
+Keyframe: T|schema	§\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Keyframe"}},"required":["value"]}
+Keyframe: ValueTask<T>	26beca50ea91
+Keyframe: Wrapper<List<Wrapper<T>>>	a2379ce8de4b
+Keyframe: class in a class in a class	bce6c73b4dbf
+Keyframe: constructor parameter	1c980ccbec8b
+Keyframe: in a class	dfe4e4d95757
+Keyframe: in a struct	1a305defe4c4
+Keyframe: init property	3320c505c9ef
+Keyframe: interface member	cdb92b6842b1
+Keyframe: object member	f8e910ba72c0
+Keyframe: params T[]	cb3bb94d29b4
+Keyframe: property	a1c4e950fe5a
+Keyframe: struct in a struct	a59967adfb26
 LayerMask: (int, T)	f00d9e4f496e
 LayerMask: Dictionary<T, string>	be0a84817771
 LayerMask: Dictionary<string, List<T>>	197e801cde3b
@@ -2494,31 +2494,31 @@ Light: (int, T)	c4d32b7a550f
 Light: Dictionary<T, string>	19218c60f599
 Light: Dictionary<string, List<T>>	3dd267bf3d01
 Light: Dictionary<string, T>	a15ab9effdd0
-Light: HashSet<T>	0569030121ec
-Light: IEnumerable<T>	0569030121ec
-Light: IReadOnlyList<T>	6034e799a6d6
+Light: HashSet<T>	52ce0b8ad41c
+Light: IEnumerable<T>	52ce0b8ad41c
+Light: IReadOnlyList<T>	dcede75f0066
 Light: KeyValuePair<string, T>	7fc94476b26f
 Light: List<List<T>>	354e18a56c27
-Light: List<T>	0569030121ec
+Light: List<T>	52ce0b8ad41c
 Light: List<T> empty	595ed458f006
-Light: List<T>?	9c15df55fdd3
+Light: List<T>?	24b8134040cc
 Light: List<T>? null	9e99808295d4
-Light: List<T?>	dccc1597f8eb
+Light: List<T?>	0eca5f518a3c
 Light: T omitted default	a00316dfde5f
-Light: T?	dfd803ba70da
+Light: T?	4df29ac339b4
 Light: T? null	49a5b670daa6
 Light: T? omitted	a00316dfde5f
-Light: T?[]	72973a140d35
+Light: T?[]	c0fea3f42ea4
 Light: T[,]	8ef76d2c1e57
-Light: T[]	6034e799a6d6
+Light: T[]	dcede75f0066
 Light: T[] empty	595ed458f006
-Light: T[]?	9c15df55fdd3
+Light: T[]?	24b8134040cc
 Light: T[]? null	9e99808295d4
 Light: T[]? omitted	11993c43fa64
 Light: T[][]	354e18a56c27
-Light: Task<List<T>>	3d905ed53446
+Light: Task<List<T>>	df2696b873dd
 Light: Tuple<int, T>	4494ef836298
-Light: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13645 a17f9e5ba964
+Light: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13657 12b2ada196bf
 Light: T|arg {"value": "ref(\u0022Light#ID\u0022)"}	took Light EngineTypeMatrixTarget
 Light: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Light EngineTypeMatrixTarget
 Light: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Light EngineTypeMatrixTarget
@@ -2533,53 +2533,53 @@ Light: in a struct	5f5d1e4f11b3
 Light: init property	7bf52ba383e0
 Light: interface member	7fde2bd33ac6
 Light: object member	1685fccac1eb
-Light: params T[]	6034e799a6d6
+Light: params T[]	dcede75f0066
 Light: property	b98afb251e7d
 Light: struct in a struct	7fba5409737a
-Material: (int, T)	6c671a719a5e
+Material: (int, T)	d695b6e70108
 Material: Dictionary<T, string>	35b91021b0ee
-Material: Dictionary<string, List<T>>	2a9dcf9f493c
-Material: Dictionary<string, T>	8e33985eaad8
-Material: HashSet<T>	7c1f3fca2573
-Material: IEnumerable<T>	7c1f3fca2573
-Material: IReadOnlyList<T>	b45980b7b3c9
-Material: KeyValuePair<string, T>	8de8176012cb
-Material: List<List<T>>	38b17b0c65bb
-Material: List<T>	7c1f3fca2573
+Material: Dictionary<string, List<T>>	313c9b54b061
+Material: Dictionary<string, T>	2e42370466ac
+Material: HashSet<T>	33f5031002b9
+Material: IEnumerable<T>	33f5031002b9
+Material: IReadOnlyList<T>	e8558b625cce
+Material: KeyValuePair<string, T>	0a0c558ccee7
+Material: List<List<T>>	9243342d50d7
+Material: List<T>	33f5031002b9
 Material: List<T> empty	02a2a82090ed
-Material: List<T>?	b58a233adb33
+Material: List<T>?	d4d4e056a649
 Material: List<T>? null	382575002739
-Material: List<T?>	57314218652e
+Material: List<T?>	d04127cdb995
 Material: T omitted default	a06fc1479451
-Material: T?	63612c4f5fd5
+Material: T?	78694b1a9912
 Material: T? null	274c3642c8d5
 Material: T? omitted	a06fc1479451
-Material: T?[]	87fd8ff3007b
-Material: T[,]	41afc346b37f
-Material: T[]	b45980b7b3c9
+Material: T?[]	ec452af31c15
+Material: T[,]	5624563ec6c0
+Material: T[]	e8558b625cce
 Material: T[] empty	02a2a82090ed
-Material: T[]?	b58a233adb33
+Material: T[]?	d4d4e056a649
 Material: T[]? null	382575002739
 Material: T[]? omitted	2df9adf6b00c
-Material: T[][]	38b17b0c65bb
-Material: Task<List<T>>	e0187305d2a8
-Material: Tuple<int, T>	e5ef8e40036e
-Material: T|Give	{name:EngineTypeMaterial,shader:{name:Hidden/InternalErrorShader,maximumLOD:-1,isSupported:false,keywordSpace:{keywords:[…,…,…,…,…,…,…],keywordNames:[STEREO_INSTANCING_ON,UNITY_SINGLE_PASS_STEREO,STEREO_MULTIVIEW_ON,STEREO_CUBEMAP_RENDER_ON,FOG_LINEAR,FOG_EXP,FOG_EXP2],keywordCount:7},renderQueue:2000,passCount:3,subshaderCount:1},renderQueue:2000,globalIlluminationFlags:EmissiveIsBlack,doubleSidedGI:false,enableInstancing:false,passCount:3,properties:{},parent:null,isVariant:false,color:null,mainTexture:null}
+Material: T[][]	9243342d50d7
+Material: Task<List<T>>	4a91fb119329
+Material: Tuple<int, T>	ce6bff6951f9
+Material: T|Give	{name:EngineTypeMaterial,shader:{name:Hidden/InternalErrorShader,maximumLOD:-1,isSupported:false,keywordSpace:{keywords:[…,…,…,…,…,…,…],keywordNames:[STEREO_INSTANCING_ON,UNITY_SINGLE_PASS_STEREO,STEREO_MULTIVIEW_ON,STEREO_CUBEMAP_RENDER_ON,FOG_LINEAR,FOG_EXP,FOG_EXP2],keywordCount:7},renderQueue:2000,passCount:3,subshaderCount:1},renderQueue:2000,globalIlluminationFlags:EmissiveIsBlack,doubleSidedGI:false,enableInstancing:false,passCount:3,properties:{},color:null,mainTexture:null,parent:null,isVariant:false}
 Material: T|arg {"value": "ref(\u0022Material#ID\u0022)"}	took Material EngineTypeMaterial
 Material: T|back	took Material EngineTypeMaterial
 Material: T|schema	§\nMaterial — Material: shader properties via properties["_Name"] (colors, vectors, floats, textures, ints), the main color / texture as color / mainTexture; a Material Variant: set parent = unity.asset("….mat"); write as a ref, an asset path, or a built-in material's name (Default-Material, Default-Line, Default-Particle, Default-ParticleSystem, Default-Skybox, Default-Terrain-Standard, Default-Terrain-Diffuse, Sprites-Default, Sprites-Mask)\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Material"}},"required":["value"]}
 Material: ValueTask<T>	19e054f50857
-Material: Wrapper<List<Wrapper<T>>>	1fcc2afd401c
-Material: class in a class in a class	5a19f072af72
-Material: constructor parameter	313610576b2c
-Material: in a class	00dd861d3407
-Material: in a struct	6a8d26c9d17e
-Material: init property	b90b2b868d9d
-Material: interface member	92734a0168d4
-Material: object member	217c2e39ca37
-Material: params T[]	b45980b7b3c9
-Material: property	4fad3b8fb16a
-Material: struct in a struct	cecf382754c1
+Material: Wrapper<List<Wrapper<T>>>	d6843feb8edf
+Material: class in a class in a class	f9919cf01943
+Material: constructor parameter	18219a02398e
+Material: in a class	2e8896ba964e
+Material: in a struct	9ad2b7e26030
+Material: init property	89d2d849d6f1
+Material: interface member	2b24cd42806d
+Material: object member	f5cae5f566a1
+Material: params T[]	e8558b625cce
+Material: property	60f37e249c2d
+Material: struct in a struct	1719f4ffb7fc
 Matrix4x4: (int, T)	b8c9f0795d56
 Matrix4x4: Dictionary<T, string>	f5f860363e9d
 Matrix4x4: Dictionary<string, List<T>>	857233e3d76b
@@ -2672,31 +2672,31 @@ MeshFilter: (int, T)	aa6808cf4b87
 MeshFilter: Dictionary<T, string>	df6269ae4315
 MeshFilter: Dictionary<string, List<T>>	92a7047ea6b1
 MeshFilter: Dictionary<string, T>	8d6926ea7200
-MeshFilter: HashSet<T>	1513abfb6884
-MeshFilter: IEnumerable<T>	1513abfb6884
-MeshFilter: IReadOnlyList<T>	4aceb54f1c91
+MeshFilter: HashSet<T>	13d5babe4c9c
+MeshFilter: IEnumerable<T>	13d5babe4c9c
+MeshFilter: IReadOnlyList<T>	e17a403d4392
 MeshFilter: KeyValuePair<string, T>	cf3389f50a9a
 MeshFilter: List<List<T>>	c09829475ede
-MeshFilter: List<T>	1513abfb6884
+MeshFilter: List<T>	13d5babe4c9c
 MeshFilter: List<T> empty	8f4e9e0899c6
-MeshFilter: List<T>?	1d56240cabcd
+MeshFilter: List<T>?	735f3804e595
 MeshFilter: List<T>? null	b5c5a555ae44
-MeshFilter: List<T?>	f3ac0ebac16d
+MeshFilter: List<T?>	2a0dd75bc841
 MeshFilter: T omitted default	e4f20cede2d1
-MeshFilter: T?	f281e2d87fd0
+MeshFilter: T?	83584d85bf62
 MeshFilter: T? null	79a20c613852
 MeshFilter: T? omitted	e4f20cede2d1
-MeshFilter: T?[]	bffd840ccb91
+MeshFilter: T?[]	9c937af4d442
 MeshFilter: T[,]	ca536314932b
-MeshFilter: T[]	4aceb54f1c91
+MeshFilter: T[]	e17a403d4392
 MeshFilter: T[] empty	8f4e9e0899c6
-MeshFilter: T[]?	1d56240cabcd
+MeshFilter: T[]?	735f3804e595
 MeshFilter: T[]? null	b5c5a555ae44
 MeshFilter: T[]? omitted	b0a15cdf63dc
 MeshFilter: T[][]	c09829475ede
-MeshFilter: Task<List<T>>	0411b4967e86
+MeshFilter: Task<List<T>>	22d5fdf13709
 MeshFilter: Tuple<int, T>	31791c5551be
-MeshFilter: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13400 cd78ddc1c22f
+MeshFilter: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13412 375deb11b191
 MeshFilter: T|arg {"value": "ref(\u0022MeshFilter#ID\u0022)"}	took MeshFilter EngineTypeMatrixTarget
 MeshFilter: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took MeshFilter EngineTypeMatrixTarget
 MeshFilter: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took MeshFilter EngineTypeMatrixTarget
@@ -2711,38 +2711,38 @@ MeshFilter: in a struct	b48fe3e4cf56
 MeshFilter: init property	3231a86bf944
 MeshFilter: interface member	eb5131f08afb
 MeshFilter: object member	bbb3bff23274
-MeshFilter: params T[]	4aceb54f1c91
+MeshFilter: params T[]	e17a403d4392
 MeshFilter: property	41e5cd6e022c
 MeshFilter: struct in a struct	d9d49bf9861d
 MeshRenderer: (int, T)	60612f6103dc
 MeshRenderer: Dictionary<T, string>	2b32a0f6c745
 MeshRenderer: Dictionary<string, List<T>>	14274bfe17d9
 MeshRenderer: Dictionary<string, T>	5292cbb2947b
-MeshRenderer: HashSet<T>	6096182defd2
-MeshRenderer: IEnumerable<T>	6096182defd2
-MeshRenderer: IReadOnlyList<T>	1fe3d46cb1df
+MeshRenderer: HashSet<T>	db3f594fde2e
+MeshRenderer: IEnumerable<T>	db3f594fde2e
+MeshRenderer: IReadOnlyList<T>	5dd1abcb4d7b
 MeshRenderer: KeyValuePair<string, T>	04891e2b1168
 MeshRenderer: List<List<T>>	eb7538c14adc
-MeshRenderer: List<T>	6096182defd2
+MeshRenderer: List<T>	db3f594fde2e
 MeshRenderer: List<T> empty	401597f06294
-MeshRenderer: List<T>?	8a767fb38dea
+MeshRenderer: List<T>?	5cc866d2256e
 MeshRenderer: List<T>? null	928bf748543a
-MeshRenderer: List<T?>	a932534101cb
+MeshRenderer: List<T?>	1c74fbddad3c
 MeshRenderer: T omitted default	fe94012f348a
-MeshRenderer: T?	e0b372925a47
+MeshRenderer: T?	a2ffc77c237a
 MeshRenderer: T? null	eb032637d33b
 MeshRenderer: T? omitted	fe94012f348a
-MeshRenderer: T?[]	17a52c52a59f
+MeshRenderer: T?[]	3446a51c2d50
 MeshRenderer: T[,]	f386c5d3815e
-MeshRenderer: T[]	1fe3d46cb1df
+MeshRenderer: T[]	5dd1abcb4d7b
 MeshRenderer: T[] empty	401597f06294
-MeshRenderer: T[]?	8a767fb38dea
+MeshRenderer: T[]?	5cc866d2256e
 MeshRenderer: T[]? null	928bf748543a
 MeshRenderer: T[]? omitted	1a0a96816ea5
 MeshRenderer: T[][]	eb7538c14adc
-MeshRenderer: Task<List<T>>	25d7535fbf45
+MeshRenderer: Task<List<T>>	30ed6b41be5c
 MeshRenderer: Tuple<int, T>	18717e4754fd
-MeshRenderer: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13752 1f8c0a20683f
+MeshRenderer: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13764 1b2554da0b03
 MeshRenderer: T|arg {"value": "ref(\u0022MeshRenderer#ID\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
 MeshRenderer: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
 MeshRenderer: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
@@ -2757,53 +2757,53 @@ MeshRenderer: in a struct	f00aa6d3afc3
 MeshRenderer: init property	f79dcdd11032
 MeshRenderer: interface member	fff452ef9ac7
 MeshRenderer: object member	4b01031622a0
-MeshRenderer: params T[]	1fe3d46cb1df
+MeshRenderer: params T[]	5dd1abcb4d7b
 MeshRenderer: property	f7201d7d0d96
 MeshRenderer: struct in a struct	bf583bb173e8
-MinMaxCurve: (int, T)	4962df67243a
-MinMaxCurve: Dictionary<T, string>	cc970e21d280
-MinMaxCurve: Dictionary<string, List<T>>	f5fcaba2a771
-MinMaxCurve: Dictionary<string, T>	10500f16d30d
-MinMaxCurve: HashSet<T>	78a0ac084bb9
-MinMaxCurve: IEnumerable<T>	78a0ac084bb9
-MinMaxCurve: IReadOnlyList<T>	d1ec876f4ee1
-MinMaxCurve: KeyValuePair<string, T>	e334b0875fa1
-MinMaxCurve: List<List<T>>	1579d0e53a46
-MinMaxCurve: List<T>	78a0ac084bb9
-MinMaxCurve: List<T> empty	c3589e349850
-MinMaxCurve: List<T>?	abe5926a135d
-MinMaxCurve: List<T>? null	6075be13ef8a
-MinMaxCurve: List<T?>	1f8d2f93ddd3
-MinMaxCurve: T omitted default	825e41740a79
-MinMaxCurve: T?	5c0d3648ceb5
-MinMaxCurve: T? null	dd718e44e344
-MinMaxCurve: T? omitted	9228d9834139
-MinMaxCurve: T?[]	42bd93ba22a8
-MinMaxCurve: T[,]	83b689cf43f1
-MinMaxCurve: T[]	d1ec876f4ee1
-MinMaxCurve: T[] empty	c3589e349850
-MinMaxCurve: T[]?	abe5926a135d
-MinMaxCurve: T[]? null	6075be13ef8a
-MinMaxCurve: T[]? omitted	c40231f6e5ac
-MinMaxCurve: T[][]	1579d0e53a46
-MinMaxCurve: Task<List<T>>	30c04a398da3
-MinMaxCurve: Tuple<int, T>	b13537b79618
-MinMaxCurve: T|Give	{curveScalar:0,mode:Constant,curveMultiplier:0,curveMax:null,curveMin:null,constantMax:33,constantMin:0,constant:33,curve:null}
+MinMaxCurve: (int, T)	dc4de6a2456d
+MinMaxCurve: Dictionary<T, string>	93d3f4b2a811
+MinMaxCurve: Dictionary<string, List<T>>	d7892d086f48
+MinMaxCurve: Dictionary<string, T>	e1bdff7055f4
+MinMaxCurve: HashSet<T>	4f321816644c
+MinMaxCurve: IEnumerable<T>	4f321816644c
+MinMaxCurve: IReadOnlyList<T>	c95ccd983b88
+MinMaxCurve: KeyValuePair<string, T>	542047ce7549
+MinMaxCurve: List<List<T>>	b8ef2ffa0776
+MinMaxCurve: List<T>	4f321816644c
+MinMaxCurve: List<T> empty	1087441de30c
+MinMaxCurve: List<T>?	a742e40d392a
+MinMaxCurve: List<T>? null	84265e44e074
+MinMaxCurve: List<T?>	90ac75541218
+MinMaxCurve: T omitted default	38bdd40fa2bd
+MinMaxCurve: T?	7e8e5fc8c193
+MinMaxCurve: T? null	14743c69fec8
+MinMaxCurve: T? omitted	324900041160
+MinMaxCurve: T?[]	1e16db408162
+MinMaxCurve: T[,]	022efb5a7126
+MinMaxCurve: T[]	c95ccd983b88
+MinMaxCurve: T[] empty	1087441de30c
+MinMaxCurve: T[]?	a742e40d392a
+MinMaxCurve: T[]? null	84265e44e074
+MinMaxCurve: T[]? omitted	26307834f495
+MinMaxCurve: T[][]	b8ef2ffa0776
+MinMaxCurve: Task<List<T>>	b7005a3caa1a
+MinMaxCurve: Tuple<int, T>	0c57ef86475f
+MinMaxCurve: T|Give	{mode:Constant,curveMultiplier:0,curveMax:null,curveMin:null,constantMax:33,constantMin:0,constant:33,curve:null}
 MinMaxCurve: T|arg {"value": "{mode: \u0022Constant\u0022, constant: 33}"}	took MinMaxCurve (Constant, 33)
 MinMaxCurve: T|back	took MinMaxCurve (Constant, 33)
-MinMaxCurve: T|schema	§\nMinMaxCurve {curveScalar float, mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both, tangentMode int}\n{"type":"object","properties":{"value":{"type":"string","description":…642 5bcbadaa60b8
-MinMaxCurve: ValueTask<T>	c8b24566117e
-MinMaxCurve: Wrapper<List<Wrapper<T>>>	6396cd5ffc53
-MinMaxCurve: class in a class in a class	19bcac6d74e7
-MinMaxCurve: constructor parameter	2621e187c328
-MinMaxCurve: in a class	fb03aea07306
-MinMaxCurve: in a struct	0597f37eb6c0
-MinMaxCurve: init property	52e64b951763
-MinMaxCurve: interface member	ab8eb736847d
-MinMaxCurve: object member	e7b2afb4f2ad
-MinMaxCurve: params T[]	d1ec876f4ee1
-MinMaxCurve: property	0016ba0ff157
-MinMaxCurve: struct in a struct	204ac2d226cb
+MinMaxCurve: T|schema	§\nMinMaxCurve {mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWeight float, outWeight float, weightedMode None|In|Out|Both}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: MinMaxCurve"}},"required":["va…606 09b974059708
+MinMaxCurve: ValueTask<T>	c12441fcada5
+MinMaxCurve: Wrapper<List<Wrapper<T>>>	5a8b8382baf1
+MinMaxCurve: class in a class in a class	d647dfb866b4
+MinMaxCurve: constructor parameter	1704f702ecb3
+MinMaxCurve: in a class	33f97c9c1c76
+MinMaxCurve: in a struct	b299d89fc34a
+MinMaxCurve: init property	be16bb5aa457
+MinMaxCurve: interface member	c3c31e1282f5
+MinMaxCurve: object member	3f94adbaaa5b
+MinMaxCurve: params T[]	c95ccd983b88
+MinMaxCurve: property	4306f0d8421a
+MinMaxCurve: struct in a struct	87eb6b7bfcec
 MinMaxGradient: (int, T)	c195f0df4d4a
 MinMaxGradient: Dictionary<T, string>	1f45671b10ea
 MinMaxGradient: Dictionary<string, List<T>>	0e66fd9ad94f
@@ -3023,35 +3023,35 @@ Node: object member	037be2418cb5
 Node: params T[]	fe77f3643c04
 Node: property	8731ce2f90d2
 Node: struct in a struct	e935bec2c7fb
-Object: (int, T)	efb9194300a7
+Object: (int, T)	44f841e537b8
 Object: Dictionary<T, string>	dd88f45c1ee9
 Object: Dictionary<string, List<T>>	277af5b6ad35
-Object: Dictionary<string, T>	086625f8af9c
-Object: HashSet<T>	c136a4848b18
-Object: IEnumerable<T>	c136a4848b18
-Object: IReadOnlyList<T>	c736b7949926
-Object: KeyValuePair<string, T>	6abeabae580e
-Object: List<List<T>>	91ce5800ac44
-Object: List<T>	c136a4848b18
+Object: Dictionary<string, T>	f16c08393d6b
+Object: HashSet<T>	00ca66819c5e
+Object: IEnumerable<T>	00ca66819c5e
+Object: IReadOnlyList<T>	0c9e5fdcdb13
+Object: KeyValuePair<string, T>	c67fcefea5b6
+Object: List<List<T>>	9b98b80e85bf
+Object: List<T>	00ca66819c5e
 Object: List<T> empty	0bd3470cb0dc
-Object: List<T>?	f9c636c4a08a
+Object: List<T>?	1a5677b65ac2
 Object: List<T>? null	ab1e172a819b
-Object: List<T?>	c6778e0404b2
+Object: List<T?>	e4f6d7c8a7b7
 Object: T omitted default	fd76b87a881d
-Object: T?	9a430933b000
+Object: T?	bf0689998c65
 Object: T? null	8e074bd39151
 Object: T? omitted	fd76b87a881d
-Object: T?[]	200a40d5cf8d
-Object: T[,]	8718ce1289d5
-Object: T[]	c736b7949926
+Object: T?[]	3dbaa0c6dd51
+Object: T[,]	d95adc105628
+Object: T[]	0c9e5fdcdb13
 Object: T[] empty	0bd3470cb0dc
-Object: T[]?	f9c636c4a08a
+Object: T[]?	1a5677b65ac2
 Object: T[]? null	ab1e172a819b
 Object: T[]? omitted	cedd527286bb
-Object: T[][]	91ce5800ac44
-Object: Task<List<T>>	53c4a9121329
-Object: Tuple<int, T>	163bee41eca7
-Object: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(EngineTypeMatrixTarget),tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",localEulerAngles:"(0, 0, 0)",right:"(1, 0, 0)",up:"(0, 1, 0)",forward:"(0, 0, 1)",rotation:"(0, 0, 0, 1)",localRotation:"(0, 0, 0, 1)",localScale:"(1, 1, 1)",parent:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),gameObject:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),layer:0,activeSelf:true,…19923 1f938d21db0b
+Object: T[][]	9b98b80e85bf
+Object: Task<List<T>>	53b51539e23e
+Object: Tuple<int, T>	01d857f5d127
+Object: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(EngineTypeMatrixTarget),tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",localEulerAngles:"(0, 0, 0)",right:"(1, 0, 0)",up:"(0, 1, 0)",forward:"(0, 0, 1)",rotation:"(0, 0, 0, 1)",localRotation:"(0, 0, 0, 1)",localScale:"(1, 1, 1)",parent:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),gameObject:{name:EngineTypeMatrixParent,transform:Transform#ID(EngineTypeMatrixParent),layer:0,activeSelf:true,…19808 ac402d69aa03
 Object: T|arg {"value": "ref(\u0022GameObject#ID\u0022)"}	took GameObject EngineTypeMatrixTarget
 Object: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took GameObject EngineTypeMatrixTarget
 Object: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took GameObject EngineTypeMatrixTarget
@@ -3060,14 +3060,14 @@ Object: T|schema	§\nObject — give one as unity.find("Name") or unity.find("Ro
 Object: ValueTask<T>	9f079df8461b
 Object: Wrapper<List<Wrapper<T>>>	c9d8a01dd07e
 Object: class in a class in a class	e80a14abd2bb
-Object: constructor parameter	7621090601d5
-Object: in a class	189e70edea34
-Object: in a struct	e89a610c1f60
-Object: init property	9166ab46bcf5
+Object: constructor parameter	931aa4cdea0a
+Object: in a class	9d32d95879a2
+Object: in a struct	6b56610c3401
+Object: init property	17795c9e0187
 Object: interface member	b49350849f81
-Object: object member	c00503ca2506
-Object: params T[]	c736b7949926
-Object: property	66bb7f4698f9
+Object: object member	564c38bf68bd
+Object: params T[]	0c9e5fdcdb13
+Object: property	9277374dd7f3
 Object: struct in a struct	ce80f18f06d7
 ObsoleteMember: (int, T)	abc4a0d5359c
 ObsoleteMember: Dictionary<T, string>	3bfbf0851361
@@ -3113,179 +3113,179 @@ ObsoleteMember: object member	e065302cef05
 ObsoleteMember: params T[]	16b58af2031b
 ObsoleteMember: property	d9c9fe11c9bf
 ObsoleteMember: struct in a struct	23a9d21e796e
-ParticleSystem.EmissionModule: (int, T)	f5a9cc5b20c8
-ParticleSystem.EmissionModule: Dictionary<T, string>	894e01e8bbc8
-ParticleSystem.EmissionModule: Dictionary<string, List<T>>	912c061dc1d9
-ParticleSystem.EmissionModule: Dictionary<string, T>	85cf94e1cbfb
-ParticleSystem.EmissionModule: HashSet<T>	182265fab8ed
-ParticleSystem.EmissionModule: IEnumerable<T>	182265fab8ed
-ParticleSystem.EmissionModule: IReadOnlyList<T>	ac3c3cda096d
-ParticleSystem.EmissionModule: KeyValuePair<string, T>	903f3d78918b
-ParticleSystem.EmissionModule: List<List<T>>	77a6a0b50771
-ParticleSystem.EmissionModule: List<T>	182265fab8ed
-ParticleSystem.EmissionModule: List<T> empty	541906032d27
-ParticleSystem.EmissionModule: List<T>?	888b3d888726
-ParticleSystem.EmissionModule: List<T>? null	eb260999077d
-ParticleSystem.EmissionModule: List<T?>	81bd14c8d0f8
-ParticleSystem.EmissionModule: T omitted default	5c237c8f32e4
-ParticleSystem.EmissionModule: T?	d7790f026f0b
-ParticleSystem.EmissionModule: T? null	d99233c85478
-ParticleSystem.EmissionModule: T? omitted	359f0ca6839d
-ParticleSystem.EmissionModule: T?[]	f40e0cbcca2a
-ParticleSystem.EmissionModule: T[,]	66689bcda76b
-ParticleSystem.EmissionModule: T[]	ac3c3cda096d
-ParticleSystem.EmissionModule: T[] empty	541906032d27
-ParticleSystem.EmissionModule: T[]?	888b3d888726
-ParticleSystem.EmissionModule: T[]? null	eb260999077d
-ParticleSystem.EmissionModule: T[]? omitted	5e6254d5e5e9
-ParticleSystem.EmissionModule: T[][]	77a6a0b50771
-ParticleSystem.EmissionModule: Task<List<T>>	c76fd603ed72
-ParticleSystem.EmissionModule: Tuple<int, T>	cb82db9bec95
-ParticleSystem.EmissionModule: T|Give	{type:Time,rate:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:10,constantMin:0,constant:10,curve:null},rateMultiplier:10,enabled:true,rateOverTime:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:10,constantMin:0,constant:10,curve:null},rateOverTimeMultiplier:10,rateOverDistance:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:0,constantMin:0,constant:0,curve:null},rateOverDistanceMultiplier:0,burstCount:0}
-ParticleSystem.EmissionModule: T|arg {"value": "{enabled: true}"}	Parameter validation failed for tool 'Take': 'value': 'enabled': Do not create your own module instances, get them from a ParticleSystem instance. Expected EmissionModule {type Time|Distance, rate MinMaxCurve, rateMultiplier float, enabled bool, rateOverTime MinMaxCurve, rateOverTimeMultiplier float, rateOverDistance MinMaxCurve, rateOverDistanceMultiplier float, burstCount int}
-ParticleSystem.EmissionModule: T|schema	§\nEmissionModule {type Time|Distance, rate MinMaxCurve, rateMultiplier float, enabled bool, rateOverTime MinMaxCurve, rateOverTimeMultiplier float, rateOverDistance MinMaxCurve, rateOverDistanceMultiplier float, burstCount int}\nMinMaxCurve {curveScalar float, mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampFore…871 ca2edc7a65d8
-ParticleSystem.EmissionModule: ValueTask<T>	a9a39c228164
-ParticleSystem.EmissionModule: Wrapper<List<Wrapper<T>>>	f2a2585ea4d3
-ParticleSystem.EmissionModule: class in a class in a class	147b3256bd6c
-ParticleSystem.EmissionModule: constructor parameter	a5a156555a37
-ParticleSystem.EmissionModule: in a class	da4307fd5742
-ParticleSystem.EmissionModule: in a struct	317e1ecf96aa
-ParticleSystem.EmissionModule: init property	e7add9e6e0b5
-ParticleSystem.EmissionModule: interface member	6605c2dcb27d
-ParticleSystem.EmissionModule: object member	8b146d659181
-ParticleSystem.EmissionModule: params T[]	38ea9a3a39a9
-ParticleSystem.EmissionModule: property	829ce73ea947
-ParticleSystem.EmissionModule: struct in a struct	84cb53185f74
-ParticleSystem.MainModule: (int, T)	9acf57ca65dd
-ParticleSystem.MainModule: Dictionary<T, string>	31d47a1a2d08
-ParticleSystem.MainModule: Dictionary<string, List<T>>	67d1a648f17f
-ParticleSystem.MainModule: Dictionary<string, T>	9ffedbe105f2
-ParticleSystem.MainModule: HashSet<T>	7f2ff4f84867
-ParticleSystem.MainModule: IEnumerable<T>	7f2ff4f84867
-ParticleSystem.MainModule: IReadOnlyList<T>	f65adc5bb327
-ParticleSystem.MainModule: KeyValuePair<string, T>	ec30fd1119e4
-ParticleSystem.MainModule: List<List<T>>	2573d4b7ed23
-ParticleSystem.MainModule: List<T>	7f2ff4f84867
-ParticleSystem.MainModule: List<T> empty	49468c5b1f16
-ParticleSystem.MainModule: List<T>?	9f9ec6f9dd36
-ParticleSystem.MainModule: List<T>? null	b6f2826ad94f
-ParticleSystem.MainModule: List<T?>	144667a8c80c
-ParticleSystem.MainModule: T omitted default	e959007142bf
-ParticleSystem.MainModule: T?	e6a31aadaff9
-ParticleSystem.MainModule: T? null	e7a9d1e1219f
-ParticleSystem.MainModule: T? omitted	fd5faeeea5c4
-ParticleSystem.MainModule: T?[]	d862bf618ab2
-ParticleSystem.MainModule: T[,]	5024988a5032
-ParticleSystem.MainModule: T[]	f65adc5bb327
-ParticleSystem.MainModule: T[] empty	49468c5b1f16
-ParticleSystem.MainModule: T[]?	9f9ec6f9dd36
-ParticleSystem.MainModule: T[]? null	b6f2826ad94f
-ParticleSystem.MainModule: T[]? omitted	cfc3eb7201dc
-ParticleSystem.MainModule: T[][]	2573d4b7ed23
-ParticleSystem.MainModule: Task<List<T>>	b462a12fefe7
-ParticleSystem.MainModule: Tuple<int, T>	f1a17dd6ee62
-ParticleSystem.MainModule: T|Give	{randomizeRotationDirection:0,emitterVelocity:"(0, 0, 0)",duration:5,loop:true,prewarm:false,startDelay:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:0,constantMin:0,constant:0,curve:null},startDelayMultiplier:0,startLifetime:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:5,constantMin:0,constant:5,curve:null},startLifetimeMultiplier:5,startSpeed:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:5,constantMin:0,constant:5,curve:null},startSpeedMultiplier:5,startSize3D:false,sta…2478 032a471983e1
-ParticleSystem.MainModule: T|arg {"value": "{duration: 5}"}	Parameter validation failed for tool 'Take': 'value': 'duration': Do not create your own module instances, get them from a ParticleSystem instance. Expected MainModule {randomizeRotationDirection float, emitterVelocity Vector3, duration float, loop bool, prewarm bool, startDelay MinMaxCurve, startDelayMultiplier float, startLifetime MinMaxCurve, startLifetimeMultiplier float, startSpeed MinMaxCurve, startSpeedMultiplier float, startSize3D bool, startSize MinMaxCurve, startSizeMultiplier float, startSizeX MinMaxCurve, startSizeXMultiplier float, startSizeY MinMaxCurve, startSizeYMultiplier floa…1484 58ebc72f1bdb
-ParticleSystem.MainModule: T|schema	§\nMainModule {randomizeRotationDirection float, emitterVelocity Vector3, duration float, loop bool, prewarm bool, startDelay MinMaxCurve, startDelayMultiplier float, startLifetime MinMaxCurve, startLifetimeMultiplier float, startSpeed MinMaxCurve, startSpeedMultiplier float, startSize3D bool, startSize MinMaxCurve, startSizeMultiplier float, startSizeX MinMaxCurve, startSizeXMultiplier float, startSizeY MinMaxCurve, startSizeYMultiplier float, startSizeZ MinMaxCurve, startSizeZMultiplier float, startRotation3D bool, startRotation MinMaxCurve, startRotationMultiplier float, startRotationX MinMa…2726 8c413a24f8d4
-ParticleSystem.MainModule: ValueTask<T>	1b263d39e357
-ParticleSystem.MainModule: Wrapper<List<Wrapper<T>>>	7d681c68b4fc
-ParticleSystem.MainModule: class in a class in a class	19a7d190651e
-ParticleSystem.MainModule: constructor parameter	ec3e340b6bac
-ParticleSystem.MainModule: in a class	220fe67eed65
-ParticleSystem.MainModule: in a struct	ad9625bc92c0
-ParticleSystem.MainModule: init property	ef4efd7dd9d3
-ParticleSystem.MainModule: interface member	a4e4e6333dcf
-ParticleSystem.MainModule: object member	7ec902cd96b8
-ParticleSystem.MainModule: params T[]	d3db497f9706
-ParticleSystem.MainModule: property	b873411acad9
-ParticleSystem.MainModule: struct in a struct	317776b45c9f
-ParticleSystem.ShapeModule: (int, T)	28bba6f3f744
-ParticleSystem.ShapeModule: Dictionary<T, string>	09b6e9aa5f09
-ParticleSystem.ShapeModule: Dictionary<string, List<T>>	fbef6fc5d570
-ParticleSystem.ShapeModule: Dictionary<string, T>	b3a2564fe0d1
-ParticleSystem.ShapeModule: HashSet<T>	568881fc8585
-ParticleSystem.ShapeModule: IEnumerable<T>	568881fc8585
-ParticleSystem.ShapeModule: IReadOnlyList<T>	ece1fbc10fc6
-ParticleSystem.ShapeModule: KeyValuePair<string, T>	f4af44f872e2
-ParticleSystem.ShapeModule: List<List<T>>	c620a7c45ba4
-ParticleSystem.ShapeModule: List<T>	568881fc8585
-ParticleSystem.ShapeModule: List<T> empty	1b41109aa79a
-ParticleSystem.ShapeModule: List<T>?	f0a8205a38d7
-ParticleSystem.ShapeModule: List<T>? null	582671cf492f
-ParticleSystem.ShapeModule: List<T?>	13ad2246603b
-ParticleSystem.ShapeModule: T omitted default	03e2b8536d2e
-ParticleSystem.ShapeModule: T?	d42f208fa0be
-ParticleSystem.ShapeModule: T? null	e80acdf73234
-ParticleSystem.ShapeModule: T? omitted	64e02f3033d1
-ParticleSystem.ShapeModule: T?[]	601f548974bb
-ParticleSystem.ShapeModule: T[,]	c29611c9852e
-ParticleSystem.ShapeModule: T[]	ece1fbc10fc6
-ParticleSystem.ShapeModule: T[] empty	1b41109aa79a
-ParticleSystem.ShapeModule: T[]?	f0a8205a38d7
-ParticleSystem.ShapeModule: T[]? null	582671cf492f
-ParticleSystem.ShapeModule: T[]? omitted	6f82062feae4
-ParticleSystem.ShapeModule: T[][]	c620a7c45ba4
-ParticleSystem.ShapeModule: Task<List<T>>	c779205ceb1a
-ParticleSystem.ShapeModule: Tuple<int, T>	1d24f599f53a
-ParticleSystem.ShapeModule: T|Give	{box:"(1, 1, 1)",meshScale:1,randomDirection:false,enabled:true,shapeType:Cone,randomDirectionAmount:0,sphericalDirectionAmount:0,randomPositionAmount:0,alignToDirection:false,radius:1,radiusMode:Random,radiusSpread:0,radiusSpeed:{curveScalar:1,mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:1,constantMin:0,constant:1,curve:null},radiusSpeedMultiplier:1,radiusThickness:1,angle:25,length:5,boxThickness:"(0, 0, 0)",meshShapeType:Vertex,mesh:null,meshRenderer:null,skinnedMeshRenderer:null,sprite:null,spriteRenderer:null,useMeshMaterialIndex:false,meshMaterialIndex:0,useMes…1281 f40aa01b9954
-ParticleSystem.ShapeModule: T|arg {"value": "{radius: 5}"}	Parameter validation failed for tool 'Take': 'value': 'radius': Do not create your own module instances, get them from a ParticleSystem instance. Expected ShapeModule {box Vector3, meshScale float, randomDirection bool, enabled bool, shapeType Sphere|SphereShell|Hemisphere|HemisphereShell|Cone|Box|Mesh|ConeShell|ConeVolume|ConeVolumeShell|Circle|CircleEdge|SingleSidedEdge|MeshRenderer|SkinnedMeshRenderer|BoxShell|BoxEdge|Donut|Rectangle|Sprite|SpriteRenderer, randomDirectionAmount float, sphericalDirectionAmount float, randomPositionAmount float, alignToDirection bool, radius float, radiusMode…1561 7943ca1f8a47
-ParticleSystem.ShapeModule: T|schema	§\nShapeModule {box Vector3, meshScale float, randomDirection bool, enabled bool, shapeType Sphere|SphereShell|Hemisphere|HemisphereShell|Cone|Box|Mesh|ConeShell|ConeVolume|ConeVolumeShell|Circle|CircleEdge|SingleSidedEdge|MeshRenderer|SkinnedMeshRenderer|BoxShell|BoxEdge|Donut|Rectangle|Sprite|SpriteRenderer, randomDirectionAmount float, sphericalDirectionAmount float, randomPositionAmount float, alignToDirection bool, radius float, radiusMode Random|Loop|PingPong|BurstSpread, radiusSpread float, radiusSpeed MinMaxCurve, radiusSpeedMultiplier float, radiusThickness float, angle float, length f…3143 e11c1a5f1336
-ParticleSystem.ShapeModule: ValueTask<T>	008099e25550
-ParticleSystem.ShapeModule: Wrapper<List<Wrapper<T>>>	2d4d79d80813
-ParticleSystem.ShapeModule: class in a class in a class	229f807e22a0
-ParticleSystem.ShapeModule: constructor parameter	2e50018df327
-ParticleSystem.ShapeModule: in a class	ff17f44b57f9
-ParticleSystem.ShapeModule: in a struct	c6dc085da112
-ParticleSystem.ShapeModule: init property	0a8bd11d606c
-ParticleSystem.ShapeModule: interface member	f3f334f247dc
-ParticleSystem.ShapeModule: object member	c73bc5bf9685
-ParticleSystem.ShapeModule: params T[]	b7f1b115b44f
-ParticleSystem.ShapeModule: property	e1908e242b76
-ParticleSystem.ShapeModule: struct in a struct	f1101e5a8fec
-ParticleSystem: (int, T)	9a8c79c27a97
+ParticleSystem.EmissionModule: (int, T)	76b3118320c4
+ParticleSystem.EmissionModule: Dictionary<T, string>	f2a86482d85b
+ParticleSystem.EmissionModule: Dictionary<string, List<T>>	5507775c644d
+ParticleSystem.EmissionModule: Dictionary<string, T>	e2b99c85b945
+ParticleSystem.EmissionModule: HashSet<T>	0babd7613ee1
+ParticleSystem.EmissionModule: IEnumerable<T>	0babd7613ee1
+ParticleSystem.EmissionModule: IReadOnlyList<T>	5065e5d50844
+ParticleSystem.EmissionModule: KeyValuePair<string, T>	732e690005a1
+ParticleSystem.EmissionModule: List<List<T>>	f7a464b50f9c
+ParticleSystem.EmissionModule: List<T>	0babd7613ee1
+ParticleSystem.EmissionModule: List<T> empty	8d2519c33444
+ParticleSystem.EmissionModule: List<T>?	dc626bb30e4a
+ParticleSystem.EmissionModule: List<T>? null	b37f96ccf06f
+ParticleSystem.EmissionModule: List<T?>	d194708db1a3
+ParticleSystem.EmissionModule: T omitted default	00288da9371c
+ParticleSystem.EmissionModule: T?	72369fc30ca7
+ParticleSystem.EmissionModule: T? null	1d54d14e8eea
+ParticleSystem.EmissionModule: T? omitted	e7d9d8f39190
+ParticleSystem.EmissionModule: T?[]	cdaa2a9f4187
+ParticleSystem.EmissionModule: T[,]	4ebede11e76d
+ParticleSystem.EmissionModule: T[]	5065e5d50844
+ParticleSystem.EmissionModule: T[] empty	8d2519c33444
+ParticleSystem.EmissionModule: T[]?	dc626bb30e4a
+ParticleSystem.EmissionModule: T[]? null	b37f96ccf06f
+ParticleSystem.EmissionModule: T[]? omitted	2b8d7ece1443
+ParticleSystem.EmissionModule: T[][]	f7a464b50f9c
+ParticleSystem.EmissionModule: Task<List<T>>	635fc8ab5e16
+ParticleSystem.EmissionModule: Tuple<int, T>	609a7f6e6930
+ParticleSystem.EmissionModule: T|Give	{enabled:true,rateOverTime:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:10,constantMin:0,constant:10,curve:null},rateOverTimeMultiplier:10,rateOverDistance:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:0,constantMin:0,constant:0,curve:null},rateOverDistanceMultiplier:0,burstCount:0}
+ParticleSystem.EmissionModule: T|arg {"value": "{enabled: true}"}	Parameter validation failed for tool 'Take': 'value': 'enabled': Do not create your own module instances, get them from a ParticleSystem instance. Expected EmissionModule {enabled bool, rateOverTime MinMaxCurve, rateOverTimeMultiplier float, rateOverDistance MinMaxCurve, rateOverDistanceMultiplier float, burstCount int}
+ParticleSystem.EmissionModule: T|schema	§\nEmissionModule {enabled bool, rateOverTime MinMaxCurve, rateOverTimeMultiplier float, rateOverDistance MinMaxCurve, rateOverDistanceMultiplier float, burstCount int}\nMinMaxCurve {mode Constant|Curve|TwoCurves|TwoConstants, curveMultiplier float, curveMax AnimationCurve, curveMin AnimationCurve, constantMax float, constantMin float, constant float, curve AnimationCurve}\nAnimationCurve {keys [Keyframe], preWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever, postWrapMode Default|Once|Clamp|Loop|PingPong|ClampForever}\nKeyframe {time float, value float, inTangent float, outTangent float, inWe…775 451a374a16cc
+ParticleSystem.EmissionModule: ValueTask<T>	a399e05afa4b
+ParticleSystem.EmissionModule: Wrapper<List<Wrapper<T>>>	ac486ab0fe00
+ParticleSystem.EmissionModule: class in a class in a class	0bccc8bd6d56
+ParticleSystem.EmissionModule: constructor parameter	51fd07a83224
+ParticleSystem.EmissionModule: in a class	3caea31be75c
+ParticleSystem.EmissionModule: in a struct	cddd66d2a145
+ParticleSystem.EmissionModule: init property	4b4ba8d2feef
+ParticleSystem.EmissionModule: interface member	6ea973026209
+ParticleSystem.EmissionModule: object member	f5f6c8a43a22
+ParticleSystem.EmissionModule: params T[]	528011a37db0
+ParticleSystem.EmissionModule: property	2c1a355d36a7
+ParticleSystem.EmissionModule: struct in a struct	5dbe2b595dc0
+ParticleSystem.MainModule: (int, T)	0ff5a355bcc3
+ParticleSystem.MainModule: Dictionary<T, string>	cfd9b115fd82
+ParticleSystem.MainModule: Dictionary<string, List<T>>	0e3893fa920a
+ParticleSystem.MainModule: Dictionary<string, T>	2bc19e393dfc
+ParticleSystem.MainModule: HashSet<T>	a51be48076f2
+ParticleSystem.MainModule: IEnumerable<T>	a51be48076f2
+ParticleSystem.MainModule: IReadOnlyList<T>	f7a84a8df92b
+ParticleSystem.MainModule: KeyValuePair<string, T>	ea42f2800e7b
+ParticleSystem.MainModule: List<List<T>>	371a10e9792e
+ParticleSystem.MainModule: List<T>	a51be48076f2
+ParticleSystem.MainModule: List<T> empty	914825c8b8f8
+ParticleSystem.MainModule: List<T>?	8fd260e61c7f
+ParticleSystem.MainModule: List<T>? null	7d00c4b54a2c
+ParticleSystem.MainModule: List<T?>	e86b81ff6a36
+ParticleSystem.MainModule: T omitted default	789f9fa3387d
+ParticleSystem.MainModule: T?	a9a17b96e7b8
+ParticleSystem.MainModule: T? null	096c8d633ffa
+ParticleSystem.MainModule: T? omitted	af94e33c4b65
+ParticleSystem.MainModule: T?[]	edc055cfd3f9
+ParticleSystem.MainModule: T[,]	79d4bd26130b
+ParticleSystem.MainModule: T[]	f7a84a8df92b
+ParticleSystem.MainModule: T[] empty	914825c8b8f8
+ParticleSystem.MainModule: T[]?	8fd260e61c7f
+ParticleSystem.MainModule: T[]? null	7d00c4b54a2c
+ParticleSystem.MainModule: T[]? omitted	7726d9f6632a
+ParticleSystem.MainModule: T[][]	371a10e9792e
+ParticleSystem.MainModule: Task<List<T>>	3eff305ecf73
+ParticleSystem.MainModule: Tuple<int, T>	8f55ec4379ce
+ParticleSystem.MainModule: T|Give	{emitterVelocity:"(0, 0, 0)",duration:5,loop:true,prewarm:false,startDelay:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:0,constantMin:0,constant:0,curve:null},startDelayMultiplier:0,startLifetime:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:5,constantMin:0,constant:5,curve:null},startLifetimeMultiplier:5,startSpeed:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:5,constantMin:0,constant:5,curve:null},startSpeedMultiplier:5,startSize3D:false,startSize:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,con…2281 1b7d467884bb
+ParticleSystem.MainModule: T|arg {"value": "{duration: 5}"}	Parameter validation failed for tool 'Take': 'value': 'duration': Do not create your own module instances, get them from a ParticleSystem instance. Expected MainModule {emitterVelocity Vector3, duration float, loop bool, prewarm bool, startDelay MinMaxCurve, startDelayMultiplier float, startLifetime MinMaxCurve, startLifetimeMultiplier float, startSpeed MinMaxCurve, startSpeedMultiplier float, startSize3D bool, startSize MinMaxCurve, startSizeMultiplier float, startSizeX MinMaxCurve, startSizeXMultiplier float, startSizeY MinMaxCurve, startSizeYMultiplier float, startSizeZ MinMaxCurve, startSi…1450 48fbb5129fc0
+ParticleSystem.MainModule: T|schema	§\nMainModule {emitterVelocity Vector3, duration float, loop bool, prewarm bool, startDelay MinMaxCurve, startDelayMultiplier float, startLifetime MinMaxCurve, startLifetimeMultiplier float, startSpeed MinMaxCurve, startSpeedMultiplier float, startSize3D bool, startSize MinMaxCurve, startSizeMultiplier float, startSizeX MinMaxCurve, startSizeXMultiplier float, startSizeY MinMaxCurve, startSizeYMultiplier float, startSizeZ MinMaxCurve, startSizeZMultiplier float, startRotation3D bool, startRotation MinMaxCurve, startRotationMultiplier float, startRotationX MinMaxCurve, startRotationXMultiplier f…2656 5f09f57e8d71
+ParticleSystem.MainModule: ValueTask<T>	f0ddbe75c842
+ParticleSystem.MainModule: Wrapper<List<Wrapper<T>>>	92e9c3696266
+ParticleSystem.MainModule: class in a class in a class	20da3c9644ff
+ParticleSystem.MainModule: constructor parameter	e5406dfe2c7c
+ParticleSystem.MainModule: in a class	3c2b27d3c132
+ParticleSystem.MainModule: in a struct	87466da0249c
+ParticleSystem.MainModule: init property	97e36c4809b9
+ParticleSystem.MainModule: interface member	e59673221e32
+ParticleSystem.MainModule: object member	8f52193a9795
+ParticleSystem.MainModule: params T[]	2702efb7bb16
+ParticleSystem.MainModule: property	776d9a835996
+ParticleSystem.MainModule: struct in a struct	a9e7cd12699e
+ParticleSystem.ShapeModule: (int, T)	823669e7b702
+ParticleSystem.ShapeModule: Dictionary<T, string>	44679437ee9d
+ParticleSystem.ShapeModule: Dictionary<string, List<T>>	6cdc4a3ce391
+ParticleSystem.ShapeModule: Dictionary<string, T>	fcdb5c914b71
+ParticleSystem.ShapeModule: HashSet<T>	b9586195c125
+ParticleSystem.ShapeModule: IEnumerable<T>	b9586195c125
+ParticleSystem.ShapeModule: IReadOnlyList<T>	fc1efc03d5d5
+ParticleSystem.ShapeModule: KeyValuePair<string, T>	e678546197da
+ParticleSystem.ShapeModule: List<List<T>>	f13e565a5fbf
+ParticleSystem.ShapeModule: List<T>	b9586195c125
+ParticleSystem.ShapeModule: List<T> empty	d495196c062f
+ParticleSystem.ShapeModule: List<T>?	4e85c379d481
+ParticleSystem.ShapeModule: List<T>? null	61da79445ec1
+ParticleSystem.ShapeModule: List<T?>	b4f8ff21e1c0
+ParticleSystem.ShapeModule: T omitted default	2d2eff860243
+ParticleSystem.ShapeModule: T?	f5f1f60b6c41
+ParticleSystem.ShapeModule: T? null	858ecfef7efe
+ParticleSystem.ShapeModule: T? omitted	ab5a7e1a64ac
+ParticleSystem.ShapeModule: T?[]	bd3e580f1c22
+ParticleSystem.ShapeModule: T[,]	dcec3c82a9b3
+ParticleSystem.ShapeModule: T[]	fc1efc03d5d5
+ParticleSystem.ShapeModule: T[] empty	d495196c062f
+ParticleSystem.ShapeModule: T[]?	4e85c379d481
+ParticleSystem.ShapeModule: T[]? null	61da79445ec1
+ParticleSystem.ShapeModule: T[]? omitted	6ea89a0c968e
+ParticleSystem.ShapeModule: T[][]	f13e565a5fbf
+ParticleSystem.ShapeModule: Task<List<T>>	446cd150c125
+ParticleSystem.ShapeModule: Tuple<int, T>	d9057d1f2ad6
+ParticleSystem.ShapeModule: T|Give	{enabled:true,shapeType:Cone,randomDirectionAmount:0,sphericalDirectionAmount:0,randomPositionAmount:0,alignToDirection:false,radius:1,radiusMode:Random,radiusSpread:0,radiusSpeed:{mode:Constant,curveMultiplier:1,curveMax:null,curveMin:null,constantMax:1,constantMin:0,constant:1,curve:null},radiusSpeedMultiplier:1,radiusThickness:1,angle:25,length:5,boxThickness:"(0, 0, 0)",meshShapeType:Vertex,mesh:null,meshRenderer:null,skinnedMeshRenderer:null,sprite:null,spriteRenderer:null,useMeshMaterialIndex:false,meshMaterialIndex:0,useMeshColors:true,normalOffset:0,meshSpawnMode:Random,meshSpawnSpread…1189 f12ae58b77fc
+ParticleSystem.ShapeModule: T|arg {"value": "{radius: 5}"}	Parameter validation failed for tool 'Take': 'value': 'radius': Do not create your own module instances, get them from a ParticleSystem instance. Expected ShapeModule {enabled bool, shapeType Sphere|SphereShell|Hemisphere|HemisphereShell|Cone|Box|Mesh|ConeShell|ConeVolume|ConeVolumeShell|Circle|CircleEdge|SingleSidedEdge|MeshRenderer|SkinnedMeshRenderer|BoxShell|BoxEdge|Donut|Rectangle|Sprite|SpriteRenderer, randomDirectionAmount float, sphericalDirectionAmount float, randomPositionAmount float, alignToDirection bool, radius float, radiusMode Random|Loop|PingPong|BurstSpread, radiusSpread floa…1509 7e11b76b037e
+ParticleSystem.ShapeModule: T|schema	§\nShapeModule {enabled bool, shapeType Sphere|SphereShell|Hemisphere|HemisphereShell|Cone|Box|Mesh|ConeShell|ConeVolume|ConeVolumeShell|Circle|CircleEdge|SingleSidedEdge|MeshRenderer|SkinnedMeshRenderer|BoxShell|BoxEdge|Donut|Rectangle|Sprite|SpriteRenderer, randomDirectionAmount float, sphericalDirectionAmount float, randomPositionAmount float, alignToDirection bool, radius float, radiusMode Random|Loop|PingPong|BurstSpread, radiusSpread float, radiusSpeed MinMaxCurve, radiusSpeedMultiplier float, radiusThickness float, angle float, length float, boxThickness Vector3, meshShapeType Vertex|Edg…3055 20111ff222ea
+ParticleSystem.ShapeModule: ValueTask<T>	2829246a65a1
+ParticleSystem.ShapeModule: Wrapper<List<Wrapper<T>>>	be030a3ae3fc
+ParticleSystem.ShapeModule: class in a class in a class	536ab46fbfea
+ParticleSystem.ShapeModule: constructor parameter	571cedd6513c
+ParticleSystem.ShapeModule: in a class	14e83e171b69
+ParticleSystem.ShapeModule: in a struct	4b00964907f2
+ParticleSystem.ShapeModule: init property	6cbc5ed4ac8e
+ParticleSystem.ShapeModule: interface member	3c2a400f2840
+ParticleSystem.ShapeModule: object member	9b5fce956252
+ParticleSystem.ShapeModule: params T[]	d4a3adbbd378
+ParticleSystem.ShapeModule: property	87e70afe2427
+ParticleSystem.ShapeModule: struct in a struct	afe4a5b608fc
+ParticleSystem: (int, T)	61a29d3b8623
 ParticleSystem: Dictionary<T, string>	e9333ce7dbef
-ParticleSystem: Dictionary<string, List<T>>	5bb4192190db
-ParticleSystem: Dictionary<string, T>	a5c167a6f6c7
-ParticleSystem: HashSet<T>	7ed3060b54dc
-ParticleSystem: IEnumerable<T>	7ed3060b54dc
-ParticleSystem: IReadOnlyList<T>	affd5af36d30
-ParticleSystem: KeyValuePair<string, T>	a17237d5a2e6
-ParticleSystem: List<List<T>>	cd593043cbbf
-ParticleSystem: List<T>	7ed3060b54dc
+ParticleSystem: Dictionary<string, List<T>>	cf690bdee262
+ParticleSystem: Dictionary<string, T>	dba203e97199
+ParticleSystem: HashSet<T>	b4e13a667c4a
+ParticleSystem: IEnumerable<T>	b4e13a667c4a
+ParticleSystem: IReadOnlyList<T>	2fe7d4aac3d1
+ParticleSystem: KeyValuePair<string, T>	7cd3d104282b
+ParticleSystem: List<List<T>>	f9bc608debee
+ParticleSystem: List<T>	b4e13a667c4a
 ParticleSystem: List<T> empty	2650b5582d7f
-ParticleSystem: List<T>?	4e6835f89e7c
+ParticleSystem: List<T>?	cf6cc8767ab6
 ParticleSystem: List<T>? null	000c4f38ea3d
-ParticleSystem: List<T?>	0c2c1e25f313
+ParticleSystem: List<T?>	b6de3abb2645
 ParticleSystem: T omitted default	a73e595eaa44
-ParticleSystem: T?	51941c4301b7
+ParticleSystem: T?	60361ad79312
 ParticleSystem: T? null	f50706be9c71
 ParticleSystem: T? omitted	a73e595eaa44
-ParticleSystem: T?[]	ce6e4e6c0104
-ParticleSystem: T[,]	b2485cd5a13c
-ParticleSystem: T[]	affd5af36d30
+ParticleSystem: T?[]	44bab63ab4b8
+ParticleSystem: T[,]	fff31386aaa5
+ParticleSystem: T[]	2fe7d4aac3d1
 ParticleSystem: T[] empty	2650b5582d7f
-ParticleSystem: T[]?	4e6835f89e7c
+ParticleSystem: T[]?	cf6cc8767ab6
 ParticleSystem: T[]? null	000c4f38ea3d
 ParticleSystem: T[]? omitted	a8563836f0a0
-ParticleSystem: T[][]	cd593043cbbf
-ParticleSystem: Task<List<T>>	44b3da24fb0d
-ParticleSystem: Tuple<int, T>	49ff26fa0bc3
-ParticleSystem: T|Give	{name:EngineTypeMatrixParticles,transform:{name:EngineTypeMatrixParticles,transform:Transform#ID(EngineTypeMatrixParticles),gameObject:{name:EngineTypeMatrixParticles,transform:Transform#ID(EngineTypeMatrixParticles),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixParticles),ParticleSystem#ID(EngineTypeMatrixParticles),ParticleSystemRenderer#ID(EngineTypeMatrixParticles)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",local…25205 d227570ba324
+ParticleSystem: T[][]	f9bc608debee
+ParticleSystem: Task<List<T>>	f700e6bc7f13
+ParticleSystem: Tuple<int, T>	75742b5bbd65
+ParticleSystem: T|Give	{name:EngineTypeMatrixParticles,transform:{name:EngineTypeMatrixParticles,transform:Transform#ID(EngineTypeMatrixParticles),gameObject:{name:EngineTypeMatrixParticles,transform:Transform#ID(EngineTypeMatrixParticles),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixParticles),ParticleSystem#ID(EngineTypeMatrixParticles),ParticleSystemRenderer#ID(EngineTypeMatrixParticles)],children:[],active:true,staticFlags:[]},tag:Untagged,position:"(0, 0, 0)",localPosition:"(0, 0, 0)",eulerAngles:"(0, 0, 0)",local…22846 0f656d10fd13
 ParticleSystem: T|arg {"value": "ref(\u0022ParticleSystem#ID\u0022)"}	took ParticleSystem EngineTypeMatrixParticles
 ParticleSystem: T|back	took ParticleSystem EngineTypeMatrixParticles
 ParticleSystem: T|schema	§\nParticleSystem — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("ParticleSystem#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: ParticleSystem"}},"required":["value"]}
 ParticleSystem: ValueTask<T>	d02807105be0
-ParticleSystem: Wrapper<List<Wrapper<T>>>	9af85623f0d1
-ParticleSystem: class in a class in a class	1b036370052d
-ParticleSystem: constructor parameter	3451ee26ddaa
-ParticleSystem: in a class	dc27f5513b22
-ParticleSystem: in a struct	5911980501d5
-ParticleSystem: init property	e58779693e6f
-ParticleSystem: interface member	bfa989bddb0b
-ParticleSystem: object member	593af630a27d
-ParticleSystem: params T[]	affd5af36d30
-ParticleSystem: property	c513c54dcf43
-ParticleSystem: struct in a struct	5d9c1e44b71b
+ParticleSystem: Wrapper<List<Wrapper<T>>>	c4a74d598d05
+ParticleSystem: class in a class in a class	41fba71ab95f
+ParticleSystem: constructor parameter	3ca10c7d5f4c
+ParticleSystem: in a class	7a5f8d81c75c
+ParticleSystem: in a struct	c35965436908
+ParticleSystem: init property	19029a2df129
+ParticleSystem: interface member	f1fa762cf4ce
+ParticleSystem: object member	88d4554fd3bb
+ParticleSystem: params T[]	2fe7d4aac3d1
+ParticleSystem: property	990529f90bec
+ParticleSystem: struct in a struct	306a14ff7682
 Pile: (int, T)	46fc779471ac
 Pile: Dictionary<T, string>	b5b2638bf515
 Pile: Dictionary<string, List<T>>	391281c271a7
@@ -3683,50 +3683,50 @@ Ray: object member	5f063c13d0f1
 Ray: params T[]	0190ab6e4fe2
 Ray: property	e1b23a6fa783
 Ray: struct in a struct	3b0d5b41c2f1
-RaycastHit: (int, T)	d8126d1ee4f4
-RaycastHit: Dictionary<T, string>	a08c86cd2a76
-RaycastHit: Dictionary<string, List<T>>	e9c4215d3ce3
-RaycastHit: Dictionary<string, T>	33877f55709c
-RaycastHit: HashSet<T>	dae988f3ea14
-RaycastHit: IEnumerable<T>	dae988f3ea14
-RaycastHit: IReadOnlyList<T>	1ad5771d89fd
-RaycastHit: KeyValuePair<string, T>	01de7c80cba7
-RaycastHit: List<List<T>>	c73783b3ee0c
-RaycastHit: List<T>	dae988f3ea14
+RaycastHit: (int, T)	c87f26a7861c
+RaycastHit: Dictionary<T, string>	a9b723dc7927
+RaycastHit: Dictionary<string, List<T>>	2aa1857febc6
+RaycastHit: Dictionary<string, T>	8f0135b5a8c5
+RaycastHit: HashSet<T>	c077837c9bfe
+RaycastHit: IEnumerable<T>	c077837c9bfe
+RaycastHit: IReadOnlyList<T>	826da6b41713
+RaycastHit: KeyValuePair<string, T>	a12e9e095f6b
+RaycastHit: List<List<T>>	3bc392510e0d
+RaycastHit: List<T>	c077837c9bfe
 RaycastHit: List<T> empty	dea34f6f55ba
-RaycastHit: List<T>?	bfff4d0bae65
+RaycastHit: List<T>?	5981ba746c05
 RaycastHit: List<T>? null	d163a866f68e
-RaycastHit: List<T?>	8ba9279554a8
-RaycastHit: T omitted default	8db11c45e897
-RaycastHit: T?	1597f61a5054
+RaycastHit: List<T?>	dc6f863430a4
+RaycastHit: T omitted default	50c6786dbc3b
+RaycastHit: T?	4ffe900599d0
 RaycastHit: T? null	d3ecf769ec37
 RaycastHit: T? omitted	658ef7ffe428
-RaycastHit: T?[]	6a4c0d51ef5c
-RaycastHit: T[,]	ce8c2c0ab09e
-RaycastHit: T[]	1ad5771d89fd
+RaycastHit: T?[]	c4228d563dd0
+RaycastHit: T[,]	595b084d46d2
+RaycastHit: T[]	826da6b41713
 RaycastHit: T[] empty	dea34f6f55ba
-RaycastHit: T[]?	bfff4d0bae65
+RaycastHit: T[]?	5981ba746c05
 RaycastHit: T[]? null	d163a866f68e
 RaycastHit: T[]? omitted	bca3744259f1
-RaycastHit: T[][]	c73783b3ee0c
-RaycastHit: Task<List<T>>	e11b0cf29b9d
-RaycastHit: Tuple<int, T>	765c3b162754
-RaycastHit: T|Give	{collider:null,colliderInstanceID:error(getter-threw),colliderEntityId:"ID",point:"(1, 2, 3)",normal:"(0, 0, 0)",barycentricCoordinate:"(1, 0, 0)",distance:44,triangleIndex:0,textureCoord:"(0, 0)",textureCoord2:"(0, 0)",transform:null,rigidbody:null,articulationBody:null,lightmapCoord:error(getter-threw)}
+RaycastHit: T[][]	3bc392510e0d
+RaycastHit: Task<List<T>>	75a8bdc0f5ec
+RaycastHit: Tuple<int, T>	a3838b31efba
+RaycastHit: T|Give	{collider:null,colliderEntityId:"ID",point:"(1, 2, 3)",normal:"(0, 0, 0)",barycentricCoordinate:"(1, 0, 0)",distance:44,triangleIndex:0,textureCoord:"(0, 0)",textureCoord2:"(0, 0)",transform:null,rigidbody:null,articulationBody:null,lightmapCoord:error(getter-threw)}
 RaycastHit: T|arg {"value": "{point: [1, 2, 3], distance: 44}"}	took RaycastHit UnityEngine.RaycastHit
 RaycastHit: T|back	Parameter validation failed for tool 'Take': 'value': unknown function 'error'. Expected RaycastHit {point Vector3, normal Vector3, barycentricCoordinate Vector3, distance float}
 RaycastHit: T|schema	§\nRaycastHit {point Vector3, normal Vector3, barycentricCoordinate Vector3, distance float}\nVector3 — Vector3: write as [x, y, z] or {x: 1, y: 2, z: 3} (or the quoted text "(x, y, z)")\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: RaycastHit"}},"required":["value"]}
 RaycastHit: ValueTask<T>	fbbcb98f6853
-RaycastHit: Wrapper<List<Wrapper<T>>>	a50c6daa6aab
-RaycastHit: class in a class in a class	cc10fc4512f6
-RaycastHit: constructor parameter	0c1ef2410f4c
-RaycastHit: in a class	aa5ee06c7866
-RaycastHit: in a struct	4431d219f105
-RaycastHit: init property	9885eb657d09
-RaycastHit: interface member	afac71fdfb90
-RaycastHit: object member	3d2c49677c45
-RaycastHit: params T[]	1ad5771d89fd
-RaycastHit: property	98654a493b5a
-RaycastHit: struct in a struct	4b358a6e8b95
+RaycastHit: Wrapper<List<Wrapper<T>>>	6e6ef9e68fb8
+RaycastHit: class in a class in a class	cf768c83de68
+RaycastHit: constructor parameter	4f67a4dab365
+RaycastHit: in a class	ca650f0d57e0
+RaycastHit: in a struct	0a7e8e8e3544
+RaycastHit: init property	c40ab04465e7
+RaycastHit: interface member	156e69663eef
+RaycastHit: object member	ef5fee25579e
+RaycastHit: params T[]	826da6b41713
+RaycastHit: property	277b893349e6
+RaycastHit: struct in a struct	9841a2680788
 ReadOnlyMember: (int, T)	6f6c4b5d80bc
 ReadOnlyMember: Dictionary<T, string>	c57f9b9f02bb
 ReadOnlyMember: Dictionary<string, List<T>>	7b7b86bbefaa
@@ -3815,50 +3815,50 @@ ReadonlyPoint: object member	94d8b56b539d
 ReadonlyPoint: params T[]	3dd4397c5406
 ReadonlyPoint: property	a42c55f1eeb6
 ReadonlyPoint: struct in a struct	b87bdf87f73f
-Rect: (int, T)	57da72f85cac
-Rect: Dictionary<T, string>	ed6bfc2ce21a
-Rect: Dictionary<string, List<T>>	e0aee528812e
-Rect: Dictionary<string, T>	fed6a918b23b
-Rect: HashSet<T>	89517b71e7e2
-Rect: IEnumerable<T>	89517b71e7e2
-Rect: IReadOnlyList<T>	f18f12dedd8d
-Rect: KeyValuePair<string, T>	e1afa8765000
-Rect: List<List<T>>	9998ff70749d
-Rect: List<T>	89517b71e7e2
+Rect: (int, T)	9e3775a329d5
+Rect: Dictionary<T, string>	97e4bfa3b65e
+Rect: Dictionary<string, List<T>>	a578fc654897
+Rect: Dictionary<string, T>	9a44e1adbdb7
+Rect: HashSet<T>	17bf0692bd5c
+Rect: IEnumerable<T>	17bf0692bd5c
+Rect: IReadOnlyList<T>	7631e572a4eb
+Rect: KeyValuePair<string, T>	14847a6dc021
+Rect: List<List<T>>	c6d604952dcc
+Rect: List<T>	17bf0692bd5c
 Rect: List<T> empty	7d39df6e3957
-Rect: List<T>?	30ccf9f22490
+Rect: List<T>?	876d439cf3c6
 Rect: List<T>? null	2060fbeed49e
-Rect: List<T?>	6ecead391b42
-Rect: T omitted default	a73f6dac5fd8
-Rect: T?	c04224624cd9
+Rect: List<T?>	89e9565bdc21
+Rect: T omitted default	89fb05caa67a
+Rect: T?	53c72947635c
 Rect: T? null	15dcef84f3ce
 Rect: T? omitted	c918a2515ee6
-Rect: T?[]	f55cc9e30e1e
-Rect: T[,]	15c5f29b3049
-Rect: T[]	f18f12dedd8d
+Rect: T?[]	ff8d1c6ca4e2
+Rect: T[,]	68c365875f49
+Rect: T[]	7631e572a4eb
 Rect: T[] empty	7d39df6e3957
-Rect: T[]?	30ccf9f22490
+Rect: T[]?	876d439cf3c6
 Rect: T[]? null	2060fbeed49e
 Rect: T[]? omitted	00a35377225d
-Rect: T[][]	9998ff70749d
-Rect: Task<List<T>>	555a6e010319
-Rect: Tuple<int, T>	3ba29f38d403
-Rect: T|Give	{x:1,y:2,position:"(1, 2)",center:"(17.5, 24)",min:"(1, 2)",max:"(34, 46)",width:33,height:44,size:"(33, 44)",xMin:1,yMin:2,xMax:34,yMax:46,left:1,right:34,top:2,bottom:46}
+Rect: T[][]	c6d604952dcc
+Rect: Task<List<T>>	d1a1073ab1d5
+Rect: Tuple<int, T>	bfe9fcd6b2cd
+Rect: T|Give	{x:1,y:2,position:"(1, 2)",center:"(17.5, 24)",min:"(1, 2)",max:"(34, 46)",width:33,height:44,size:"(33, 44)",xMin:1,yMin:2,xMax:34,yMax:46}
 Rect: T|arg {"value": "{x: 1, y: 2, width: 33, height: 44}"}	took Rect (x:1.00, y:2.00, width:33.00, height:44.00)
-Rect: T|back	Parameter validation failed for tool 'Take': 'value': member 'left' of Rect is read-only. Expected Rect {x float, y float, position Vector2, center Vector2, min Vector2, max Vector2, width float, height float, size Vector2, xMin float, yMin float, xMax float, yMax float}
+Rect: T|back	took Rect (x:1.00, y:2.00, width:33.00, height:44.00)
 Rect: T|schema	§\nRect {x float, y float, position Vector2, center Vector2, min Vector2, max Vector2, width float, height float, size Vector2, xMin float, yMin float, xMax float, yMax float}\nVector2 — Vector2: write as [x, y] or {x: 1, y: 2} (or the quoted text "(x, y)")\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Rect"}},"required":["value"]}
 Rect: ValueTask<T>	ef488a1e565b
-Rect: Wrapper<List<Wrapper<T>>>	f94f66477548
-Rect: class in a class in a class	c4f72e555689
-Rect: constructor parameter	0f59be3917c8
-Rect: in a class	01fc666009b6
-Rect: in a struct	0c1ebe1c131c
-Rect: init property	6bfa19d58e3b
-Rect: interface member	21082f6db181
-Rect: object member	9a54c22e099d
-Rect: params T[]	f18f12dedd8d
-Rect: property	16c3bbe058bd
-Rect: struct in a struct	ba4d34a7e254
+Rect: Wrapper<List<Wrapper<T>>>	bdbb69d81903
+Rect: class in a class in a class	0be8d1b135e9
+Rect: constructor parameter	445412e58873
+Rect: in a class	469494a75315
+Rect: in a struct	92332a4934fe
+Rect: init property	8a36753e4cc5
+Rect: interface member	7961d77bfd65
+Rect: object member	cca7572a5851
+Rect: params T[]	7631e572a4eb
+Rect: property	07826b135b28
+Rect: struct in a struct	46d0c4c47d9f
 RectInt: (int, T)	f4120dd46a66
 RectInt: Dictionary<T, string>	83eaac79941d
 RectInt: Dictionary<string, List<T>>	df4998058a56
@@ -3947,124 +3947,123 @@ RectOffset: object member	725f566d1082
 RectOffset: params T[]	c09a40a86430
 RectOffset: property	b15a92ccb5a5
 RectOffset: struct in a struct	09a858595803
-RectTransform: (int, T)	fe2bc931e188
+RectTransform: (int, T)	760a2c35b7d9
 RectTransform: Dictionary<T, string>	0075b1febaac
 RectTransform: Dictionary<string, List<T>>	a4d0a11aa1ef
-RectTransform: Dictionary<string, T>	bfa49690245d
-RectTransform: HashSet<T>	12e7913da576
-RectTransform: IEnumerable<T>	12e7913da576
-RectTransform: IReadOnlyList<T>	d09cbe854d46
-RectTransform: KeyValuePair<string, T>	b2c953813c63
-RectTransform: List<List<T>>	3292df3f5b65
-RectTransform: List<T>	12e7913da576
+RectTransform: Dictionary<string, T>	f3ce74891624
+RectTransform: HashSet<T>	b828c899cdba
+RectTransform: IEnumerable<T>	b828c899cdba
+RectTransform: IReadOnlyList<T>	df9e76d1e3a0
+RectTransform: KeyValuePair<string, T>	4da322143338
+RectTransform: List<List<T>>	9421c2e84f09
+RectTransform: List<T>	b828c899cdba
 RectTransform: List<T> empty	2ae98f6af19b
-RectTransform: List<T>?	7e570b658130
+RectTransform: List<T>?	83c7135ee790
 RectTransform: List<T>? null	46018ac0a1bf
-RectTransform: List<T?>	3c2c1f56f36e
+RectTransform: List<T?>	5715a07e88ec
 RectTransform: T omitted default	3c19f39bd448
-RectTransform: T?	0a2867db5a32
+RectTransform: T?	f14cfb955eed
 RectTransform: T? null	3b235cadef20
 RectTransform: T? omitted	3c19f39bd448
-RectTransform: T?[]	e95a63424b8a
-RectTransform: T[,]	65fa5de02830
-RectTransform: T[]	d09cbe854d46
+RectTransform: T?[]	8f8aa98a68de
+RectTransform: T[,]	f793560c064f
+RectTransform: T[]	df9e76d1e3a0
 RectTransform: T[] empty	2ae98f6af19b
-RectTransform: T[]?	7e570b658130
+RectTransform: T[]?	83c7135ee790
 RectTransform: T[]? null	46018ac0a1bf
 RectTransform: T[]? omitted	d6d3aeb701a4
-RectTransform: T[][]	3292df3f5b65
-RectTransform: Task<List<T>>	a84797919095
-RectTransform: Tuple<int, T>	73f92bb3f369
-RectTransform: T|Give	{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:GameObject#ID(EngineTypeMa…7151 3b8dfeb9f5c6
+RectTransform: T[][]	9421c2e84f09
+RectTransform: Task<List<T>>	48d4cee847f3
+RectTransform: Tuple<int, T>	b39cd05bb0cb
+RectTransform: T|Give	{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[RectTransform#ID(EngineTypeMatrixUi),{name:EngineTypeMatrixUi,transform:RectTransform#ID(EngineTypeMatrixUi),gameObject:GameObject#ID(EngineTypeMa…7061 68b6a3622240
 RectTransform: T|arg {"value": "ref(\u0022RectTransform#ID\u0022)"}	took RectTransform EngineTypeMatrixUi
 RectTransform: T|back	took RectTransform EngineTypeMatrixUi
 RectTransform: T|schema	§\nRectTransform — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("RectTransform#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: RectTransform"}},"required":["value"]}
 RectTransform: ValueTask<T>	e150c4382e56
 RectTransform: Wrapper<List<Wrapper<T>>>	7f9ca17b48e4
 RectTransform: class in a class in a class	eaa170f00ab0
-RectTransform: constructor parameter	ccfd04fc3f8c
-RectTransform: in a class	fb060ae67c87
-RectTransform: in a struct	5a641f77a11a
-RectTransform: init property	14df2c4a3c6a
+RectTransform: constructor parameter	64b2d2688f0e
+RectTransform: in a class	2a747902998e
+RectTransform: in a struct	0a66dc5117b9
+RectTransform: init property	3f44a88595d6
 RectTransform: interface member	dd81cc31658d
-RectTransform: object member	505b4bc3e63f
-RectTransform: params T[]	d09cbe854d46
-RectTransform: property	d2c9e5538053
+RectTransform: object member	1b210df46937
+RectTransform: params T[]	df9e76d1e3a0
+RectTransform: property	a858542c75bb
 RectTransform: struct in a struct	9ea80bfb95b7
-RenderTexture: (int, T)	751ab60f3b63
+RenderTexture: (int, T)	94654e49181c
 RenderTexture: Dictionary<T, string>	f05a56403275
-RenderTexture: Dictionary<string, List<T>>	afac91dba028
-RenderTexture: Dictionary<string, T>	1b916089b7a4
-RenderTexture: HashSet<T>	f75f9701eab2
-RenderTexture: IEnumerable<T>	f75f9701eab2
-RenderTexture: IReadOnlyList<T>	3b01068ba707
-RenderTexture: KeyValuePair<string, T>	732526b24651
-RenderTexture: List<List<T>>	e46b96e40a85
-RenderTexture: List<T>	f75f9701eab2
+RenderTexture: Dictionary<string, List<T>>	77e141a0cd06
+RenderTexture: Dictionary<string, T>	499cbf571a51
+RenderTexture: HashSet<T>	5336238a4d6c
+RenderTexture: IEnumerable<T>	5336238a4d6c
+RenderTexture: IReadOnlyList<T>	08b8172408bc
+RenderTexture: KeyValuePair<string, T>	72b5677dea58
+RenderTexture: List<List<T>>	d4360243a117
+RenderTexture: List<T>	5336238a4d6c
 RenderTexture: List<T> empty	a3d819ef2c69
-RenderTexture: List<T>?	989e3d0eb44a
+RenderTexture: List<T>?	2cf0462e1cac
 RenderTexture: List<T>? null	3e8694d0ca3a
-RenderTexture: List<T?>	74a153745ebf
+RenderTexture: List<T?>	ff7fb8ee3fcf
 RenderTexture: T omitted default	aadf02b6b78d
-RenderTexture: T?	d1242ca9016f
+RenderTexture: T?	2645bc5019ff
 RenderTexture: T? null	0350ae8eb2da
 RenderTexture: T? omitted	aadf02b6b78d
-RenderTexture: T?[]	6e393dd9b1fa
-RenderTexture: T[,]	2e2e7471b37f
-RenderTexture: T[]	3b01068ba707
+RenderTexture: T?[]	97116531d424
+RenderTexture: T[,]	54f7a035b3e3
+RenderTexture: T[]	08b8172408bc
 RenderTexture: T[] empty	a3d819ef2c69
-RenderTexture: T[]?	989e3d0eb44a
+RenderTexture: T[]?	2cf0462e1cac
 RenderTexture: T[]? null	3e8694d0ca3a
 RenderTexture: T[]? omitted	3941f68ce5a2
-RenderTexture: T[][]	e46b96e40a85
-RenderTexture: Task<List<T>>	8917b5b33cf2
-RenderTexture: Tuple<int, T>	b5e9a268ada1
-RenderTexture: T|Give	{name:EngineTypeRender,mipmapCount:1,graphicsFormat:R8G8B8A8_UNorm,width:4,height:4,dimension:Tex2D,isReadable:true,wrapMode:Clamp,wrapModeU:Clamp,wrapModeV:Clamp,wrapModeW:Clamp,filterMode:Bilinear,anisoLevel:1,mipMapBias:0,texelSize:"(0.25, 0.25)",updateCount:0,isDataSRGB:false,imageContentsHash:"00000000000000000000000000000000",graphicsTexture:{descriptor:error(getter-threw),state:Constructed},useMipMap:false,sRGB:false,vrUsage:None,memorylessMode:None,format:ARGB32,stencilFormat:None,depthStencilFormat:None,autoGenerateMips:true,volumeDepth:1,antiAliasing:1,bindTextureMS:false,enableRando…1219 24e855d1556c
-RenderTexture: T|GiveAsync	{name:EngineTypeRender,mipmapCount:1,graphicsFormat:R8G8B8A8_UNorm,width:4,height:4,dimension:Tex2D,isReadable:true,wrapMode:Clamp,wrapModeU:Clamp,wrapModeV:Clamp,wrapModeW:Clamp,filterMode:Bilinear,anisoLevel:1,mipMapBias:0,texelSize:"(0.25, 0.25)",updateCount:1,isDataSRGB:false,imageContentsHash:"00000000000000000000000000000000",graphicsTexture:{descriptor:{width:4,height:4,depth:1,arrayLength:0,format:R8G8B8A8_UNorm,dimension:Tex2D,mipCount:1,numSamples:1,flags:RenderTarget},state:InitializedOnRenderThread},useMipMap:false,sRGB:false,vrUsage:None,memorylessMode:None,format:ARGB32,stencilFo…1335 f88bfc635a74
+RenderTexture: T[][]	d4360243a117
+RenderTexture: Task<List<T>>	fdbc116a9c4c
+RenderTexture: Tuple<int, T>	47c7397f670d
+RenderTexture: T|Give	{name:EngineTypeRender,mipmapCount:1,graphicsFormat:R8G8B8A8_UNorm,width:4,height:4,dimension:Tex2D,isReadable:true,wrapMode:Clamp,wrapModeU:Clamp,wrapModeV:Clamp,wrapModeW:Clamp,filterMode:Bilinear,anisoLevel:1,mipMapBias:0,texelSize:"(0.25, 0.25)",updateCount:0,isDataSRGB:false,imageContentsHash:"00000000000000000000000000000000",graphicsTexture:{descriptor:error(getter-threw),state:Constructed},useMipMap:false,sRGB:false,vrUsage:None,memorylessMode:None,format:ARGB32,stencilFormat:None,depthStencilFormat:None,autoGenerateMips:true,volumeDepth:1,antiAliasing:1,bindTextureMS:false,enableRando…1189 5284c7fe61c8
 RenderTexture: T|arg {"value": "ref(\u0022RenderTexture#ID\u0022)"}	took RenderTexture EngineTypeRender
 RenderTexture: T|back	took RenderTexture EngineTypeRender
 RenderTexture: T|schema	§\nRenderTexture — ref("RenderTexture#ID") from a query or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: RenderTexture"}},"required":["value"]}
 RenderTexture: ValueTask<T>	8fba333190ec
-RenderTexture: Wrapper<List<Wrapper<T>>>	d5420834fd31
-RenderTexture: class in a class in a class	4559abb4408a
-RenderTexture: constructor parameter	62fddb9956ff
-RenderTexture: in a class	51bd07cb1436
-RenderTexture: in a struct	1dc4e99f96d2
-RenderTexture: init property	1b7fd8a6e54b
-RenderTexture: interface member	5ae16fa3b3e6
-RenderTexture: object member	ff2cb6f1ec25
-RenderTexture: params T[]	3b01068ba707
-RenderTexture: property	8972f77c2747
-RenderTexture: struct in a struct	e0ecd50948dc
+RenderTexture: Wrapper<List<Wrapper<T>>>	4a9ca979942a
+RenderTexture: class in a class in a class	f12c26d38948
+RenderTexture: constructor parameter	1cf4b0018607
+RenderTexture: in a class	e7853041f3cf
+RenderTexture: in a struct	4a599196b9c5
+RenderTexture: init property	291982d10429
+RenderTexture: interface member	29b9ac2fc79a
+RenderTexture: object member	5e6cdb231e52
+RenderTexture: params T[]	08b8172408bc
+RenderTexture: property	ebf2312fd0db
+RenderTexture: struct in a struct	398534f7e120
 Renderer: (int, T)	aed90563789f
 Renderer: Dictionary<T, string>	825bc88430b2
 Renderer: Dictionary<string, List<T>>	908610cec3f0
 Renderer: Dictionary<string, T>	934b70a87a6f
-Renderer: HashSet<T>	c13bac9ada3f
-Renderer: IEnumerable<T>	c13bac9ada3f
-Renderer: IReadOnlyList<T>	a8a62b30d6fe
+Renderer: HashSet<T>	2d96acbbb1fc
+Renderer: IEnumerable<T>	2d96acbbb1fc
+Renderer: IReadOnlyList<T>	187c92ed5885
 Renderer: KeyValuePair<string, T>	e716def6aa21
 Renderer: List<List<T>>	7d84a2e354c3
-Renderer: List<T>	c13bac9ada3f
+Renderer: List<T>	2d96acbbb1fc
 Renderer: List<T> empty	e58ba83e6bee
-Renderer: List<T>?	825857e3442c
+Renderer: List<T>?	6397f9ab3564
 Renderer: List<T>? null	6df3de4cc2a9
-Renderer: List<T?>	82c18cb37ebb
+Renderer: List<T?>	56760afa3ef5
 Renderer: T omitted default	e9af8d49ccff
-Renderer: T?	c287dfccd2f1
+Renderer: T?	4e63c38f221c
 Renderer: T? null	3198cd195493
 Renderer: T? omitted	e9af8d49ccff
-Renderer: T?[]	4adc385ae0fb
+Renderer: T?[]	40f56e410fd2
 Renderer: T[,]	f5f0d4bdc315
-Renderer: T[]	a8a62b30d6fe
+Renderer: T[]	187c92ed5885
 Renderer: T[] empty	e58ba83e6bee
-Renderer: T[]?	825857e3442c
+Renderer: T[]?	6397f9ab3564
 Renderer: T[]? null	6df3de4cc2a9
 Renderer: T[]? omitted	3e935d58952c
 Renderer: T[][]	7d84a2e354c3
-Renderer: Task<List<T>>	73944a77d6f9
+Renderer: Task<List<T>>	5a69eeec8093
 Renderer: Tuple<int, T>	2f2eb58263fa
-Renderer: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13752 1f8c0a20683f
+Renderer: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13764 1b2554da0b03
 Renderer: T|arg {"value": "ref(\u0022MeshRenderer#ID\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
 Renderer: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
 Renderer: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took MeshRenderer EngineTypeMatrixTarget
@@ -4079,82 +4078,82 @@ Renderer: in a struct	6b7d1d6ba19e
 Renderer: init property	8a6996fa8d21
 Renderer: interface member	2a18cb1a3d83
 Renderer: object member	4b01031622a0
-Renderer: params T[]	a8a62b30d6fe
+Renderer: params T[]	187c92ed5885
 Renderer: property	8669458df0ab
 Renderer: struct in a struct	60702f694bcd
-Resolution: (int, T)	499bc5424609
-Resolution: Dictionary<T, string>	cb6041b26bae
-Resolution: Dictionary<string, List<T>>	04131f1d22e8
-Resolution: Dictionary<string, T>	9216ab29aebb
-Resolution: HashSet<T>	41897539f50f
-Resolution: IEnumerable<T>	41897539f50f
-Resolution: IReadOnlyList<T>	8e836c11cda9
-Resolution: KeyValuePair<string, T>	628f9ebbc59f
-Resolution: List<List<T>>	e7a474e3bbb7
-Resolution: List<T>	41897539f50f
-Resolution: List<T> empty	01e5cb52f500
-Resolution: List<T>?	58ecfca964ac
-Resolution: List<T>? null	4db5acb32e22
-Resolution: List<T?>	0117d2b76f2b
-Resolution: T omitted default	f49f1a9b9a46
-Resolution: T?	eb0493433df7
-Resolution: T? null	2e98fb71d13c
-Resolution: T? omitted	52154f0ad2d2
-Resolution: T?[]	78b07b8572bd
-Resolution: T[,]	c2a8991fecd7
-Resolution: T[]	8e836c11cda9
-Resolution: T[] empty	01e5cb52f500
-Resolution: T[]?	58ecfca964ac
-Resolution: T[]? null	4db5acb32e22
-Resolution: T[]? omitted	ce1de0f6268e
-Resolution: T[][]	e7a474e3bbb7
-Resolution: Task<List<T>>	54de8b0bff11
-Resolution: Tuple<int, T>	fe6ce1b6e4cf
-Resolution: T|Give	{width:33,height:44,refreshRateRatio:{numerator:0,denominator:0,value:"NaN"},refreshRate:-2147483648}
+Resolution: (int, T)	054d43d6e628
+Resolution: Dictionary<T, string>	06dc8685e6f4
+Resolution: Dictionary<string, List<T>>	1f4d5c05824c
+Resolution: Dictionary<string, T>	7680402835b4
+Resolution: HashSet<T>	7077880cb5ac
+Resolution: IEnumerable<T>	7077880cb5ac
+Resolution: IReadOnlyList<T>	d88e0c9f6cd0
+Resolution: KeyValuePair<string, T>	9c4c327f1c17
+Resolution: List<List<T>>	46ab3bd2aaf4
+Resolution: List<T>	7077880cb5ac
+Resolution: List<T> empty	9cbe0edeac10
+Resolution: List<T>?	332f72cddba3
+Resolution: List<T>? null	79e26de19d7d
+Resolution: List<T?>	85609c8f4415
+Resolution: T omitted default	0d76546ce736
+Resolution: T?	60af566bd6ee
+Resolution: T? null	3dcbe7ddfe38
+Resolution: T? omitted	5f115756f8b7
+Resolution: T?[]	8a7dd52455b8
+Resolution: T[,]	4f83d109b31f
+Resolution: T[]	d88e0c9f6cd0
+Resolution: T[] empty	9cbe0edeac10
+Resolution: T[]?	332f72cddba3
+Resolution: T[]? null	79e26de19d7d
+Resolution: T[]? omitted	7db204350b2c
+Resolution: T[][]	46ab3bd2aaf4
+Resolution: Task<List<T>>	4354179d72a9
+Resolution: Tuple<int, T>	ef9b7ee8b2b9
+Resolution: T|Give	{width:33,height:44,refreshRateRatio:{numerator:0,denominator:0,value:"NaN"}}
 Resolution: T|arg {"value": "{width: 33, height: 44}"}	took Resolution 33 x 44 @ NaNHz
-Resolution: T|back	Parameter validation failed for tool 'Take': 'value': 'refreshRateRatio': member 'value' of RefreshRate is read-only. Expected Resolution {width int, height int, refreshRateRatio RefreshRate, refreshRate int}
-Resolution: T|schema	§\nResolution {width int, height int, refreshRateRatio RefreshRate, refreshRate int}\nRefreshRate {numerator int, denominator int}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Resolution"}},"required":["value"]}
-Resolution: ValueTask<T>	c115a15c8caf
-Resolution: Wrapper<List<Wrapper<T>>>	c6eef5f8b5b3
-Resolution: class in a class in a class	cddde348ea1f
-Resolution: constructor parameter	5aaec853c911
-Resolution: in a class	268e65c87b44
-Resolution: in a struct	6e982ba1134c
-Resolution: init property	a04e57e9b07a
-Resolution: interface member	ebabde344d32
-Resolution: object member	b58e73deac06
-Resolution: params T[]	8e836c11cda9
-Resolution: property	a373d214bc70
-Resolution: struct in a struct	3fed4f1aa2a9
+Resolution: T|back	Parameter validation failed for tool 'Take': 'value': 'refreshRateRatio': member 'value' of RefreshRate is read-only. Expected Resolution {width int, height int, refreshRateRatio RefreshRate}
+Resolution: T|schema	§\nResolution {width int, height int, refreshRateRatio RefreshRate}\nRefreshRate {numerator int, denominator int}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Resolution"}},"required":["value"]}
+Resolution: ValueTask<T>	a04abc461351
+Resolution: Wrapper<List<Wrapper<T>>>	432465c25732
+Resolution: class in a class in a class	fe1be974a110
+Resolution: constructor parameter	717161939498
+Resolution: in a class	b9852b7fe795
+Resolution: in a struct	fc90fc9400a3
+Resolution: init property	cbbe8d1e1074
+Resolution: interface member	2d22fabead60
+Resolution: object member	00b16a8b87e5
+Resolution: params T[]	d88e0c9f6cd0
+Resolution: property	283ed868ed95
+Resolution: struct in a struct	f10e225b283e
 Rigidbody: (int, T)	e024dddb9802
 Rigidbody: Dictionary<T, string>	8383e496b9a2
 Rigidbody: Dictionary<string, List<T>>	a3e993c4611a
 Rigidbody: Dictionary<string, T>	4ba9a5a3d3b7
-Rigidbody: HashSet<T>	e8500c1ffc0a
-Rigidbody: IEnumerable<T>	e8500c1ffc0a
-Rigidbody: IReadOnlyList<T>	1ffe0bd688fb
+Rigidbody: HashSet<T>	c24bf959e05f
+Rigidbody: IEnumerable<T>	c24bf959e05f
+Rigidbody: IReadOnlyList<T>	86b2ed78a8c6
 Rigidbody: KeyValuePair<string, T>	6d7318381035
 Rigidbody: List<List<T>>	48709ffc8e70
-Rigidbody: List<T>	e8500c1ffc0a
+Rigidbody: List<T>	c24bf959e05f
 Rigidbody: List<T> empty	fc452d19be0d
-Rigidbody: List<T>?	d2cfa2b93eb9
+Rigidbody: List<T>?	f90927d95e20
 Rigidbody: List<T>? null	208118398e22
-Rigidbody: List<T?>	16bdb5079461
+Rigidbody: List<T?>	fba4f008364e
 Rigidbody: T omitted default	46a83d4e5091
-Rigidbody: T?	e97c7ffb706b
+Rigidbody: T?	ed2a528483fa
 Rigidbody: T? null	2ae7f1cc0dc4
 Rigidbody: T? omitted	46a83d4e5091
-Rigidbody: T?[]	8c661e1639d8
+Rigidbody: T?[]	d2d499d0505d
 Rigidbody: T[,]	40dc3f15d2e9
-Rigidbody: T[]	1ffe0bd688fb
+Rigidbody: T[]	86b2ed78a8c6
 Rigidbody: T[] empty	fc452d19be0d
-Rigidbody: T[]?	d2cfa2b93eb9
+Rigidbody: T[]?	f90927d95e20
 Rigidbody: T[]? null	208118398e22
 Rigidbody: T[]? omitted	5850568a7509
 Rigidbody: T[][]	48709ffc8e70
-Rigidbody: Task<List<T>>	1bc4c7463ef5
+Rigidbody: Task<List<T>>	deb0001639cc
 Rigidbody: Tuple<int, T>	5e77594437b8
-Rigidbody: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13399 d2a364556686
+Rigidbody: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13411 7d863399536a
 Rigidbody: T|arg {"value": "ref(\u0022Rigidbody#ID\u0022)"}	took Rigidbody EngineTypeMatrixTarget
 Rigidbody: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Rigidbody EngineTypeMatrixTarget
 Rigidbody: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Rigidbody EngineTypeMatrixTarget
@@ -4169,7 +4168,7 @@ Rigidbody: in a struct	3f4bebb0ff27
 Rigidbody: init property	494d155d9f10
 Rigidbody: interface member	752fdab5185b
 Rigidbody: object member	31d78d77c66e
-Rigidbody: params T[]	1ffe0bd688fb
+Rigidbody: params T[]	86b2ed78a8c6
 Rigidbody: property	7359bbc02fea
 Rigidbody: struct in a struct	232021b668a3
 RqlMarked (ignored member): (int, T)	31aee2ffe410
@@ -4302,54 +4301,54 @@ RqlMarked: object member	584fe2fa83f1
 RqlMarked: params T[]	e2e3c7ff1334
 RqlMarked: property	342bb4b0f4ba
 RqlMarked: struct in a struct	6b92ccddfcae
-RqlTestBehaviour: (int, T)	e6a3f4a06b72
+RqlTestBehaviour: (int, T)	d548ffb8ec88
 RqlTestBehaviour: Dictionary<T, string>	39ff4632329b
-RqlTestBehaviour: Dictionary<string, List<T>>	11d29c822978
-RqlTestBehaviour: Dictionary<string, T>	722bc20309ab
-RqlTestBehaviour: HashSet<T>	4b3a74c499f5
-RqlTestBehaviour: IEnumerable<T>	4b3a74c499f5
-RqlTestBehaviour: IReadOnlyList<T>	0d6d9a8d5491
-RqlTestBehaviour: KeyValuePair<string, T>	589dd01f4b58
-RqlTestBehaviour: List<List<T>>	a44ba45c8a9d
-RqlTestBehaviour: List<T>	4b3a74c499f5
+RqlTestBehaviour: Dictionary<string, List<T>>	6338b0ad1aec
+RqlTestBehaviour: Dictionary<string, T>	24e5767a383a
+RqlTestBehaviour: HashSet<T>	22eca15f04ee
+RqlTestBehaviour: IEnumerable<T>	22eca15f04ee
+RqlTestBehaviour: IReadOnlyList<T>	bf31655950a8
+RqlTestBehaviour: KeyValuePair<string, T>	377f49671488
+RqlTestBehaviour: List<List<T>>	cccd86f1e6ab
+RqlTestBehaviour: List<T>	22eca15f04ee
 RqlTestBehaviour: List<T> empty	5a231a462e9a
-RqlTestBehaviour: List<T>?	b342a5c23fd1
+RqlTestBehaviour: List<T>?	81c12aaeba6d
 RqlTestBehaviour: List<T>? null	1c6069a21c4f
-RqlTestBehaviour: List<T?>	913a8fadbbca
+RqlTestBehaviour: List<T?>	07389756653d
 RqlTestBehaviour: T omitted default	59f516ecdf29
-RqlTestBehaviour: T?	d743c1bf14db
+RqlTestBehaviour: T?	76a9f626118c
 RqlTestBehaviour: T? null	2c606efe3756
 RqlTestBehaviour: T? omitted	59f516ecdf29
-RqlTestBehaviour: T?[]	4e4cade8c9f3
-RqlTestBehaviour: T[,]	8586daa40e1b
-RqlTestBehaviour: T[]	0d6d9a8d5491
+RqlTestBehaviour: T?[]	21834ce8eda1
+RqlTestBehaviour: T[,]	a7229ff1f175
+RqlTestBehaviour: T[]	bf31655950a8
 RqlTestBehaviour: T[] empty	5a231a462e9a
-RqlTestBehaviour: T[]?	b342a5c23fd1
+RqlTestBehaviour: T[]?	81c12aaeba6d
 RqlTestBehaviour: T[]? null	1c6069a21c4f
 RqlTestBehaviour: T[]? omitted	a990eca8cd6b
-RqlTestBehaviour: T[][]	a44ba45c8a9d
-RqlTestBehaviour: Task<List<T>>	0a0902d6ec21
-RqlTestBehaviour: Tuple<int, T>	b47ca14eae15
-RqlTestBehaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13489 0fd96506f290
+RqlTestBehaviour: T[][]	cccd86f1e6ab
+RqlTestBehaviour: Task<List<T>>	3adb7f6f2415
+RqlTestBehaviour: Tuple<int, T>	3e9730d60b0a
+RqlTestBehaviour: T|Give	{name:EngineTypeMatrixTarget,transform:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:…,sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),Rigidbody#ID(EngineTypeMatrixTarget),BoxCollider#ID(EngineTypeMatrixTarget),Light#ID(EngineTypeMatrixTarget),Camera#ID(EngineTypeMatrixTarget),MeshRenderer#ID(EngineTypeMatrixTarget),MeshFilter#ID(EngineTypeMatrixTarget),AudioSource#ID(EngineType…13410 6c0ffc4a791d
 RqlTestBehaviour: T|arg {"value": "ref(\u0022RqlTestBehaviour#ID\u0022)"}	took RqlTestBehaviour EngineTypeMatrixTarget
 RqlTestBehaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took RqlTestBehaviour EngineTypeMatrixTarget
 RqlTestBehaviour: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took RqlTestBehaviour EngineTypeMatrixTarget
 RqlTestBehaviour: T|back	took RqlTestBehaviour EngineTypeMatrixTarget
 RqlTestBehaviour: T|schema	§\nRqlTestBehaviour — give one as unity.find("Name") or unity.find("Root/Child") (the GameObject with it), not a bare name; ref("RqlTestBehaviour#ID") only with a $ref from a query result, or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: RqlTestBehaviour"}},"required":["value"]}
 RqlTestBehaviour: ValueTask<T>	b08323b4eec4
-RqlTestBehaviour: Wrapper<List<Wrapper<T>>>	a2a2e7895393
-RqlTestBehaviour: class in a class in a class	63eb864a85c9
-RqlTestBehaviour: constructor parameter	bacf0f3cc3fc
-RqlTestBehaviour: in a class	fc725bc7154f
-RqlTestBehaviour: in a struct	cc2b868b0c04
-RqlTestBehaviour: init property	2af9ad480fda
-RqlTestBehaviour: interface member	1a96d1e1f0c5
-RqlTestBehaviour: object member	1336719bf65a
-RqlTestBehaviour: params T[]	0d6d9a8d5491
-RqlTestBehaviour: property	aa6603a8ad23
-RqlTestBehaviour: struct in a struct	cd0618f5e044
+RqlTestBehaviour: Wrapper<List<Wrapper<T>>>	4b5f9310c2db
+RqlTestBehaviour: class in a class in a class	90fb0a3c2afa
+RqlTestBehaviour: constructor parameter	ae6d270b189c
+RqlTestBehaviour: in a class	1eea8edf3ee2
+RqlTestBehaviour: in a struct	d183981d9168
+RqlTestBehaviour: init property	dcfdc0edbe55
+RqlTestBehaviour: interface member	96831b04cba2
+RqlTestBehaviour: object member	e5d8dd2bfa1c
+RqlTestBehaviour: params T[]	bf31655950a8
+RqlTestBehaviour: property	ce2ebe06a6e2
+RqlTestBehaviour: struct in a struct	f12e208867f6
 Scene (of an object): (int, T)	2c1bbae3f03c
-Scene (of an object): Dictionary<T, string>	a5f2acdf3f53
+Scene (of an object): Dictionary<T, string>	727cbf24debe
 Scene (of an object): Dictionary<string, List<T>>	5989631df745
 Scene (of an object): Dictionary<string, T>	8b1d45be7f1c
 Scene (of an object): HashSet<T>	f58863ae001e
@@ -4392,7 +4391,7 @@ Scene (of an object): params T[]	3e1129f08877
 Scene (of an object): property	0684d466630d
 Scene (of an object): struct in a struct	c41da4c6a522
 Scene: (int, T)	0b63155e91ac
-Scene: Dictionary<T, string>	a5f2acdf3f53
+Scene: Dictionary<T, string>	727cbf24debe
 Scene: Dictionary<string, List<T>>	632c888ec0a1
 Scene: Dictionary<string, T>	57f24499ad72
 Scene: HashSet<T>	f6484a3ba150
@@ -4697,49 +4696,49 @@ Single: object member	de91a1abd563
 Single: params T[]	19322fe2c5ce
 Single: property	2edc7a639d31
 Single: struct in a struct	bc7cbc7fd1d6
-Sprite: (int, T)	15842edc38ef
+Sprite: (int, T)	08ce460e0259
 Sprite: Dictionary<T, string>	f06260eb27d9
 Sprite: Dictionary<string, List<T>>	c35132ec53c1
-Sprite: Dictionary<string, T>	866212f2d840
-Sprite: HashSet<T>	1dc216542c84
-Sprite: IEnumerable<T>	1dc216542c84
-Sprite: IReadOnlyList<T>	5e330f2753a6
-Sprite: KeyValuePair<string, T>	a9e77470e0d4
-Sprite: List<List<T>>	d8531ecfb15f
-Sprite: List<T>	1dc216542c84
+Sprite: Dictionary<string, T>	28a945d8ec3b
+Sprite: HashSet<T>	ac91d40cf2f9
+Sprite: IEnumerable<T>	ac91d40cf2f9
+Sprite: IReadOnlyList<T>	cffd12df20cb
+Sprite: KeyValuePair<string, T>	10b26041d238
+Sprite: List<List<T>>	2918651ead22
+Sprite: List<T>	ac91d40cf2f9
 Sprite: List<T> empty	4b0bced8a540
-Sprite: List<T>?	79e5aba2dec0
+Sprite: List<T>?	c4d18850a70c
 Sprite: List<T>? null	048bd7eeb508
-Sprite: List<T?>	377e7e005abc
+Sprite: List<T?>	e0a99bb02ffb
 Sprite: T omitted default	bd714624fd88
-Sprite: T?	38ef08a365ab
+Sprite: T?	8f99bcbe01be
 Sprite: T? null	b99a39665ad3
 Sprite: T? omitted	bd714624fd88
-Sprite: T?[]	c89429604491
-Sprite: T[,]	ab2dcb6c72ab
-Sprite: T[]	5e330f2753a6
+Sprite: T?[]	4b1f0d75961b
+Sprite: T[,]	a3f422db006a
+Sprite: T[]	cffd12df20cb
 Sprite: T[] empty	4b0bced8a540
-Sprite: T[]?	79e5aba2dec0
+Sprite: T[]?	c4d18850a70c
 Sprite: T[]? null	048bd7eeb508
 Sprite: T[]? omitted	b7d42bd85a6d
-Sprite: T[][]	d8531ecfb15f
-Sprite: Task<List<T>>	aba039330a7d
-Sprite: Tuple<int, T>	289560ccf2e2
-Sprite: T|Give	{name:EngineTypeSprite,bounds:{center:"(0.02, 0.02, 0)",size:"(0.04, 0.04, 0.2)",extents:"(0.02, 0.02, 0.1)",min:"(0, 0, -0.1)",max:"(0.04, 0.04, 0.1)"},rect:{x:0,y:0,position:"(0, 0)",center:"(2, 2)",min:"(0, 0)",max:"(4, 4)",width:4,height:4,size:"(4, 4)",xMin:0,yMin:0,xMax:4,yMax:4,left:0,right:4,top:0,bottom:4},border:"(0, 0, 0, 0)",texture:{name:EngineTypeTexture,mipmapCount:3,graphicsFormat:R8G8B8A8_UNorm,width:4,height:4,dimension:Tex2D,isReadable:true,wrapMode:Repeat,wrapModeU:Repeat,wrapModeV:Repeat,wrapModeW:Repeat,filterMode:Bilinear,anisoLevel:1,mipMapBias:0,texelSize:"(0.25, 0.25)…1531 42e583c0fd72
+Sprite: T[][]	2918651ead22
+Sprite: Task<List<T>>	d77ba2f227bc
+Sprite: Tuple<int, T>	0f708350f20f
+Sprite: T|Give	{name:EngineTypeSprite,bounds:{center:"(0.02, 0.02, 0)",size:"(0.04, 0.04, 0.2)",extents:"(0.02, 0.02, 0.1)",min:"(0, 0, -0.1)",max:"(0.04, 0.04, 0.1)"},rect:{x:0,y:0,position:"(0, 0)",center:"(2, 2)",min:"(0, 0)",max:"(4, 4)",width:4,height:4,size:"(4, 4)",xMin:0,yMin:0,xMax:4,yMax:4},border:"(0, 0, 0, 0)",texture:{name:EngineTypeTexture,mipmapCount:3,graphicsFormat:R8G8B8A8_UNorm,width:4,height:4,dimension:Tex2D,isReadable:true,wrapMode:Repeat,wrapModeU:Repeat,wrapModeV:Repeat,wrapModeW:Repeat,filterMode:Bilinear,anisoLevel:1,mipMapBias:0,texelSize:"(0.25, 0.25)",updateCount:0,isDataSRGB:tru…1471 22f9a29f61cc
 Sprite: T|arg {"value": "ref(\u0022Sprite#ID\u0022)"}	took Sprite EngineTypeSprite
 Sprite: T|back	took Sprite EngineTypeSprite
 Sprite: T|schema	§\nSprite — Sprite: write as a ref, the texture (unity.asset("Assets/…/grass.png")), its path, or "Assets/…/sheet.png#spriteName" for one sprite of a sheet\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: Sprite"}},"required":["value"]}
 Sprite: ValueTask<T>	c91094e140fe
 Sprite: Wrapper<List<Wrapper<T>>>	b744b9b3caea
 Sprite: class in a class in a class	5f8d15f133f7
-Sprite: constructor parameter	ec8036b9a379
-Sprite: in a class	a293441618d2
-Sprite: in a struct	740260cd906c
-Sprite: init property	91f867d13877
+Sprite: constructor parameter	e0bb820eaee8
+Sprite: in a class	c8fc7571873b
+Sprite: in a struct	dae8bdf9c75f
+Sprite: init property	1140363fe375
 Sprite: interface member	a52e5b5037d2
-Sprite: object member	d829ba1b3901
-Sprite: params T[]	5e330f2753a6
-Sprite: property	17d49240df20
+Sprite: object member	2d1a15a09922
+Sprite: params T[]	cffd12df20cb
+Sprite: property	49921142a48f
 Sprite: struct in a struct	6ab7dbb61844
 String: (int, T)	66487864c329
 String: Dictionary<T, string>	3104545d20e9
@@ -4785,50 +4784,50 @@ String: object member	d94f7642930b
 String: params T[]	0d7312d9fc01
 String: property	ab3efb4ba33c
 String: struct in a struct	379c8a397f9f
-TextAsset: (int, T)	612991813b84
+TextAsset: (int, T)	574635ed3dcc
 TextAsset: Dictionary<T, string>	590da79404ba
-TextAsset: Dictionary<string, List<T>>	0c7a2d06cc77
-TextAsset: Dictionary<string, T>	801768870bae
-TextAsset: HashSet<T>	ee26fdd8b637
-TextAsset: IEnumerable<T>	ee26fdd8b637
-TextAsset: IReadOnlyList<T>	3127de471649
-TextAsset: KeyValuePair<string, T>	dcaff1cc67c1
-TextAsset: List<List<T>>	f865532caf47
-TextAsset: List<T>	ee26fdd8b637
+TextAsset: Dictionary<string, List<T>>	57ddd87ef45c
+TextAsset: Dictionary<string, T>	3495c28ebf0d
+TextAsset: HashSet<T>	43a1b8adec29
+TextAsset: IEnumerable<T>	43a1b8adec29
+TextAsset: IReadOnlyList<T>	4a4616c22c74
+TextAsset: KeyValuePair<string, T>	ca5771061cbc
+TextAsset: List<List<T>>	8ffe02ea3089
+TextAsset: List<T>	43a1b8adec29
 TextAsset: List<T> empty	764fce434a68
-TextAsset: List<T>?	76b01f7064a1
+TextAsset: List<T>?	ecd8c80404f8
 TextAsset: List<T>? null	08e6964538ee
-TextAsset: List<T?>	15eb9a03cfdb
+TextAsset: List<T?>	5f61df091571
 TextAsset: T omitted default	29456f29ef8c
-TextAsset: T?	08b36e1d956a
+TextAsset: T?	086b25712713
 TextAsset: T? null	591e1a1dde41
 TextAsset: T? omitted	29456f29ef8c
-TextAsset: T?[]	93104f6190d0
-TextAsset: T[,]	22dfd0f55b66
-TextAsset: T[]	3127de471649
+TextAsset: T?[]	c3ea11a6bb88
+TextAsset: T[,]	f01eb0b8a95e
+TextAsset: T[]	4a4616c22c74
 TextAsset: T[] empty	764fce434a68
-TextAsset: T[]?	76b01f7064a1
+TextAsset: T[]?	ecd8c80404f8
 TextAsset: T[]? null	08e6964538ee
 TextAsset: T[]? omitted	65683aaef210
-TextAsset: T[][]	f865532caf47
-TextAsset: Task<List<T>>	599e534b86b8
-TextAsset: Tuple<int, T>	469f32e9a2e1
-TextAsset: T|Give	{name:EngineTypeText,bytes:[116,104,101,32,116,101,120,116,32,111,102,32,116,104,101,32,97,115,115,101,…+1],text:"the text of the asset",dataSize:21}
+TextAsset: T[][]	8ffe02ea3089
+TextAsset: Task<List<T>>	6bf497b90a5b
+TextAsset: Tuple<int, T>	6a2beaf80fae
+TextAsset: T|Give	{name:EngineTypeText,text:"the text of the asset",dataSize:21}
 TextAsset: T|arg {"value": "ref(\u0022TextAsset#ID\u0022)"}	took TextAsset EngineTypeText
 TextAsset: T|back	took TextAsset EngineTypeText
 TextAsset: T|schema	§\nTextAsset — ref("TextAsset#ID") from a query or an asset path "Assets/…"\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: TextAsset"}},"required":["value"]}
 TextAsset: ValueTask<T>	441022bd55d2
-TextAsset: Wrapper<List<Wrapper<T>>>	9bccdd16a90f
-TextAsset: class in a class in a class	70c5e3a3e473
-TextAsset: constructor parameter	68e8dad82ef7
-TextAsset: in a class	c39bb38595dc
-TextAsset: in a struct	f1a30d8c55dc
-TextAsset: init property	8bcf6375cc2f
-TextAsset: interface member	7a79adf5a12f
-TextAsset: object member	ad27060cb23d
-TextAsset: params T[]	3127de471649
-TextAsset: property	ffb6914894b7
-TextAsset: struct in a struct	b42e30a679c3
+TextAsset: Wrapper<List<Wrapper<T>>>	72356defc589
+TextAsset: class in a class in a class	2803b8a1a889
+TextAsset: constructor parameter	2032f9eac30e
+TextAsset: in a class	33fc41c0d775
+TextAsset: in a struct	17ce5af0fd0a
+TextAsset: init property	b2ba7607d4bc
+TextAsset: interface member	a51dcb0bef59
+TextAsset: object member	c40bd53dc217
+TextAsset: params T[]	4a4616c22c74
+TextAsset: property	3544a46fe6ef
+TextAsset: struct in a struct	d1b3e20b77c9
 Texture2D: (int, T)	f963d1bced25
 Texture2D: Dictionary<T, string>	7994b206af86
 Texture2D: Dictionary<string, List<T>>	5bc077ca8d07
@@ -5094,31 +5093,31 @@ Transform: (int, T)	8794a5a3068f
 Transform: Dictionary<T, string>	f559ed40e534
 Transform: Dictionary<string, List<T>>	4f860a14502e
 Transform: Dictionary<string, T>	c417f0129e8a
-Transform: HashSet<T>	2899b208fb70
-Transform: IEnumerable<T>	2899b208fb70
-Transform: IReadOnlyList<T>	3d413aaeaabd
+Transform: HashSet<T>	2cbe18ac1693
+Transform: IEnumerable<T>	2cbe18ac1693
+Transform: IReadOnlyList<T>	20059210b285
 Transform: KeyValuePair<string, T>	317dffa93fee
 Transform: List<List<T>>	91738654e997
-Transform: List<T>	2899b208fb70
+Transform: List<T>	2cbe18ac1693
 Transform: List<T> empty	38e77ba9e0e1
-Transform: List<T>?	082a2e6ed351
+Transform: List<T>?	9e62ec5d7a51
 Transform: List<T>? null	2471baabb2b2
-Transform: List<T?>	c7aaedcdcc64
+Transform: List<T?>	b4225a14ee0b
 Transform: T omitted default	e4b6658f7f2c
-Transform: T?	1d139258fac5
+Transform: T?	503063804cb6
 Transform: T? null	53686b4b79f4
 Transform: T? omitted	e4b6658f7f2c
-Transform: T?[]	de1a8e63304a
+Transform: T?[]	9f5d9858f82c
 Transform: T[,]	bd4525d8ee6c
-Transform: T[]	3d413aaeaabd
+Transform: T[]	20059210b285
 Transform: T[] empty	38e77ba9e0e1
-Transform: T[]?	082a2e6ed351
+Transform: T[]?	9e62ec5d7a51
 Transform: T[]? null	2471baabb2b2
 Transform: T[]? omitted	e38cc3fc733b
 Transform: T[][]	91738654e997
-Transform: Task<List<T>>	6f87b2b30f42
+Transform: Task<List<T>>	34428a00b500
 Transform: Tuple<int, T>	9ea3b372252d
-Transform: T|Give	{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(…11391 0358d657f656
+Transform: T|Give	{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),layer:0,activeSelf:true,activeInHierarchy:true,isStatic:false,tag:Untagged,scene:{path:"",name:"",isLoaded:true,buildIndex:-1,isDirty:false,rootCount:3,roots:[GameObject#ID(EngineTypeMatrixParent),GameObject#ID(EngineTypeMatrixKept),GameObject#ID(EngineTypeTarget)]},sceneCullingMask:ID,components:[Transform#ID(EngineTypeMatrixTarget),{name:EngineTypeMatrixTarget,transform:Transform#ID(EngineTypeMatrixTarget),gameObject:GameObject#ID(…11403 d9f4511cc04d
 Transform: T|arg {"value": "ref(\u0022Transform#ID\u0022)"}	took Transform EngineTypeMatrixTarget
 Transform: T|arg {"value": "unity.find(\u0022EngineTypeMatrixParent/EngineTypeMatrixTarget\u0022)"}	took Transform EngineTypeMatrixTarget
 Transform: T|arg {"value": "unity.find(\u0022EngineTypeMatrixTarget\u0022)"}	took Transform EngineTypeMatrixTarget
@@ -5133,7 +5132,7 @@ Transform: in a struct	2bd852477e09
 Transform: init property	8344b8c48cdf
 Transform: interface member	73d212469674
 Transform: object member	e72e75fdbfa1
-Transform: params T[]	3d413aaeaabd
+Transform: params T[]	20059210b285
 Transform: property	db790865ecbd
 Transform: struct in a struct	3ee6aeaf90ec
 Tuple<int, string>: (int, T)	cebda80acfcd
