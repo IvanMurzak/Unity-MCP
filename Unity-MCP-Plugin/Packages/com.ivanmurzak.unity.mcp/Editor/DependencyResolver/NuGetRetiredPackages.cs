@@ -92,15 +92,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             string.Equals(id, package.Id, StringComparison.OrdinalIgnoreCase)
             || string.Equals(id + ".dll", package.Dll, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Warns, once per Editor session and file, about a retired package that the user installed some other way.</summary>
+        /// <summary>
+        /// Warns, once per Editor session and file, about a retired package that the user installed some other way, and about
+        /// a compiled DLL that needs one that is not there (Unity does not load it, and player builds fail).
+        /// </summary>
         public static void WarnAboutForeign()
         {
             var manifest = NuGetInstallManifest.Load(NuGetConfig.InstallPath);
             var own = new HashSet<string>(manifest.Packages.Values.SelectMany(e => e.Dlls).Select(dll => NuGetConfig.InstallPath + "/" + dll), StringComparer.OrdinalIgnoreCase);
-            foreach (var importer in PluginImporter.GetAllImporters())
+            var paths = PluginImporter.GetAllImporters().Where(i => !i.isNativePlugin).Select(i => i.assetPath).Where(p => !own.Contains(p)).ToList();
+            foreach (var path in paths)
             {
-                var path = importer.assetPath;
-                if (importer.isNativePlugin || own.Contains(path) || !(ForeignWarning(path, VersionOf) is string warning))
+                if (!((ForeignWarning(path, VersionOf) ?? NeedWarning(path, paths, p => AssemblyReferenceReader.TryRead(PhysicalPath(p)))) is string warning))
                     continue;
                 var key = "Unity-MCP.RetiredPackage." + path;
                 if (SessionState.GetBool(key, false))
@@ -121,9 +124,25 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 $"Delete it, or update it to {package.HarmlessSince} or newer, which has no types of its own.";
         }
 
+        /// <summary>The warning about a compiled DLL that references a retired package that is not among <paramref name="paths"/>; else null.</summary>
+        internal static string? NeedWarning(string path, IReadOnlyCollection<string> paths, Func<string, IReadOnlyList<string>?> referencesOf)
+        {
+            bool Is(string p, RetiredPackage r) => string.Equals(Path.GetFileName(p), r.Dll, StringComparison.OrdinalIgnoreCase);
+            var missing = NuGetConfig.RetiredPackages.Where(r => !paths.Any(p => Is(p, r))).ToList();
+            if (missing.Count == 0 || !(referencesOf(path) is IReadOnlyList<string> references))
+                return null;
+            var package = missing.FirstOrDefault(r => references.Any(n => string.Equals(n + ".dll", r.Dll, StringComparison.OrdinalIgnoreCase)));
+            return package == null ? null
+                : $"'{path}' was compiled against {package.Id}, which Unity-MCP does not install any more ({package.Replacement}), so Unity does " +
+                  $"not load it and player builds fail. Rebuild it against McpPlugin, or add {package.Dll} {package.HarmlessSince} from NuGet, " +
+                  "which forwards to McpPlugin. See https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/migration-reflectornet.md";
+        }
+
+        static string PhysicalPath(string path) => Path.GetFullPath(FileUtil.GetPhysicalPath(path));
+
         static Version? VersionOf(string path)
         {
-            try { return AssemblyName.GetAssemblyName(Path.GetFullPath(FileUtil.GetPhysicalPath(path))).Version; }
+            try { return AssemblyName.GetAssemblyName(PhysicalPath(path)).Version; }
             catch (Exception) { return null; } // not a managed DLL, or not on disk
         }
     }

@@ -180,6 +180,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             StringAssert.Contains("6.0.0", warning);
         }
 
+        [TestCase("ReflectorNet", "Assets/Other.dll", true)]
+        [TestCase("ReflectorNet", "Assets/Old/ReflectorNet.dll", false)] // it is there
+        [TestCase("McpPlugin", "Assets/Other.dll", false)]
+        public void ACompiledDllThatNeedsItIsWarnedAbout(string reference, string other, bool warned)
+        {
+            var warning = NuGetRetiredPackages.NeedWarning("Assets/User.dll", new[] { "Assets/User.dll", other }, p => new[] { "netstandard", reference });
+            Assert.AreEqual(warned, warning != null, warning);
+            if (warning != null) StringAssert.Contains("'Assets/User.dll'", warning);
+            Assert.IsNull(NuGetRetiredPackages.NeedWarning("Assets/User.dll", new[] { "Assets/User.dll", other }, p => null), "no managed DLL");
+        }
+
         [Test]
         public void TheInstalledProjectHasNoRetiredPackage()
         {

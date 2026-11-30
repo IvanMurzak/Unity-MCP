@@ -1,5 +1,5 @@
 <Project>
-  <!-- TEMPORARY pre-release feed: prerelease-packages/ holds com.IvanMurzak.McpPlugin and .Common 8.26.2-dev.218c1cc
+  <!-- TEMPORARY pre-release feed: prerelease-packages/ holds com.IvanMurzak.McpPlugin and .Common 8.26.2-dev.f2e6bc8
        (MCP-Plugin-dotnet integration/rn-retire). Delete this file, prerelease-packages/ and the .gitignore exception when
        the pin returns to a published version (the release train does). -->
   <PropertyGroup>

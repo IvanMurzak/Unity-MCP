@@ -438,6 +438,33 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 }
         }
 
+        public static string TakePlain(int count, double rate, bool on, string text, DayOfWeek day, List<string> names, Vector3 at, Color? tint = null) =>
+            $"{count} {rate} {on} {text} {day} {names.Count} {at.y} {tint?.g}";
+
+        public static Dictionary<string, List<Vector3>> GivePlain(string name, Vector3 at) => new Dictionary<string, List<Vector3>> { [name] = new List<Vector3> { at } };
+
+        /// <summary>A tool of plain data answers while the main thread is busy (a modal dialog, a long build).</summary>
+        [Test]
+        public void PlainDataNeedsNoMainThread()
+        {
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            foreach (var (name, method) in new[] { ("plain-take", nameof(TakePlain)), ("plain-give", nameof(GivePlain)) })
+                tools.AddTool(name, ToolOf(typeof(EngineTypeBindingSuite).GetMethod(method)!, schemas: true));
+            tools.RunListTool(new RequestListTool()).Wait(); // the engine is made on the main thread
+            foreach (var (tool, json, expected) in new[]
+            {
+                ("plain-take", "{\"count\": 3, \"rate\": 0.5, \"on\": true, \"text\": \"a b\", \"day\": 5, \"names\": [\"x\", \"y\"], \"at\": \"(1, 2, 3)\", \"tint\": [0, 0.5, 0, 1]}", "3 0.5 True a b Friday 2 2 0.5"),
+                ("plain-give", "{\"name\": \"k\", \"at\": \"(1, 2, 3)\"}", "{k:[\"(1, 2, 3)\"]}"),
+            })
+            {
+                var call = Task.Run(() => Call(tools, tool, json)); // and the main thread waits here
+                Assert.IsTrue(call.Wait(10000), tool + " waited for the main thread");
+                var (status, text) = Outcome(call);
+                Assert.AreEqual(ResponseStatus.Success, status, text);
+                Assert.AreEqual(expected, text.Trim());
+            }
+        }
+
         /// <summary>A call off the main thread, as an MCP call arrives: the binding converts on the main thread.</summary>
         [UnityTest]
         public IEnumerator ACallFromABackgroundThreadConverts()

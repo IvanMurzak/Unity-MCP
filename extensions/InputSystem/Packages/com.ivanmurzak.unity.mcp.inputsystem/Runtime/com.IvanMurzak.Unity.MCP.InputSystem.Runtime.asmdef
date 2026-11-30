@@ -13,7 +13,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_57",
+        "UNITY_MCP_DEPS_58",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_EDITOR || UNITY_MCP_RUNTIME",
         "UNITY_MCP_CORE_MATCH"

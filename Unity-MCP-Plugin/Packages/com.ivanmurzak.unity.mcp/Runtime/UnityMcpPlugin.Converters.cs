@@ -28,9 +28,6 @@ namespace com.IvanMurzak.Unity.MCP
         {
             var reflector = new Reflector();
             reflector.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
-            // First: the first converter that claims a type has it.
-            reflector.JsonSerializerOptions.Converters.Insert(0, new ExactSingleJsonConverter());
-            reflector.JsonSerializerOptions.Converters.Insert(0, new ExactDoubleJsonConverter());
             reflector.JsonSerializer.AddConverter(new RqlJsonConverter(ValueHost));
             ValueHost.UseOptionsOf(reflector);
             return reflector;

@@ -69,9 +69,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// player that no longer has the plugin's Runtime assembly (CS0246, a failed build). A first-party one is
         /// skipped anyway (it names its plugin release); the move skips a third-party one too, until it is rebuilt
         /// on the extension template.</para>
-        /// <para>57: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
+        /// <para>58: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "57";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "58";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -142,12 +142,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.17.0: AiAgentConfigurator.SupportsTransport (Claude Desktop is stdio-only), GetRestartNotice and
             // AgentConfiguratorSettings.NormalizeLocalHost (portless loopback Server URL repair).
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
-            // UNRELEASED: McpPlugin and McpPlugin.Rql are -dev packages of MCP-Plugin-dotnet integration/rn-retire 218c1cc, Rql of RQL
-            // integration/rn-retire bc816f8. Their DLLs are committed to the test projects; release_dependency_guard.py refuses a
+            // UNRELEASED: McpPlugin and McpPlugin.Rql are -dev packages of MCP-Plugin-dotnet integration/rn-retire f2e6bc8, Rql of RQL
+            // integration/rn-retire e415d6c. Their DLLs are committed to the test projects; release_dependency_guard.py refuses a
             // release until these are published versions.
-            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.2-dev.218c1cc", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.2-dev.f2e6bc8", includeInBuild: true),
             // RQL as the tools' value layer: UnityRqlHost (Runtime/Rql) tells it what it needs to know of Unity.
-            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "8.26.2-dev.218c1cc", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "8.26.2-dev.f2e6bc8", includeInBuild: true),
             // SignalR 8.0.33 requires 8.0.6; match the resolved version to avoid repeated restores.
             new NuGetPackage("System.Text.Json",                                      "8.0.6",  includeInBuild: true),
             // Keep SignalR on the patched v8 line (CVE-2026-70159).
@@ -171,7 +171,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
             // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
             // System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.1-dev.bc816f8", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.1-dev.e415d6c", includeInBuild: true),
 
             // --- Editor-only dependencies ---
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
