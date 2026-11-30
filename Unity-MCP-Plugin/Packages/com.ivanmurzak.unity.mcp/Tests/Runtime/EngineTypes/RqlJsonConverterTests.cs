@@ -138,9 +138,19 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual("{\"x\":\"NaN\",\"y\":\"-Infinity\",\"z\":\"Infinity\"}", Write(odd));
             foreach (var form in new[] { Write(odd), "\"(NaN, -Infinity, Infinity)\"", "[\"NaN\", \"-Infinity\", \"Infinity\"]" })
                 Assert.AreEqual(odd.ToString(), Read(form, typeof(Vector3))!.ToString(), form);
-            // Every bit of a float (RQL's text has six digits).
-            var exact = new Vector3(0.1f, 1f / 3f, 16777217f);
-            Assert.IsTrue(exact.Equals(Read(Write(exact), typeof(Vector3))));
+            // Every bit of a float, in the fewest digits.
+            foreach (var (x, text) in new[]
+                     {
+                         (1.23456f, "1.23456"), (0.1f, "0.1"), (1f / 3f, "0.33333334"), (16777216f, "16777216"), (123456.79f, "123456.79"), (-0.5f, "-0.5"),
+                         (float.MaxValue, "3.4028235E+38"), (float.Epsilon, "1E-45"), (1e-7f, "1E-07"), (Mathf.PI / 2, "1.5707964"),
+                         (-0f, "-0"),
+                     })
+            {
+                Assert.AreEqual("{\"x\":" + text + ",\"y\":0,\"z\":0}", Write(new Vector3(x, 0, 0)));
+                var back = (Vector3)Read(Write(new Vector3(x, 0, 0)), typeof(Vector3))!;
+                Assert.AreEqual(BitConverter.DoubleToInt64Bits(x), BitConverter.DoubleToInt64Bits(back.x), text);
+            }
+            StringAssert.StartsWith("{\"center\":{\"x\":1.23456,", Write(new Bounds(Vector3.one * 1.23456f, Vector3.one)), "a struct in a struct");
             var matrix = Matrix4x4.TRS(Vector3.one, Quaternion.Euler(10, 20, 30), Vector3.one * 2);
             Assert.AreEqual(matrix, Read(Write(matrix), typeof(Matrix4x4)));
         }

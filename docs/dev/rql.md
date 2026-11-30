@@ -38,6 +38,11 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
   `UnityMcpPluginRuntime` installs `RqlRuntime.Binding`, so a game's own tools take and return RQL values.
   `Runtime/link.xml` preserves the Rql assemblies and the engine types the adapters configure; a game whose tools read
   other engine components fully adds its own link.xml (e.g. `UnityEngine.CoreModule`).
+- Reading must not change anything: `EngineMembers_Adapter` (every type) makes getters that create, change or log
+  something explicit-only and hides obsolete engine members; `UnityRuntimeModule` leaves out types that are invalid outside
+  their owner (`ExcludedNames`); structs that are null native handles, and the types in `NativeHandles`, read as null instead of
+  crashing. A type that crashes is found with `tests/rql-sweep` and gets a rule there plus a case in
+  `Tests/Runtime/RqlMemberSafetyTests.cs`.
 - `Editor/Scripts/Rql/` — the Editor engine (`RqlUnity`: Undo group per mutation statement, dirty marking; a plain view
   object over scene-level settings with no owner component implements `IRqlUndoOwners` to name the objects to record, e.g.
   `LightingEnvironment`; `RqlUnity.Mutate` saves assets, scenes and the open prefab after every `rql-mutate`, modules flush

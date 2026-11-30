@@ -32,6 +32,7 @@ from the plugin version). Bumping the consumed server = changing that constant; 
 - `tests/chain-fixtures/` — recorded tool-call fixtures for chain tests, compared byte-for-byte
   (LF); re-recorded by the plugin's `Tests/Editor/Chain/ChainRecordTests.cs`, never hand-edited.
 - `tests/filter-oracle/` — checks the `tests-run` filter count against what Unity runs; see its `AGENTS.md`.
+- `tests/rql-sweep/` — on-demand crash sweep of RQL over every engine type; see its `AGENTS.md`.
 - `tests/player-build/` — checks, inside a built player, what Unity-MCP put into it; see its `AGENTS.md`.
 - `commands/` — Python utility scripts (stdlib only, 3.9+) (version bump, Unity tests, release notes).
 - `docs/` — README translations, dev docs (`docs/dev/`), agent detail docs (`docs/agents/`).

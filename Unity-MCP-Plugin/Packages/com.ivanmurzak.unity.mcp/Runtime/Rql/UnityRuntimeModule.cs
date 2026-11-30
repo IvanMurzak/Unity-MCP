@@ -42,24 +42,30 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             ctx.TreatAsObject(typeof(Transform));
 
             // Never expose native pointers / unmanaged views (crash or garbage when read), nor engine plumbing members by type:
-            // cancellation tokens (MonoBehaviour.destroyCancellationToken) and TransformHandle (Unity 6.x, every component).
+            // cancellation tokens (MonoBehaviour.destroyCancellationToken), TransformHandle (Unity 6.x, every component), and
+            // handles that are invalid outside their owner. Types, methods and assemblies RQL shows by their names itself.
             ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || t.FullName == "UnityEngine.TransformHandle"
+                                  || ExcludedNames.Contains((t.IsGenericType ? t.GetGenericTypeDefinition().FullName : t.FullName) ?? "")
                                   || (t.IsGenericType && (t.GetGenericTypeDefinition().FullName ?? "").StartsWith("Unity.Collections.Native", StringComparison.Ordinal)));
 
             RefuseEngineClassLiterals(engine);
 
             // UnityEngine.Object family
-            ctx.AddAdapter(new UnityEngine_Object_Adapter())
+            ctx.AddAdapter(new EngineMembers_Adapter())
+               .AddAdapter(new UnityEngine_Object_Adapter())
                .AddAdapter(new UnityEngine_GameObject_Adapter())
                .AddAdapter(new UnityEngine_Component_Adapter())
                .AddAdapter(new UnityEngine_MonoBehaviour_Adapter())
                .AddAdapter(new UnityEngine_Transform_Adapter())
                .AddAdapter(new UnityEngine_Renderer_Adapter())
                .AddAdapter(new UnityEngine_MeshFilter_Adapter())
-               .AddAdapter(new UnityEngine_Mesh_Adapter());
+               .AddAdapter(new UnityEngine_Mesh_Adapter())
+               .AddAdapter(new UnityEngine_Material_Adapter());
 #if UNITY_MCP_RQL_PHYSICS
             ctx.AddAdapter(new UnityEngine_Collider_Adapter());
+#endif
+#if UNITY_MCP_RQL_PHYSICS && !UNITY_6000_6_OR_NEWER
+            ctx.AddAdapter(new UnityEngine_ArticulationBody_Adapter());
 #endif
 
             // Structs
@@ -73,18 +79,43 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Quaternion_Adapter())
                .AddAdapter(new UnityEngine_Color_Adapter())
                .AddAdapter(new UnityEngine_Gradient_Adapter())
+               .AddAdapter(new UnityEngine_Matrix4x4_Adapter())
                // A whitelist: reading every Scene member can crash a player natively (Scene.loadableSceneId).
                .AddAdapter(new UnityEngine_Scene_Adapter())
                .AddAdapter(new UnityEngine_Hash128_Adapter())
-               .AddAdapter(new UnityEngine_Matrix4x4_Adapter())
                .AddAdapter(new Unity_Mathematics_Adapter());
 #if UNITY_6000_5_OR_NEWER
             ctx.AddAdapter(new UnityEngine_EntityId_Adapter());
 #endif
 
+            foreach (var name in NativeHandles)
+                if (Type.GetType(name) is { } handle) ctx.AddAdapter(new NativeHandle_Adapter(handle));
+
             // Tool argument types
             ctx.AddAdapter(new AIGD_GameObjectRef_Adapter());
         }
+
+        // Found by the crash sweep (tests/rql-sweep); by name, as most exist in some Unity versions or modules only.
+        private static readonly string[] NativeHandles =
+        {
+            "UnityEngine.Rendering.LocalKeyword, UnityEngine.CoreModule", // isDynamic, 2022.3
+            "UnityEngine.Rendering.LocalKeywordSpace, UnityEngine.CoreModule", // 2022.3
+            "UnityEngine.Audio.ControlContext, UnityEngine.AudioModule", // 6000.6
+            "UnityEngine.Audio.ControlContext+Manual, UnityEngine.AudioModule", // 6000.6
+            "UnityEngine.ModifiableContactPair, UnityEngine.PhysicsModule", // 2022.3
+            "UnityEngine.IntegratedSubsystemDescriptor, UnityEngine.SubsystemsModule", // 2022.3
+            "UnityEngine.IntegratedSubsystem, UnityEngine.SubsystemsModule",
+            "UnityEngine.VFX.VFXSpawnerState, UnityEngine.VFXModule", // 2022.3
+        };
+
+        private static readonly HashSet<string> ExcludedNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "UnityEngine.TransformHandle",
+            "UnityEngine.LowLevelPhysics.GeometryHolder", // a union: reading the geometry it does not hold
+            "Fusion.NetworkBehaviourBuffer", // Photon: IL-weaved
+            "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle", // Addressables
+            "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1",
+        };
 
         /// <summary>The advice ending the refusal of a literal of an engine class (<see cref="RefuseEngineClassLiterals"/>).</summary>
         private const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
@@ -112,7 +143,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
             var assembly = type.Assembly.GetName().Name ?? "";
-            if (!IsOrIn(assembly, "UnityEngine") && !IsOrIn(assembly, "UnityEditor")) return false;
+            if (!IsEngineAssembly(assembly)) return false;
             // An AsyncOperation of a literal would have no native object: reading it crashes or throws.
             if (typeof(YieldInstruction).IsAssignableFrom(type)) return true;
             try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
@@ -121,6 +152,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                 if (adapter.LiteralKindOf(type) != null || BuildsLiterals(adapter)) return false;
             return true;
         }
+
+        internal static bool IsEngineAssembly(string name) => IsOrIn(name, "UnityEngine") || IsOrIn(name, "UnityEditor");
 
         private static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
 

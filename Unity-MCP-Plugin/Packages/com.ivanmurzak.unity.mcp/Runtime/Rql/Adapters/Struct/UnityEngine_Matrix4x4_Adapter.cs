@@ -9,17 +9,19 @@
 */
 
 #nullable enable
+using System.Linq;
 using Rql.Execution;
 using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 {
     /// <summary>
-    /// Matrix4x4 is its sixteen fields. What is computed from them (rotation, lossyScale, inverse, decomposeProjection …) is read
-    /// only when a path names it: for a matrix that is no TRS (a projection) Unity logs "Assertion failed: 'ValidTRS()'".
+    /// Matrix4x4: its sixteen numbers. The derived members (rotation, lossyScale, decomposeProjection, inverse …) are
+    /// explicit-only: some of them fail a native assertion (a logged error) on a matrix that is not a valid TRS.
     /// </summary>
     public sealed class UnityEngine_Matrix4x4_Adapter : RqlTypeAdapter<Matrix4x4>
     {
-        protected override void Members(MemberTable<Matrix4x4> m) => m.Untyped.PropertiesExplicitOnly();
+        protected override void Members(MemberTable<Matrix4x4> m) =>
+            m.Untyped.ExplicitOnly(m.Untyped.Members.Where(a => a.Member is System.Reflection.PropertyInfo).Select(a => a.Name).ToArray());
     }
 }
