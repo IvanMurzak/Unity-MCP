@@ -47,6 +47,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                                   || t.FullName == "UnityEngine.TransformHandle"
                                   || (t.IsGenericType && (t.GetGenericTypeDefinition().FullName ?? "").StartsWith("Unity.Collections.Native", StringComparison.Ordinal)));
 
+            RefuseEngineClassLiterals(engine);
+
             // UnityEngine.Object family
             ctx.AddAdapter(new UnityEngine_Object_Adapter())
                .AddAdapter(new UnityEngine_GameObject_Adapter())
@@ -80,5 +82,42 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             // Tool argument types
             ctx.AddAdapter(new AIGD_GameObjectRef_Adapter());
         }
+
+        /// <summary>The advice ending the refusal of a literal of an engine class (<see cref="RefuseEngineClassLiterals"/>).</summary>
+        public const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
+
+        /// <summary>
+        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
+        /// planned too; for a class of the engine that may send a ping or open a keyboard. Those stay refused. A kind the host
+        /// set, or an adapter that decides the kind or builds the class itself, keeps its say.
+        /// </summary>
+        private static void RefuseEngineClassLiterals(RqlEngine engine)
+        {
+            var kind = engine.Mutations.LiteralKindOf;
+            var hint = engine.Mutations.LiteralRefusalHint;
+            engine.Mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (OnlyCodeBuilds(engine, type) ? LiteralKind.Engine : (LiteralKind?)null);
+            engine.Mutations.LiteralRefusalHint = type => OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
+        }
+
+        /// <summary>
+        /// A class of the UnityEngine / UnityEditor assemblies with no public parameterless constructor. UnityEngine.Objects have
+        /// their adapters, an abstract class is never built, and structs are plain values.
+        /// </summary>
+        private static bool OnlyCodeBuilds(RqlEngine engine, Type type)
+        {
+            if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
+            var assembly = type.Assembly.GetName().Name ?? "";
+            if (!IsOrIn(assembly, "UnityEngine") && !IsOrIn(assembly, "UnityEditor")) return false;
+            try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
+            catch (Exception) { return false; } // signatures that do not load: RQL uses none of the constructors
+            foreach (var adapter in engine.Types.Info(type).Adapters)
+                if (adapter.LiteralKindOf(type) != null || BuildsLiterals(adapter)) return false;
+            return true;
+        }
+
+        private static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
+
+        private static bool BuildsLiterals(RqlTypeAdapter adapter) =>
+            adapter.GetType().GetMethod(nameof(RqlTypeAdapter.CreateForLiteral), new[] { typeof(Type), typeof(object) })!.DeclaringType != typeof(RqlTypeAdapter);
     }
 }

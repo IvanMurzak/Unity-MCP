@@ -22,6 +22,7 @@ using com.IvanMurzak.Unity.MCP.Runtime.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
+using Rql.Execution;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -54,6 +55,47 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (request.parent != null) go.transform.SetParent(request.parent.transform, worldPositionStays: false);
             go.transform.localPosition = request.position;
             return new SpawnResult { name = go.name, position = go.transform.localPosition, color = request.color, parentName = request.parent?.name, spawned = go };
+        }
+    }
+
+    /// <summary>Members an object literal may write; user types with constructors, which literals build.</summary>
+    public static class RqlRuntimeConstructed
+    {
+        public class Holder
+        {
+            public ILogger? any;
+            public TouchScreenKeyboard? keyboard;
+            public List<Logger>? loggers;
+            public Marker? marker;
+            public Wait? wait;
+            public Label label;
+        }
+
+        public sealed class Marker
+        {
+            public Marker(Vector3 position) { Position = position; }
+            public Vector3 Position { get; }
+        }
+
+        /// <summary>A user's class derived from an engine class.</summary>
+        public class Wait : CustomYieldInstruction
+        {
+            public Wait(float seconds) { Seconds = seconds; }
+            public float Seconds { get; }
+            public override bool keepWaiting => false;
+        }
+
+        public readonly struct Label
+        {
+            public Label(string text) { Text = text; }
+            public string Text { get; }
+        }
+
+        /// <summary>A game's own way to build an engine class.</summary>
+        public sealed class LoggerAdapter : RqlTypeAdapter
+        {
+            public LoggerAdapter() : base(typeof(Logger)) { }
+            public override object? CreateForLiteral(Type type, object? outer) => new Logger(Debug.unityLogger.logHandler);
         }
     }
 
@@ -177,6 +219,61 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var modules = RqlRuntime.Engine.Modules.Select(m => m.Module).ToList();
             CollectionAssert.Contains(modules, typeof(UnityRuntimeModule).FullName);
             Assert.IsFalse(modules.Any(m => m.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal)), string.Join("\n", modules));
+        }
+
+        // RQL builds classes through constructors; an engine class's may act on the engine (Ping sends, TouchScreenKeyboard opens).
+        [Test]
+        public void AnEngineClassIsNotBuiltThroughItsConstructor()
+        {
+            var engine = RqlRuntime.Engine;
+            foreach (var (text, name) in new[]
+            {
+                ("{keyboard: {text: \"a\", keyboardType: \"Default\"}}", "TouchScreenKeyboard"),
+                ("{keyboard: {}}", "TouchScreenKeyboard"),
+                ("{any: {$type: \"UnityEngine.Logger\", logHandler: null}}", "Logger"),
+                ("{loggers: [{logHandler: null}]}", "Logger"),
+            })
+            {
+                Assert.IsFalse(engine.TryEvaluateValue(text, typeof(RqlRuntimeConstructed.Holder), out var built, out var error), text + " built " + built);
+                StringAssert.EndsWith(name + " is an engine object and cannot be built from an object literal; " +
+                    "its constructors take arguments and may act on the engine, so only C# code creates one", error);
+            }
+#if !UNITY_WEBGL
+            Assert.IsFalse(engine.TryEvaluateValue("{address: \"127.0.0.1\"}", typeof(Ping), out _, out var refused));
+            StringAssert.StartsWith("Ping is an engine object and cannot be built from an object literal; ", refused);
+            Assert.IsEmpty(engine.LiteralShapes(typeof(Ping)));
+#endif
+        }
+
+        [Test]
+        public void UserTypesAndStructsAreBuiltThroughTheirConstructors()
+        {
+            Assert.IsTrue(RqlRuntime.Engine.TryEvaluateValue("{marker: {position: [1, 2, 3]}, wait: {seconds: 2}, label: {text: \"t\"}}",
+                typeof(RqlRuntimeConstructed.Holder), out var value, out var error), error);
+            var holder = (RqlRuntimeConstructed.Holder)value!;
+            Assert.AreEqual(new Vector3(1, 2, 3), holder.marker!.Position);
+            Assert.AreEqual(2f, holder.wait!.Seconds);
+            Assert.AreEqual("t", holder.label.Text);
+        }
+
+        [Test]
+        public void AHostsLiteralKindAndAnAdaptersFactoryKeepTheirSay()
+        {
+            var engine = new RqlEngine(AccessorMode.Reflection);
+            engine.Mutations.Enabled = true;
+            engine.Mutations.LiteralKindOf = t => t == typeof(Logger) ? LiteralKind.Engine : t == typeof(TouchScreenKeyboard) ? LiteralKind.Value : (LiteralKind?)null;
+            engine.Mutations.LiteralRefusalHint = t => "host advice";
+            engine.AddModules(new[] { typeof(UnityRuntimeModule) });
+            Assert.AreEqual(LiteralKind.Engine, engine.Mutations.LiteralKindOf(typeof(Logger)));
+            Assert.AreEqual(LiteralKind.Value, engine.Mutations.LiteralKindOf(typeof(TouchScreenKeyboard)));
+            Assert.IsNull(engine.Mutations.LiteralKindOf(typeof(GameObject)));
+            Assert.IsNull(engine.Mutations.LiteralKindOf(typeof(Material)), "UnityEngine.Objects have their adapters");
+            Assert.AreEqual("host advice", engine.Mutations.LiteralRefusalHint(typeof(GameObject)));
+
+            engine = RqlRuntime.Create();
+            engine.AddAdapter(new RqlRuntimeConstructed.LoggerAdapter());
+            Assert.IsTrue(engine.TryEvaluateValue("{filterLogType: \"Warning\"}", typeof(Logger), out var logger, out var error), error);
+            Assert.AreEqual(LogType.Warning, ((Logger)logger!).filterLogType);
         }
 
         internal static IEnumerator Wait(Task task)

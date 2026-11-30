@@ -135,6 +135,49 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             Assert.AreEqual(1, all.Length, "no GameObject was built");
         }
 
+        private class EngineClasses
+        {
+            public object? any;
+            public Ping? ping;
+            public ILogger? logger;
+            public YieldInstruction? wait;
+            public System.Collections.Generic.List<UnityEditor.Compilation.AssemblyBuilder>? builders;
+            public MultilineAttribute? lines;
+        }
+
+        // RQL builds classes through constructors, while a mutation is only planned too; an engine class's may act on the engine.
+        [Test]
+        public void AnEngineClassIsNotBuiltThroughItsConstructor([Values] bool dryRun)
+        {
+            var target = new EngineClasses();
+            RqlUnity.Engine.AddSource("engineClasses", () => target);
+            try
+            {
+                foreach (var (write, name) in new[]
+                {
+                    ("ping = {address: \"127.0.0.1\"}", "Ping"),
+                    ("logger = {$type: \"Logger\", logHandler: null}", "Logger"),
+                    ("wait = {$type: \"UnityEngine.WaitForSeconds\", seconds: 3}", "WaitForSeconds"),
+                    ("builders = [{assemblyPath: \"Temp/A.dll\", scriptPaths: [\"Assets/A.cs\"]}]", "AssemblyBuilder"),
+                })
+                    AssertFails(RqlUnity.Mutate("engineClasses | set " + write, dryRun: dryRun), "coercion-failed",
+                        name + " is an engine object and cannot be built from an object literal; its constructors take arguments and may act on the engine, so only C# code creates one");
+                Assert.IsNull(target.ping);
+                Assert.IsNull(target.logger);
+                Assert.IsNull(target.wait);
+                Assert.IsNull(target.builders);
+
+                // An object member takes the literal itself: "$type" builds nothing there.
+                AssertOk(RqlUnity.Mutate("engineClasses | set any = {$type: \"UnityEngine.Ping\", address: \"127.0.0.1\"}", dryRun: dryRun));
+                Assert.IsNotInstanceOf<Ping>(target.any);
+
+                // One with a parameterless constructor too only stores its arguments, whichever constructor builds it.
+                AssertOk(RqlUnity.Mutate("engineClasses | set lines = {lines: 5}", dryRun: dryRun));
+                Assert.AreEqual(dryRun ? (int?)null : 5, target.lines?.lines);
+            }
+            finally { RqlUnity.Reset(); }
+        }
+
         [Test]
         public void ADryRunLeavesNoBuiltObjectBehind()
         {
