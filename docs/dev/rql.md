@@ -96,7 +96,7 @@ U=<Unity 6000.6.7f1 editor>
 ```
 
 The matrix runs every type in its core shapes; `UNITY_MCP_ENGINE_TYPES_FULL=1` runs every type × shape. Goldens
-(`Tests/Goldens~`, opt-in; run with `-testFilter EngineType`): `UNITY_MCP_GOLDEN=check` compares what agents read byte for byte (add `..._FULL=1` for all cells),
+(`Tests/Goldens~`, opt-in; run with `-testFilter EngineType`): `UNITY_MCP_GOLDEN=check` compares what agents read byte for byte (add `UNITY_MCP_ENGINE_TYPES_FULL=1` for all cells),
 `=record` re-records the file of that Unity version and binding (EditMode: editor, PlayMode: runtime), `=record-full` with
 `UNITY_MCP_GOLDEN_DIR=<folder>` writes every text uncut, to diff two sides when a hash differs. Record and check under the same
 RQL pin, project and graphics mode; re-record after any intended change of a text, a rule or a row.

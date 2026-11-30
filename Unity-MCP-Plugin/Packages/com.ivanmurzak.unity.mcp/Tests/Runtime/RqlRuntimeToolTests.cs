@@ -290,6 +290,25 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual("(1,2,3)", text.Replace(" ", ""));
             Assert.IsInstanceOf<com.IvanMurzak.McpPlugin.Rql.RqlToolBinding>(old);
         }
+
+        public static int TakesInt(int count) => count;
+
+        [UnityTest] // its first call may be one of plain values: the engine is made on the main thread, as in 1.17
+        public IEnumerator TheBindingsOldNameReadsItsEngineOnTheMainThread()
+        {
+            var main = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            var threads = new List<int>();
+            var old = new Runtime.Rql.ToolFormat.RqlToolBindingCore(() =>
+            {
+                lock (threads) threads.Add(System.Threading.Thread.CurrentThread.ManagedThreadId);
+                return RqlRuntime.Engine;
+            });
+            var method = typeof(RqlRuntimeToolTests).GetMethod(nameof(TakesInt))!;
+            var call = Task.Run(() => old.TryConvert(method, method.GetParameters()[0], JsonDocument.Parse("5").RootElement, out var value) ? value : null);
+            while (!call.IsCompleted) yield return null;
+            Assert.AreEqual(5, call.Result);
+            CollectionAssert.AreEqual(new[] { main }, threads.Distinct());
+        }
 #pragma warning restore CS0618
 
         [Test]

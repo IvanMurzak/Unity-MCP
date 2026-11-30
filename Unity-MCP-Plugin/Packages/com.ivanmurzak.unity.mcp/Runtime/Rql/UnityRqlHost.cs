@@ -37,6 +37,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         private readonly Func<RqlEngine?>? _existing;
         private readonly bool _assetPaths;
         private volatile Reflector? _reflector;
+        private volatile RqlEngine? _last;
         private ILogger? _logger;
 
         /// <param name="engine">The engine whose adapters describe, convert and present the values (read on the main thread).</param>
@@ -52,10 +53,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         /// <summary>The Reflector of the host's plugin: its options are what <c>[JsonConverter]</c>s of types and members get.</summary>
         internal void UseOptionsOf(Reflector reflector) => _reflector = reflector;
 
-        protected override RqlEngine Engine => _engine();
+        protected override RqlEngine Engine => _last = _engine();
 
-        protected override RqlEngine EngineForPlainValues => _existing == null ? base.EngineForPlainValues
-            : _existing() ?? MainThread.Instance.Run(_engine); // dropped (RqlRuntime.Reset): a new one is created on the main thread
+        // None yet, or dropped (RqlRuntime.Reset): it is created on the main thread.
+        protected override RqlEngine EngineForPlainValues => (_existing != null ? _existing() : _last) ?? MainThread.Instance.Run(() => Engine);
 
         protected override void RunOnMainThread(Action action) => MainThread.Instance.Run(action);
 
@@ -147,8 +148,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             if (name == null) return "";
             const string Takes = "; ref() takes a $ref from a query result (\"GameObject#12\"), not ";
-            return name.StartsWith("Assets/", StringComparison.Ordinal) || name.StartsWith("Packages/", StringComparison.Ordinal)
-                ? Takes + $"a path: write an asset as its path, \"{name}\" (in the Editor)"
+            return Adapters.UnityEngine_Object_Adapter.TryAssetPath(name, out var path)
+                ? Takes + $"a path: write an asset as its path, \"{path}\" (in the Editor)"
                 : Takes + $"a name: find a GameObject by name or path with unity.find(\"{name}\")";
         }
 

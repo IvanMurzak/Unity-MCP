@@ -46,16 +46,9 @@ namespace UnityMcp.RqlSweep
 
         private void Update()
         {
-            if (_sweep == null) return;
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            do
-            {
-                if (_sweep.Step()) continue;
-                _sweep = null;
-                Application.Quit();
-                return;
-            }
-            while (watch.ElapsedMilliseconds < 100);
+            if (_sweep == null || _sweep.Steps(100)) return;
+            _sweep = null;
+            Application.Quit();
         }
     }
 }

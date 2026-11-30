@@ -18,6 +18,9 @@ tables, of every loaded type (internal ones too); `--filter <regex>` narrows; `-
   may rewrite `.meta` files, so do not run it from a checkout with unrelated work, and revert such changes.
 - Editor windows and tools are created and read, not written; still, Unity keeps their state in the user's EditorPrefs,
   which all projects share. Export their registry key first if that matters.
+- The first start of a project recompiles its scripts in between (the plugin's resolver syncs the defines) and the domain
+  reloads: the sweep goes on after it (`RELOAD` in the journal, `reloads` in the report). A stop named `shutdown` came
+  after the last type.
 - To stop it: the two process ids in `<out>/pids.txt`, with their children, and nothing else.
 - `findings.tsv`: what each operation logged (`LOG`: error logs), threw (`THREW`: a getter, `EXC`: out of RQL), left
   behind (`ADDED` objects, `DIRTIED`), took (`SLOW`) or showed (`LONG`: the characters of a result over 20 000). `(asset)` after an added object: an existing asset was loaded.

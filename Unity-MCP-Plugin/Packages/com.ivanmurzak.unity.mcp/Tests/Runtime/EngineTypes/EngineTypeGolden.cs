@@ -36,6 +36,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         const int MaxLength = 600;
 
         static readonly Dictionary<string, Dictionary<string, string>> Goldens = new Dictionary<string, Dictionary<string, string>>();
+        static readonly Dictionary<string, HashSet<string>> Seen = new Dictionary<string, HashSet<string>>();
         static readonly Dictionary<string, SortedDictionary<string, string>> Recorded = new Dictionary<string, SortedDictionary<string, string>>();
 
         static string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
@@ -99,6 +100,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
             if (!Goldens.TryGetValue(name, out var goldens)) Goldens[name] = goldens = Read(name);
             if (goldens.Count == 0) throw new InvalidOperationException("no goldens in " + Folder + " for " + Application.unityVersion + "-" + name + ": record them first (UNITY_MCP_GOLDEN=record, UNITY_MCP_ENGINE_TYPES_FULL=1)");
+            if (!Seen.TryGetValue(name, out var seen)) Seen[name] = seen = new HashSet<string>(StringComparer.Ordinal);
+            seen.Add(key);
             goldens.TryGetValue(key, out var golden);
             if (golden != line) found.Add($"golden: {key}\n  was {golden ?? "(none)"}\n  now {line}");
         }
@@ -118,6 +121,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 File.AppendAllText(file, cell + "\t" + (found == null ? "started" : ms + "\t" + string.Join(" ;; ", found.Select(f => f.Replace("\n", "\\n").Replace("\t", "\\t")))) + "\n");
         }
 
+        // "Type: shape|what": the type.
+        static string TypeOf(string key) => key.Substring(0, Math.Max(0, key.IndexOf(": ", StringComparison.Ordinal)));
+
+        /// <summary>Goldens of the types that ran which nothing produced (full product): a direction that is not run any more.</summary>
+        public static IReadOnlyList<string> NotProduced(string name)
+        {
+            if (!Checking || !EngineTypeMatrix.Full || !Seen.TryGetValue(name, out var seen) || !Goldens.TryGetValue(name, out var goldens)) return Array.Empty<string>();
+            var types = new HashSet<string>(seen.Select(TypeOf), StringComparer.Ordinal);
+            return goldens.Keys.Where(k => TypeOf(k).Length > 0 && types.Contains(TypeOf(k)) && !seen.Contains(k)).ToList();
+        }
+
         public static void Save(string name)
         {
             if (Recording && Folder is { } folder && Recorded.TryGetValue(name, out var recorded))
@@ -126,6 +140,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 File.WriteAllText(FileOf(folder, name), string.Concat(recorded.Select(r => r.Key + "\t" + r.Value + "\n")), new UTF8Encoding(false));
             }
             Recorded.Remove(name);
+            Seen.Remove(name);
             Goldens.Remove(name);
         }
     }

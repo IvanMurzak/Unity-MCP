@@ -185,7 +185,7 @@ shop-offer {"at": "C4"}
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | 实现 `IEnumerable` 的类被当作带成员的对象 / 元素列表 |
 | `IRqlModule` 中的 `RqlTypeAdapter<T>` | 完全控制：智能体读到的文本、接受的内容、显示的内容。也适用于你无法修改的类型 |
 
-- **在你自己的 asmdef 中**：引用 `com.IvanMurzak.Unity.MCP.Runtime`；如果开启了 **Override References**，还要引用 `McpPlugin.dll`、`McpPlugin.Common.dll`、`System.Text.Json.dll`、`Rql.Contracts.dll` 和 `Rql.Execution.dll`。定义约束：`UNITY_EDITOR || UNITY_MCP_RUNTIME`。
+- **在你自己的 asmdef 中**：引用 `com.IvanMurzak.Unity.MCP.Runtime`；如果开启了 **Override References**，还要引用 `McpPlugin.dll`、`McpPlugin.Common.dll`、`System.Text.Json.dll`、`Rql.Contracts.dll` 和 `Rql.Execution.dll`（使用 `RqlRuntime.Binding` 时还要引用 `McpPlugin.Rql.dll`）。定义约束：`UNITY_EDITOR || UNITY_MCP_RUNTIME`。
 - **构建后的游戏**：模块、工具以及你的类的成员都只能通过反射访问。使用 **Medium** 或 **High** 托管代码剥离时，请保留它们所在的程序集：在 `Assets/link.xml` 中写 `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>`（或你的 asmdef 的名称）。或者全部加上 `[Preserve]`：模块及其构造函数、如上所示的工具类及其方法，以及值类的每个成员。播放器构建还会剥离只有反射才能访问的引擎成员：插件会保留常用值类型的成员；你的工具要显示的其他成员请自行添加（`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`）。
 - **显示值时会运行 getter。** 请让它们没有副作用、快速且安全：会加载、创建或修改东西的 getter 在每个结果中都会执行。给这样的成员加上 `[RqlIgnore]`，或改成方法。
 - **线程**：数字、布尔值、文本、向量、颜色以及它们的列表在调用线程上转换，因此只使用这些类型的工具在主线程繁忙时也能响应。其他一切（你的类、转换器、适配器、Unity 对象）都会等待主线程。

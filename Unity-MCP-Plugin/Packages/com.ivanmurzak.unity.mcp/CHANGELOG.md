@@ -11,11 +11,16 @@
   - The resolver deletes the `ReflectorNet.dll` it installed (with its `.meta` and manifest entry) and installs
     `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_58`). It never touches a copy it did not install: it warns about that one,
     and about a compiled DLL that still needs ReflectorNet.
-  - An asmdef that lists `ReflectorNet.dll` still compiles. A compiled DLL built against ReflectorNet is not loaded, and
+  - An asmdef that lists `ReflectorNet.dll` still compiles when it lists `McpPlugin.dll` and `McpPlugin.Common.dll` too.
+    A compiled DLL built against ReflectorNet is not loaded, and
     player builds with it fail: rebuild it, or add ReflectorNet 6.0.0, which forwards to McpPlugin.
 - The tools' RQL layer is the package McpPlugin.Rql, shared with the other engine plugins; Unity's part is
   `UnityRqlHost`. `RqlToolBindingCore` is an obsolete name of `com.IvanMurzak.McpPlugin.Rql.RqlToolBinding`; its static
-  `NameInRef` / `RefByNameHint`, and `CompactText` and `TypeNames`, are gone.
+  `NameInRef` / `RefByNameHint`, and `CompactText` and `TypeNames`, are gone. An asmdef that uses the binding lists
+  `McpPlugin.Rql.dll`.
+- Built games: a `Material` shows the safe members and its shader's properties, as in the Editor (`mainTextureScale`,
+  `shaderKeywords` … are no members). Members whose reading makes, changes or logs something (`SkinnedMeshRenderer.bounds`,
+  `NavMeshAgent.isStopped` …) are read only when a path names them; obsolete members of engine types are not shown.
 
 - **Unity-MCP is no longer in player builds by default.** A player build contains none of its code (the plugin's and
   the extensions' Runtime assemblies) and none of its NuGet DLLs unless `UNITY_MCP_RUNTIME` is defined for that build.
@@ -59,7 +64,8 @@
 - `docs/custom-tools.md`, "Your own class in a tool": attributes, `[JsonConverter]`, an RQL adapter in an `IRqlModule`
   of your own assembly, stripping, getters, threads, with an example that the tests compile and run.
 - Unity.Mathematics vectors and quaternions as compact values in built games too (they were Editor-only).
-- `PropertyName` is shown and taken as its name (it was `{}`).
+- `PropertyName` is taken as its name or number, and shown as its name in the Editor and its number in built games (it
+  was `{}`).
 
 - **Several RQL statements in one call** (RQL 0.4.0). `rql-query` and `rql-mutate` take statements separated by `;` (at
   most 10), run in order, each answered in its own `[i/n]` block. In `rql-mutate` every statement must end with `set` /

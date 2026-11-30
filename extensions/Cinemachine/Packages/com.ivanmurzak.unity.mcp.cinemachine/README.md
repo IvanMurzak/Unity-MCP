@@ -59,7 +59,6 @@ Tools, grouped by purpose:
 
 - `cinemachine-set-default-blend` - Set the Brain's default blend (style + time)
 - `cinemachine-get` - Generic read: serialize any Cinemachine component on a GameObject
-- `cinemachine-modify` - Generic write: change any member of a Cinemachine component (escape hatch for fields not covered by the dedicated tools)
 
 ## Installation
 

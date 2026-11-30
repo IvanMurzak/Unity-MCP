@@ -145,9 +145,49 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             Install(Id, "5.7.0", Dll);
             File.Delete(Path.Combine(_dir, Dll));
             File.Delete(Path.Combine(_dir, Dll + ".meta"));
-            Assert.IsTrue(Remove());
+            Assert.IsFalse(Remove(), "nothing was deleted");
             CollectionAssert.IsEmpty(NuGetInstallManifest.Load(_dir).Packages);
         }
+
+        [Test]
+        public void AnOlderRealDllIsDeleted()
+        {
+            Install(Id, "5.7.0", Dll);
+            File.Copy(typeof(UnityEditor.Editor).Assembly.Location, Path.Combine(_dir, Dll), overwrite: true); // any managed DLL: its version is 0.0.0.0
+            Assert.IsTrue(Remove());
+            CollectionAssert.IsEmpty(Files());
+        }
+
+        [Test] // it would ask for a refresh on every domain reload
+        public void AManifestThatCannotBeWrittenAsksForNoSecondRefresh()
+        {
+            if (Path.DirectorySeparatorChar != '\\') Assert.Ignore("only Windows refuses to replace a read-only file");
+            Install(Id, "5.7.0", Dll);
+            var manifest = NuGetInstallManifest.GetPath(_dir);
+            File.SetAttributes(manifest, FileAttributes.ReadOnly);
+            try
+            {
+                Assert.IsTrue(Remove(), "the file went");
+                Assert.IsFalse(Remove(), "nothing was deleted");
+            }
+            finally { File.SetAttributes(manifest, FileAttributes.Normal); }
+        }
+
+        [Test]
+        public void ADllThatCannotBeDeletedIsNamedInAWarning()
+        {
+            if (Path.DirectorySeparatorChar != '\\') Assert.Ignore("only Windows refuses to delete an open file");
+            Install(Id, "5.7.0", Dll);
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("ReflectorNet.dll.*could not be deleted"));
+            using (File.Open(Path.Combine(_dir, Dll), FileMode.Open, FileAccess.Read, FileShare.Read))
+                Remove();
+        }
+
+        [TestCase("Assets/a.dll", true)]
+        [TestCase("Assets/A.DLL", true)]
+        [TestCase("Assets/a.txt", false)]
+        [TestCase("Assets/a.so", false)]
+        public void OnlyDllsAreLookedAt(string path, bool looked) => Assert.AreEqual(looked, NuGetRetiredPackages.IsDll(path));
 
         [Test]
         public void ALockedFileIsTriedAgain()
@@ -168,7 +208,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             Drop(Dll);
             Drop("McpPlugin.dll");
             using (File.Open(Path.Combine(_dir, Dll), FileMode.Open, FileAccess.Read, FileShare.Read))
-                Remove();
+                Assert.IsFalse(Remove(), "nothing was deleted, so no refresh");
             Assert.IsTrue(Listed());
             Assert.IsTrue(Remove());
             CollectionAssert.AreEqual(new[] { "McpPlugin.dll", "McpPlugin.dll.meta" }, Files());
@@ -180,7 +220,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             Install(Id, "5.7.0", Dll);
             File.Copy(typeof(UnityEditor.Editor).Assembly.Location, Path.Combine(_dir, Dll), overwrite: true); // any managed DLL: its version is 0.0.0.0
             var any = new[] { new RetiredPackage(Id, Dll, "its types moved", harmlessSince: "0.0.0.0") };
-            Assert.IsTrue(NuGetRetiredPackages.Remove(_dir, any, ownsUntracked: false));
+            Assert.IsFalse(NuGetRetiredPackages.Remove(_dir, any, ownsUntracked: false), "nothing was deleted");
             Assert.IsFalse(Listed());
             CollectionAssert.Contains(Files(), Dll);
         }

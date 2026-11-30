@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Reflection;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
@@ -63,15 +64,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             for (var t = members.Type; t != null && t != typeof(object); t = t.BaseType)
                 if (Making.TryGetValue(t.FullName ?? "", out var making))
                     members.ExplicitOnly(making.Where(members.Contains).ToArray());
-            if (IsEngine(members.Type))
+            var engine = IsEngine(members.Type);
+            if (engine)
                 members.HideWhere(m => m.Member != null && m.Member.IsDefined(typeof(ObsoleteAttribute), true));
-            // Unity.Mathematics: the swizzles (int4.xyzw …) are values of the same types, so showing one value shows 340 per level.
+            // A struct's swizzles (int4.xyzw …) are values of the same types, so showing one value shows 340 per level. A field is the value.
             members.ExplicitOnly(members.Members.Where(m => IsHeavy(m.Type) || members.Type.IsValueType && IsHiddenInCode(m)).Select(m => m.Name).ToArray());
-            if (IsEngine(members.Type)) NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
+            if (engine) NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
         }
 
-        private static bool IsHiddenInCode(MemberAccessor m) =>
-            m.Member?.GetCustomAttributes(typeof(EditorBrowsableAttribute), true).OfType<EditorBrowsableAttribute>().Any(a => a.State == EditorBrowsableState.Never) == true;
+        private static bool IsHiddenInCode(MemberAccessor m) => m.Member is PropertyInfo p
+            && p.GetCustomAttributes(typeof(EditorBrowsableAttribute), true).OfType<EditorBrowsableAttribute>().Any(a => a.State == EditorBrowsableState.Never);
 
         private static bool IsHeavy(Type t) =>
             HeavyTypes.Contains(t.FullName ?? "")

@@ -42,7 +42,6 @@ def prepare(unity: Path, work: Path, dlls):
     source = ROOT / 'Unity-Tests' / version
     if not (project / 'Packages/manifest.json').exists():
         shutil.copytree(source, project, ignore=shutil.ignore_patterns('Library', 'Temp', 'Logs', 'obj'))
-        extensions.prepare(project)
     else:  # a scratch project of an earlier run: its compile gate and DLLs are the ones of now
         for stale in (project / 'Assets/Plugins/NuGet').glob('*.dll*'):
             if not (source / 'Assets/Plugins/NuGet' / stale.name).exists():
@@ -52,6 +51,9 @@ def prepare(unity: Path, work: Path, dlls):
         generation = extensions.gate_generation((ROOT / extensions.NUGET_CONFIG).read_text(encoding='utf-8'))
         settings = project / 'ProjectSettings/ProjectSettings.asset'
         settings.write_text(re.sub(r'UNITY_MCP_DEPS_[0-9]+', 'UNITY_MCP_DEPS_' + generation, settings.read_text(encoding='utf-8')), encoding='utf-8')
+    for dll in (source / 'Assets/Plugins/NuGet').glob('*.dll'):  # an earlier --dlls is not kept
+        copy(dll, project / 'Assets/Plugins/NuGet' / dll.name)
+    extensions.prepare(project)  # this checkout's extensions, in a project of an earlier run too
     manifest = project / 'Packages/manifest.json'
     data = extensions.read(manifest)
     data['dependencies'][extensions.CORE] = 'file:' + (ROOT / extensions.CORE_PACKAGE).as_posix()
@@ -64,8 +66,6 @@ def prepare(unity: Path, work: Path, dlls):
         f'  <assembly fullname="{m}" preserve="all" ignoreIfMissing="1"/>\n' for m in [*modules, 'UnityEngine.UI', 'Unity.InputSystem',
         'Unity.TextMeshPro', 'Unity.Cinemachine', 'Unity.Splines', 'Unity.Timeline', 'Unity.AI.Navigation', 'Unity.ProBuilder', 'Unity.Mathematics',
         'Unity.2D.Tilemap.Extras', 'UnityMcp.RqlSweep']) + '</linker>\n')
-    for dll in (source / 'Assets/Plugins/NuGet').glob('*.dll'):  # an earlier --dlls is not kept
-        copy(dll, project / 'Assets/Plugins/NuGet' / dll.name)
     if dlls:
         for dll in Path(dlls).glob('*.dll'):
             target = project / 'Assets/Plugins/NuGet' / dll.name
@@ -164,12 +164,16 @@ def sweep(command, out: Path, env, crashes: list):
         if started <= runs or last is None and not done:
             raise SystemExit(f'run {runs + 1} ended before its first operation (exit {code}): {log}')
         runs = started
-        if done:
+        if done and not kind and not code:
             return
+        if done:  # it broke on its way out: no type to skip and nothing to continue
+            last = ['', 'shutdown', '']
         crash = {'kind': kind or 'crash', 'type': last[0], 'op': last[1], 'member': last[2], 'exit': code, 'run': runs, 'stack': crash_stack(log)}
         crashes.append(crash)
         (out / 'crashes' / f'{len(crashes):03}.json').write_text(json.dumps(crash, indent=1), encoding='utf-8')
         print(f'{crash["kind"]}: {last} (exit {code})', flush=True)
+        if done:
+            return
         with skip.open('a', encoding='utf-8') as f:
             # One member breaks every whole-value operation the same way: the single reads that follow name it.
             for op in WHOLE if last[1] in WHOLE else [last[1]]:
@@ -182,7 +186,7 @@ def report(out: Path, crashes):
     ops, instances, types, members = set(), {}, set(), set()
     findings = {}
     by_op = collections.Counter()
-    runs = 0
+    runs = reloads = 0
     for line in (out / 'journal.tsv').read_text(encoding='utf-8', errors='replace').split('\n'):
         c = line.rstrip('\r').split('\t')
         if c[0] == 'B' and len(c) >= 4 and tuple(c[1:4]) not in ops:
@@ -195,6 +199,8 @@ def report(out: Path, crashes):
             findings[tuple(c[1:4])] = c[4]
         elif c[0] == 'START':
             runs += 1
+        elif c[0] == 'RELOAD':
+            reloads += 1
         elif c[0] == 'I' and len(c) >= 3:
             instances[c[1]] = c[2]
     with (out / 'findings.tsv').open('w', encoding='utf-8', newline='\n') as f:
@@ -207,7 +213,7 @@ def report(out: Path, crashes):
                 kinds[word.strip()] += 1
     data = {'types': len(types), 'instances': len(instances), 'instanceKinds': dict(collections.Counter(instances.values())), 'members': len(members),
             'operations': len(ops), 'byOperation': dict(by_op), 'findings': dict(kinds), 'crashes': sum(c['kind'] == 'crash' for c in crashes),
-            'hangs': sum(c['kind'] == 'hang' for c in crashes), 'processes': runs, 'stops': [{k: c[k] for k in ('kind', 'type', 'op', 'member')} for c in crashes]}
+            'hangs': sum(c['kind'] == 'hang' for c in crashes), 'processes': runs, 'reloads': reloads, 'stops': [{k: c[k] for k in ('kind', 'type', 'op', 'member')} for c in crashes]}
     (out / 'report.json').write_text(json.dumps(data, indent=1), encoding='utf-8')
     print(json.dumps(data, indent=1))
 

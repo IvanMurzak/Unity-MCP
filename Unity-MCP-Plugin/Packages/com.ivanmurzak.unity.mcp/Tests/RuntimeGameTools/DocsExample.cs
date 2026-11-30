@@ -7,7 +7,7 @@
 │  See the LICENSE file in the project root for more information.  │
 └──────────────────────────────────────────────────────────────────┘
 */
-// The example of docs/custom-tools.md, "Your own class in a tool" (EngineFree DocsExampleTests: the same text).
+// The example of docs/custom-tools.md, "Your own class in a tool" (EngineFree DocsExampleCodeTests: the same text).
 #nullable enable
 #if UNITY_EDITOR || UNITY_MCP_RUNTIME
 using System;

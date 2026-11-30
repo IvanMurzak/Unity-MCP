@@ -59,7 +59,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             /// <summary>By decision or by nature; the cell is not run.</summary>
             Unsupported,
-            /// <summary>A bug: the cell is run and may fail. A rule that names types fails the full product when all its cells of a type hold.</summary>
+            /// <summary>A bug: the cell is run and may fail. A rule that names types fails when all its cells of a type hold.</summary>
             KnownIssue,
         }
 
@@ -94,7 +94,14 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
 
             /// <summary>Whether a failure is the one the rule is about (its text has a part of it); another one is a failure.</summary>
-            public bool Explains(string failure) => !failure.StartsWith("console:", StringComparison.Ordinal) && !failure.StartsWith("threw", StringComparison.Ordinal) && _shows.Any(failure.Contains);
+            public bool Explains(string failure)
+            {
+                if (failure.StartsWith("console:", StringComparison.Ordinal) || failure.StartsWith("threw", StringComparison.Ordinal) || failure.Contains(": the method received ")) return false;
+                // The value given back is quoted before the refusal: it is no part of what is wrong with it.
+                var at = failure.IndexOf(" refused: ", StringComparison.Ordinal);
+                var about = at < 0 ? failure : failure.Substring(at);
+                return _shows.Any(about.Contains);
+            }
 
             /// <summary>The rule is about named types (not "*"): each must still have a failing cell.</summary>
             public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal) && (Runtime & Where.Player) == 0; // stripping hides members
@@ -121,8 +128,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
             new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "a player build strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Player),
-            new Rule(Why.KnownIssue, "Plane: *: back", ReadOnlyText + " (flipped has a flipped …)", shows: "read-only|{normal:\"(0, 1, 0)\",distance:33,flipped:"),
-            new Rule(Why.KnownIssue, "RaycastHit: *: back", ReadOnlyText + " (lightmapCoord throws without a renderer)", shows: "read-only|error(getter-threw)"),
+            new Rule(Why.KnownIssue, "Plane: *: back", ReadOnlyText + " (flipped has a flipped …)", shows: "read-only|unexpected character '…'"),
+            new Rule(Why.KnownIssue, "RaycastHit: *: back", ReadOnlyText + " (lightmapCoord throws without a renderer)", shows: "read-only|unexpected 'note' after the value"),
             new Rule(Why.KnownIssue, "RectInt: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|must be greater"),
             new Rule(Why.KnownIssue, "AnimationCurve: *: back", ReadOnlyText, shows: "read-only"),
             new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]"),

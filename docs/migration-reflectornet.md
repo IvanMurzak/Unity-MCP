@@ -15,8 +15,8 @@ Unity-MCP does not use the ReflectorNet package any more. Its JSON, JSON Schema 
 | A class derived from `GenericReflectionConverter<T>` or another reflection converter | Errors CS0234 / CS0246. Remove `using com.IvanMurzak.ReflectorNet.Converter;` and write an `RqlTypeAdapter<T>` in an `IRqlModule`, or a `[JsonConverter]` |
 | An `IReflectorModule` | Make it an `IRqlModule`. Unity-MCP runs no reflector modules (1.17 did not either) |
 | `SerializedMember` / `SerializedMemberList` as a parameter or result | Your own class, a `Dictionary<string, object>` or a `JsonElement` |
-| `Reflector.Serialize`, `Deserialize`, `TryModify`, `View` … | `reflector.JsonSerializer`, or RQL: `RqlRuntime.Engine.Present(value)` and `TryEvaluateValue(text, type, …)` |
-| `RqlToolBindingCore` | `com.IvanMurzak.McpPlugin.Rql.RqlToolBinding` with a `UnityRqlHost`. The old name still compiles, with a warning; its static `NameInRef` and `RefByNameHint`, and `CompactText` / `TypeNames`, are gone |
+| `Reflector.Serialize`, `Deserialize`, `TryModify`, `View` … | `reflector.JsonSerializer`, or RQL: `RqlRuntime.Engine.Present(value)` and `TryEvaluateValue(text, type, …)`, on the main thread |
+| `RqlToolBindingCore` | `com.IvanMurzak.McpPlugin.Rql.RqlToolBinding` with a `UnityRqlHost`. The old name still compiles, with a warning, when the asmdef lists `McpPlugin.Rql.dll` (**Override References**), but `RqlRuntime.Binding` is not one any more: declare it as `RqlToolBinding`. Its static `NameInRef` and `RefByNameHint`, and `CompactText` / `TypeNames`, are gone |
 | A compiled DLL built against ReflectorNet 5 | Rebuild it against McpPlugin. If nobody can: see below |
 
 ## A compiled DLL that nobody can rebuild
@@ -34,7 +34,7 @@ An old **5.x** `ReflectorNet.dll` is no substitute: its `MainThread` is not the 
 
 | Message | Cause |
 | --- | --- |
-| `error CS0234: … 'Converter' does not exist in the namespace 'com.IvanMurzak.ReflectorNet'`, `error CS0246: … 'GenericReflectionConverter<>' could not be found` | A removed type. The assembly with that script does not compile; tools of other assemblies work |
+| `error CS0234: … 'Converter' does not exist in the namespace 'com.IvanMurzak.ReflectorNet'`, `error CS0246: … 'GenericReflectionConverter<>' could not be found` | A removed type. The assembly with that script does not compile, and Unity reloads no scripts until it does: fix it or restart the Editor (outside Safe Mode the tools of other assemblies work) |
 | `error CS0433: The type 'MainThread' exists in both …` | A ReflectorNet 5 that the plugin did not install |
 | `[NuGet] '…' is com.IvanMurzak.ReflectorNet, which Unity-MCP does not use any more` | The same: delete that copy, or update it to 6.0.0 |
 | `Assembly '…' will not be loaded due to errors: Unable to resolve reference 'ReflectorNet'` | A DLL compiled against ReflectorNet |
@@ -44,4 +44,4 @@ An old **5.x** `ReflectorNet.dll` is no substitute: its `MainThread` is not the 
 
 ## Going back to 1.17
 
-Set `com.ivanmurzak.unity.mcp` (and its extensions) back in `Packages/manifest.json`. The old plugin downloads its own packages again, ReflectorNet included. `McpPlugin.Rql.dll` stays in `Assets/Plugins/NuGet`, unused and only in the Editor; updating again takes it over.
+Set `com.ivanmurzak.unity.mcp` (and its extensions) back in `Packages/manifest.json`. The old plugin downloads its own packages again, ReflectorNet included. `McpPlugin.Rql.dll` stays in `Assets/Plugins/NuGet`, unused and only in the Editor; updating again takes it over. If you added `ReflectorNet.dll` 6.0.0 (above), delete it first: 1.17 installs its own.

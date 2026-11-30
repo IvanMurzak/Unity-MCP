@@ -79,7 +79,11 @@ namespace UnityMcp.RqlSweep
         /// <summary>The folder of the journal; null outside a sweep.</summary>
         public static string? Dir => Env("DIR");
 
-        public RqlSweep(SweepHost host)
+        /// <summary>The type of the last <see cref="Step"/> ("" before the first): a sweep that lost its domain continues after it.</summary>
+        public string Current => _type;
+
+        /// <param name="resume"><see cref="Current"/> of the sweep a domain reload ended; null: a new process.</param>
+        public RqlSweep(SweepHost host, string? resume = null)
         {
             _host = host;
             _phase = Env("PHASE") ?? "members";
@@ -88,13 +92,15 @@ namespace UnityMcp.RqlSweep
             _skip = new HashSet<string>(File.Exists(skip) ? File.ReadAllLines(skip) : Array.Empty<string>(), StringComparer.Ordinal);
             var filter = Env("FILTER") is { Length: > 0 } f ? new System.Text.RegularExpressions.Regex(f) : null;
             _types = Types(_phase == "model").Where(t => filter == null || filter.IsMatch(Name(t))).ToList();
-            var start = Env("START");
+            var start = string.IsNullOrEmpty(resume) ? Env("START") : resume;
             if (!string.IsNullOrEmpty(start))
             {
                 _next = _types.FindIndex(t => Name(t) == start);
                 if (_next < 0) throw new ArgumentException("no type " + start);
-                // The engine's loop after this type stopped the process: nothing names the operation, so the type is done.
-                if (_skip.Contains(start + "\tloop\t")) _next++;
+                _type = start!;
+                // The engine's loop after this type stopped the process: nothing names the operation, so the type is done. A reload
+                // comes between types: the one before it is done too.
+                if (!string.IsNullOrEmpty(resume) || _skip.Contains(start + "\tloop\t")) _next++;
             }
             Application.logMessageReceived += (text, stack, kind) =>
             {
@@ -102,7 +108,7 @@ namespace UnityMcp.RqlSweep
                 else if (text.IndexOf("DisplayDialog", StringComparison.Ordinal) >= 0) _logs.Add("Dialog: " + text);
             };
             _host.Engine.AddSource(Source, () => _value, "the value under test", typeof(object));
-            Line("START", _next.ToString(), _types.Count.ToString(), Application.unityVersion + " " + Application.platform + " " + _phase + " " + SystemInfo.graphicsDeviceType);
+            Line(resume == null ? "START" : "RELOAD", _next.ToString(), _types.Count.ToString(), Application.unityVersion + " " + Application.platform + " " + _phase + " " + SystemInfo.graphicsDeviceType);
         }
 
         // ------------------------------------------------------------ journal
@@ -124,7 +130,7 @@ namespace UnityMcp.RqlSweep
             var watch = Stopwatch.StartNew();
             string? problem;
             try { problem = body(); }
-            catch (Exception e) when (!(e is OutOfMemoryException))
+            catch (Exception e)
             {
                 var inner = e.GetBaseException();
                 problem = "EXC " + inner.GetType().Name + ": " + inner.Message + " @ " + Frame(inner);
@@ -174,8 +180,17 @@ namespace UnityMcp.RqlSweep
 
         // ------------------------------------------------------------ sweep
 
-        /// <summary>The next type; false when there is none left.</summary>
-        public bool Step()
+        /// <summary>The types of <paramref name="ms"/> milliseconds (one at least); false when there is none left, which a call of its own says.</summary>
+        public bool Steps(int ms)
+        {
+            if (_next >= _types.Count) return Step();
+            var watch = Stopwatch.StartNew();
+            do Step();
+            while (_next < _types.Count && watch.ElapsedMilliseconds < ms);
+            return true; // the engine's loop runs after the last type too
+        }
+
+        private bool Step()
         {
             if (_next >= _types.Count)
             {
@@ -194,7 +209,7 @@ namespace UnityMcp.RqlSweep
             if (type.IsAbstract || type.IsEnum) return true;
             Op("literal", "", () => _host.Engine.TryEvaluateValue("{}", type, out _, out var error) ? null : "REFUSED " + error);
             try { Sweep(type); }
-            catch (Exception e) when (!(e is OutOfMemoryException)) { Line("E", _type, "sweep", "", Cut("EXC " + e, 500)); } // between operations
+            catch (Exception e) { Line("E", _type, "sweep", "", Cut("EXC " + e, 500)); } // between operations
             finally
             {
                 _value = null;

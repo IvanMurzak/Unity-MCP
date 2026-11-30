@@ -73,28 +73,41 @@ namespace UnityMcp.RqlSweep
             }
         }
 
+        private const string Running = "UnityMcp.RqlSweep.Running", At = "UnityMcp.RqlSweep.At"; // survive a reload of scripts
+
         private static RqlSweep? _sweep;
 
         public static void Run()
         {
             CreateAssets();
+            SessionState.SetBool(Running, true);
+            Start(null);
+        }
+
+        // A compilation (the plugin's resolver syncs the project's defines on the Editor's first tick) ends the domain, and the
+        // sweep's handler with it.
+        [InitializeOnLoadMethod]
+        private static void Resume()
+        {
+            if (!SessionState.GetBool(Running, false) || AssetDatabase.IsAssetImportWorkerProcess()) return;
+            EditorApplication.delayCall += () => Start(SessionState.GetString(At, ""));
+        }
+
+        private static void Start(string? resume)
+        {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            _sweep = new RqlSweep(new Host());
+            _sweep = new RqlSweep(new Host(), resume);
             // One type after another with the Editor's own loop in between: what a type breaks may show only there.
             EditorApplication.update += Update;
         }
 
         private static void Update()
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            do
-            {
-                if (_sweep!.Step()) continue;
-                EditorApplication.update -= Update;
-                EditorApplication.Exit(0);
-                return;
-            }
-            while (watch.ElapsedMilliseconds < 200);
+            var more = _sweep!.Steps(200);
+            SessionState.SetString(At, _sweep.Current);
+            if (more) return;
+            EditorApplication.update -= Update;
+            EditorApplication.Exit(0);
         }
 
         private static void CreateAssets()

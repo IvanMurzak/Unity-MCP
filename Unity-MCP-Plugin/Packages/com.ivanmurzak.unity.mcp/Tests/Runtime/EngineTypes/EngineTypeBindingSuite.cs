@@ -78,11 +78,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public virtual void OneTimeTearDown()
         {
             EngineTypeMatrix.DestroyObjects(Destroy);
+            var missing = EngineTypeGolden.NotProduced(GoldenName);
             EngineTypeGolden.Save(GoldenName);
             Debug.Log($"[engine types] {(InEditor ? "Editor" : "runtime")} binding, {Application.unityVersion}, {(EngineTypeMatrix.Full ? "full product" : "default shapes")}: "
                 + $"{EngineTypeMatrix.Types.Count()} types; " + string.Join(", ", Counts.OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => c.Key + " " + c.Value)));
             Counts.Clear();
+            Assert.IsEmpty(missing, "goldens nothing produced: " + string.Join("; ", missing));
         }
+
+        McpToolManager NewTools() => new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
 
         [SetUp]
         public virtual void SetUp()
@@ -103,10 +107,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public IEnumerator Argument([ValueSource(typeof(EngineTypeCases), nameof(EngineTypeCases.Names))] string name)
         {
             var test = EngineTypeCases.Get(name);
-            if (test.KnownIssue != null) Assert.Ignore(test.KnownIssue);
+            if (test.KnownIssue != null) LogAssert.ignoreFailingMessages = true;
             var call = Call(test.Tool, test.Json);
             yield return Wait(call);
             var (status, text) = Outcome(call);
+            if (test.KnownIssue != null)
+            {
+                if (test.Expected == null && status == ResponseStatus.Error && test.Error.All(text.Contains)) Assert.Fail("holds now, so the known issue should go: " + test.KnownIssue);
+                Assert.Ignore(test.KnownIssue);
+            }
             if (test.Expected != null)
             {
                 Assert.AreEqual(ResponseStatus.Success, status, $"{test.Json} -> {text}");
@@ -139,7 +148,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 var cell = Cell(type, shape, failures, rules);
                 while (cell.MoveNext()) yield return cell.Current;
             }
-            foreach (var rule in rules.Where(r => EngineTypeMatrix.Full && r.Key.NamesTypes && !r.Value).Select(r => r.Key))
+            foreach (var rule in rules.Where(r => r.Key.NamesTypes && !r.Value).Select(r => r.Key))
                 failures.Add($"{type}: every cell of a known issue holds now, so it should go: {rule.Pattern}: {rule.Reason}");
             if (EngineTypeMatrix.RuleOf(type + ": objects", InEditor) == null)
             {
@@ -147,13 +156,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 for (var i = 0; i < now.Length; i++)
                     if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
             }
-            if (adapter != null && failures.Count > 0 && failures.All(f => !f.Contains(": console: ") && !f.Contains(": threw ") && !f.Contains(" objects were made or destroyed")))
+            if (adapter != null && failures.Count > 0 && failures.All(f => (f.Contains(": result: ") || f.Contains(": back: ") || ExtensionLiterals.Any(f.Contains)) && !f.Contains(": console: ") && !f.Contains(": threw ") && !f.Contains(": the method received ")))
                 Assert.Ignore($"{adapter} of an installed extension decides how {type} is written: {string.Join("\n", failures)}");
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
         // The types our extensions have adapters of. Another adapter that changes a row fails it.
         static readonly string[] OfExtensions = { "UnityEngine_Animation", "UnityEngine_Keyframe_", "UnityEngine_Animator_", "UnityEngine_MinMax", "UnityEngine_ParticleSystem_", "MainModule", "EmissionModule", "ShapeModule", "Burst" };
+
+        // The only refusals of a row's own literal that are theirs: the ParticleSystem extension has its own forms.
+        static readonly string[] ExtensionLiterals = { "expected a number or [min, max]", "expected a color, [color, color] or gradient keys" };
 
         /// <summary>An adapter of one of our extensions for the row's type or a member of it (the ParticleSystem extension's MinMaxCurve): the rows are the plugin's own forms.</summary>
         string? ForeignAdapter(string type)
@@ -182,7 +194,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             var name = type + ": " + shapeName;
             var shape = EngineTypeMatrix.Shape(type, shapeName, RefOf);
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            var tools = NewTools();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             EngineTypeGolden.Outcome(name + ": tools", null);
             foreach (var method in shape.Gives.Prepend(shape.Take))
@@ -422,7 +434,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var method = typeof(EngineTypeInstanceTools).GetMethod(nameof(EngineTypeInstanceTools.Move))!;
             var take = typeof(EngineTypeTools).GetMethod(nameof(EngineTypeTools.TakeVector3))!;
             var live = new EngineTypeInstanceTools { offset = new Vector3(10, 0, 0) };
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            var tools = NewTools();
             Assert.IsTrue(tools.AddTool("late-static", RunTool.CreateFromStaticMethod(Reflector, null, "late-static", take)));
             Assert.IsTrue(tools.AddTool("late-instance", RunTool.CreateFromInstanceMethod(Reflector, null, "late-instance", live, method)));
             Assert.IsTrue(tools.AddTool("late-class", RunTool.CreateFromClassMethod(Reflector, null, "late-class", typeof(EngineTypeInstanceTools), method)));
@@ -447,7 +459,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [Test]
         public void PlainDataNeedsNoMainThread()
         {
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, new ToolRunnerCollection(Reflector, null)) { ToolBinding = Tools.ToolBinding };
+            var tools = NewTools();
             foreach (var (name, method) in new[] { ("plain-take", nameof(TakePlain)), ("plain-give", nameof(GivePlain)) })
                 tools.AddTool(name, ToolOf(typeof(EngineTypeBindingSuite).GetMethod(method)!, schemas: true));
             tools.RunListTool(new RequestListTool()).Wait(); // the engine is made on the main thread

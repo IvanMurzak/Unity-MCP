@@ -185,7 +185,7 @@ shop-offer {"at": "C4"}
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | `IEnumerable` を実装するクラスを、メンバーを持つオブジェクト / 要素のリストとして扱います |
 | `IRqlModule` の `RqlTypeAdapter<T>` | 完全な制御：エージェントが読むテキスト、受け取るもの、表示するもの。変更できない型にも使えます |
 
-- **自分の asmdef の場合**：`com.IvanMurzak.Unity.MCP.Runtime` を参照します。**Override References** がオンなら `McpPlugin.dll`、`McpPlugin.Common.dll`、`System.Text.Json.dll`、`Rql.Contracts.dll`、`Rql.Execution.dll` も参照します。Define Constraints：`UNITY_EDITOR || UNITY_MCP_RUNTIME`。
+- **自分の asmdef の場合**：`com.IvanMurzak.Unity.MCP.Runtime` を参照します。**Override References** がオンなら `McpPlugin.dll`、`McpPlugin.Common.dll`、`System.Text.Json.dll`、`Rql.Contracts.dll`、`Rql.Execution.dll` も参照します（`RqlRuntime.Binding` を使うなら `McpPlugin.Rql.dll` も）。Define Constraints：`UNITY_EDITOR || UNITY_MCP_RUNTIME`。
 - **ビルドしたゲーム**：モジュール、ツール、自作クラスのメンバーはリフレクションだけで使われます。マネージドストリッピングが **Medium** または **High** の場合は、それらのアセンブリを残してください：`Assets/link.xml` に `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>`（または自分の asmdef の名前）。あるいはすべてに `[Preserve]` を付けます：モジュールとそのコンストラクター、上のようにツールのクラスとメソッド、そして値クラスの各メンバー。プレイヤービルドは、リフレクションだけが使うエンジンのメンバーも取り除きます。プラグインは一般的な値型のメンバーを残します。ツールが表示するその他のものは追加してください（`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`）。
 - **値を表示するときに getter が実行されます。** 副作用がなく、速く、安全にしてください。何かを読み込む・作る・変更する getter は、結果のたびにそれを行います。そのようなメンバーには `[RqlIgnore]` を付けるか、メソッドにしてください。
 - **スレッド**：数値、bool、テキスト、ベクトル、色とそれらのリストは呼び出し元のスレッドで変換されるため、これらだけを使うツールはメインスレッドがビジーでも応答します。それ以外（自作クラス、コンバーター、アダプター、Unity オブジェクト）はメインスレッドを待ちます。

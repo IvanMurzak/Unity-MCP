@@ -21,10 +21,10 @@ Packages/com.ivanmurzak.unity.mcp/
 │   │   ├── Services/                 # Device auth flow
 │   │   └── UI/                       # Editor windows, AI agent configurators
 │   └── Gizmos/                       # Icons
-├── Tests/
-│   ├── Editor/                       # EditMode tests
-│   └── Runtime/                      # PlayMode tests
-└── Plugins/                          # Bundled DLLs (McpPlugin, McpPlugin.Rql, Rql)
+└── Tests/
+    ├── Editor/                       # EditMode tests
+    ├── Runtime/                      # PlayMode tests
+    └── RuntimeGameTools/             # Tools of a game, as the docs show them
 ```
 
 ## Key Classes

@@ -25,6 +25,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql
         protected override RqlEngine Engine => RqlUnity.Engine;
         protected override com.IvanMurzak.McpPlugin.Rql.RqlToolBinding Binding => RqlToolBinding.Instance;
 
+        protected override int Changes(object value)
+        {
+            var scene = value is Component c ? c.gameObject.scene : value is GameObject go ? go.scene : default;
+            return (value is Object o ? UnityEditor.EditorUtility.GetDirtyCount(o) : 0) * 2 + (scene.isDirty ? 1 : 0);
+        }
+
         public override void ForgetTheSource() => RqlUnity.Reset();
 
         [Test]

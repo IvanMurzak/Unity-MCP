@@ -35,6 +35,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             public int x;
             [EditorBrowsable(EditorBrowsableState.Never)] public Swizzled xx => this;
+            [EditorBrowsable(EditorBrowsableState.Never)] public int raw; // a field is the value
         }
 
         public class Reflected
@@ -106,6 +107,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             return text;
         }
 
+        QueryResult Mutate(string query) => Engine.Execute(query, null, new QueryOptions { AllowMutation = true });
+
+        /// <summary>A number that changes when Unity marks the object (or its scene) as changed.</summary>
+        protected virtual int Changes(object value) => 0;
+
         /// <summary>Every way a value is shown without naming a member.</summary>
         void ReadUnasked(object value)
         {
@@ -164,9 +170,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 _errors.Clear();
                 ReadUnasked(first); // what an engine loads once (a default font, a built-in mesh)
                 var before = Loaded();
+                var changes = Changes(value);
                 ReadUnasked(value); // another one: a getter that makes a copy makes it at its first read
                 var added = Resources.FindObjectsOfTypeAll(typeof(Object)).Where(o => !before.Contains(o.GetHashCode())).Select(o => o.GetType().Name + " " + o.name).ToList();
                 if (added.Count > 0) problems.Add(name + " added " + string.Join(", ", added));
+                if (Changes(value) != changes) problems.Add(name + " was marked changed");
                 if (_errors.Count > 0) problems.Add(name + " logged " + string.Join(" / ", _errors));
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
@@ -203,9 +211,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var seen = 0;
             foreach (var member in members.Split(' '))
             {
-                if (Engine.Types.Info(type).Find(member) != null) seen++;
+                var known = Engine.Types.Info(type).Find(member);
+                if (known != null) seen++;
                 if (Application.isEditor) Assert.IsNotEmpty(type.GetMember(member), "a member of that name"); // a player may have stripped it
-                if (Engine.Types.Info(type).Find(member) is { } m) Assert.IsTrue(m.ExplicitOnly || m.Member == null, member); // or an adapter of its own (an extension) replaces it
+                if (known != null) Assert.IsTrue(known.ExplicitOnly || known.Member == null, member); // or an adapter of its own (an extension) replaces it
             }
             if (Application.isEditor) Assert.Greater(seen, 0, "a member RQL knows");
         }
@@ -252,7 +261,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             _value = body;
             foreach (var member in new[] { "automaticCenterOfMass", "automaticInertiaTensor" })
             {
-                QueryResult Set() => Engine.Execute("safety | set " + member + " = false", null, new QueryOptions { AllowMutation = true });
+                QueryResult Set() => Mutate("safety | set " + member + " = false");
                 body.gameObject.SetActive(true);
                 Assert.IsTrue(Set().Ok, member);
                 body.gameObject.SetActive(false);
@@ -277,7 +286,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             _value = wheel;
             ReadUnasked(wheel);
             Assert.IsNull(Limited(), "no Rigidbody");
-            Assert.IsFalse(Engine.Execute("safety | set suspensionExpansionLimited = true", null, new QueryOptions { AllowMutation = true }).Ok);
+            Assert.IsFalse(Mutate("safety | set suspensionExpansionLimited = true").Ok);
             wheel.gameObject.AddComponent(bodyType!);
             Assert.AreEqual(false, Limited(), "with a Rigidbody");
             wheel.gameObject.SetActive(false);
@@ -301,9 +310,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 foreach (var pair in values.Split(' ').Select(v => v.Split('=')))
                 {
                     var target = "value." + pair[0];
-                    if (Engine.Types.Info(type).Find(pair[0]) is not { CanWrite: true } member) continue; // stripped
+                    if (Engine.Types.Info(type).Find(pair[0]) is not { CanWrite: true } member)
+                    {
+                        if (Application.isEditor) Assert.Fail(target + " is no member that can be written");
+                        continue; // stripped
+                    }
                     Assert.IsNull(Nullable.GetUnderlyingType(member.Type), target);
-                    var set = Engine.Execute($"safety | set {target} = " + (member.Type.IsEnum ? "\"" + pair[1] + "\"" : pair[1]), null, new QueryOptions { AllowMutation = true });
+                    var set = Mutate($"safety | set {target} = " + (member.Type.IsEnum ? "\"" + pair[1] + "\"" : pair[1]));
                     Assert.IsTrue(set.Ok, target + ": " + string.Join("; ", set.Diagnostics.Select(d => d.Message)));
                     Assert.AreEqual(pair[1], Convert.ToString(Engine.EvaluateLive("safety | get " + target, out _).Single(), System.Globalization.CultureInfo.InvariantCulture), target);
                 }
@@ -347,7 +360,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             {
                 _value = o;
                 _errors.Clear();
-                Assert.IsFalse(Engine.Execute("safety | set tag = \"\"", null, new QueryOptions { AllowMutation = true }).Ok, o.GetType().Name);
+                Assert.IsFalse(Mutate("safety | set tag = \"\"").Ok, o.GetType().Name);
                 Assert.IsEmpty(_errors, o.GetType().Name);
             }
         }
@@ -366,7 +379,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (sprite == null) Assert.Ignore("the player has no Sprites/Default");
             var colored = New(new Material(sprite));
             _value = colored;
-            var set = Engine.Execute("safety | set color = \"#ff0000\", properties[\"_Color\"].a = 0.5", null, new QueryOptions { AllowMutation = true });
+            var set = Mutate("safety | set color = \"#ff0000\", properties[\"_Color\"].a = 0.5");
             Assert.IsTrue(set.Ok, string.Join("; ", set.Diagnostics.Select(d => d.Message)));
             Assert.AreEqual(new Color(1, 0, 0, 0.5f), colored.GetColor("_Color"));
         }
@@ -391,6 +404,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             StringAssert.DoesNotContain("xx", Show(new Swizzled { x = 5 }));
             _value = new Swizzled { x = 5 };
             Assert.AreEqual(5, Engine.EvaluateLive("safety | get xx.x", out _).Single(), "still reachable");
+            StringAssert.Contains("raw:7", Show(new Swizzled { raw = 7 }).Replace(" ", ""));
 
             var matrix = Show(Matrix4x4.identity);
             StringAssert.Contains("m00", matrix);
