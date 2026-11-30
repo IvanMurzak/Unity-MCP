@@ -211,14 +211,27 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                 }
                 if (!_named.Contains(t)) _named.Add(t);
                 if (info.Description == null && !typeof(UnityEngine.Object).IsAssignableFrom(t))
-                    foreach (var m in Writable(info)) Ref(m.Type, depth + 1); // name the member types too
+                    foreach (var key in Shapes(t, info).SelectMany(keys => keys)) Ref(key.type, depth + 1); // name the key types too
                 return Placeholder(t);
             }
 
             // Names are final only when every type is known (clashes rename all types involved): refs use a placeholder.
             private static string Placeholder(Type t) => "\u0001" + t.AssemblyQualifiedName + "\u0002";
 
-            private static IEnumerable<MemberAccessor> Writable(global::Rql.Execution.TypeInfo info) => info.Members.Where(m => m.CanWrite && !m.ExplicitOnly);
+            /// <summary>
+            /// The sets of keys an object literal of the type may name together: the writable members, or one per constructor RQL
+            /// binds (<see cref="RqlEngine.LiteralShapes"/>). A type RQL builds no literal of has its writable members.
+            /// </summary>
+            private IEnumerable<IEnumerable<(string name, Type type, string? description)>> Shapes(Type t, global::Rql.Execution.TypeInfo info)
+            {
+                var shapes = _engine.LiteralShapes(t);
+                if (shapes.Count == 0) return new[] { info.Members.Where(m => m.CanWrite && !m.ExplicitOnly).Select(m => (m.Name, m.Type, Description(m, null))) };
+                return shapes.Select(keys => keys.Where(k => k.Parameter != null || k.Member?.ExplicitOnly != true).Select(k => (k.Name, k.Type, Description(k.Member, k.Parameter))));
+            }
+
+            private static string? Description(MemberAccessor? member, ParameterInfo? parameter) => member?.Description
+                ?? member?.Member?.GetCustomAttribute<DescriptionAttribute>()?.Description
+                ?? parameter?.GetCustomAttribute<DescriptionAttribute>()?.Description;
 
             public string Block()
             {
@@ -234,12 +247,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
                     if (text.Length > 0) sb.Append(" — ").Append(text);
                     else
                     {
-                        sb.Append(" {").Append(string.Join(", ", Writable(info).Select(m =>
-                        {
-                            var part = m.Name + " " + Ref(m.Type, 1);
-                            var d = m.Description ?? m.Member?.GetCustomAttribute<DescriptionAttribute>()?.Description;
-                            return string.IsNullOrWhiteSpace(d) ? part : part + " (" + d!.Trim() + ")";
-                        }))).Append('}');
+                        sb.Append(' ').Append(string.Join(" or ", Shapes(t, info).Select(keys => "{" + string.Join(", ", keys.Select(k =>
+                            k.name + " " + Ref(k.type, 1) + (string.IsNullOrWhiteSpace(k.description) ? "" : " (" + k.description!.Trim() + ")"))) + "}")));
                         var typeDescription = t.GetCustomAttribute<DescriptionAttribute>()?.Description;
                         if (!string.IsNullOrWhiteSpace(typeDescription)) sb.Append(" — ").Append(typeDescription!.Trim());
                     }

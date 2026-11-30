@@ -194,6 +194,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
             StringAssert.Contains("Vector3: write as [x, y, z]", listed.Single(t => t.Name == nameof(EngineTypeTools.TakeVector3)).Description);
             StringAssert.Contains("Rect {", listed.Single(t => t.Name == nameof(EngineTypeTools.TakeRect)).Description);
+            foreach (var (tool, type) in new[]
+            {
+                (nameof(EngineTypeTools.TakePositionalRecord), "EngineTypePositionalRecord {Position Vector3, Tint Color}"),
+                (nameof(EngineTypeTools.TakeCtorOnly), "EngineTypeCtorOnly {Position Vector3}"),
+                (nameof(EngineTypeTools.TakeReadonlyStruct), "EngineTypeReadonlyStruct {Position Vector3}"),
+                (nameof(EngineTypeTools.TakeReadonlyMember), "EngineTypeReadonlyMember {name string}"),
+                (nameof(EngineTypeTools.TakeSeveralConstructors), "EngineTypeSeveralConstructors {position Vector3} or {name string, count int}"),
+            })
+                StringAssert.Contains(type + "\n", listed.Single(t => t.Name == tool).Description + "\n");
             // Two types named Vector3 in one tool: each is named so that the agent can tell them apart.
             var both = listed.Single(t => t.Name == nameof(EngineTypeTools.TakeBothVector3)).InputSchema.GetProperty("properties");
             Assert.AreNotEqual(both.GetProperty("engine").GetProperty("description").GetString(), both.GetProperty("own").GetProperty("description").GetString());

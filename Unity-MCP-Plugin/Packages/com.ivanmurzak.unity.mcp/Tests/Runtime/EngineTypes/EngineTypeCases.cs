@@ -54,9 +54,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         // Cases that do not hold today, by the start of their name, with the reason (the test is ignored with it).
         static readonly (string name, string reason)[] KnownIssues =
         {
-            ("CtorOnly ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 1.16.0 could"),
-            ("PositionalRecord ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 1.16.0 could"),
-            ("ReadonlyStruct ", "RQL cannot assign a get-only member (a clear error); before 1.16.0 it was silently the default in players / games"),
             ("Vector3 wrong: omitted", "ReflectorNet fills an omitted required struct parameter with its default; the binding is not asked (older than 1.16.0)"),
             ("Vector3 wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
@@ -229,6 +226,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Forms("PositionalRecord", () => new object[] { a, Color.red }, "{\"Position\": {\"x\": 1, \"y\": 2, \"z\": 3}, \"Tint\": {\"r\": 1, \"g\": 0, \"b\": 0, \"a\": 1}}");
             Forms("CtorOnly", () => a, "{\"Position\": {\"x\": 1, \"y\": 2, \"z\": 3}}");
             Forms("ReadonlyStruct", () => a, "{\"Position\": {\"x\": 1, \"y\": 2, \"z\": 3}}");
+            Forms("SeveralConstructors", () => a, "{\"position\": [1, 2, 3]}", "{position: \"(1, 2, 3)\"}");
+            Forms("SeveralConstructors", () => "n3", "{\"name\": \"n\"}");
+            Forms("SeveralConstructors", () => "n5", "{\"name\": \"n\", \"count\": 5}");
             Forms("ReadonlyMember", () => new object[] { "n", new Vector3(7, 8, 9) }, "{\"name\": \"n\"}");
             Forms("Span", () => new object[] { 1f, 2f, a }, "{\"min\": 1, \"max\": 2, \"at\": [1, 2, 3]}", "{min: 1, max: 2, at: \"(1, 2, 3)\"}");
             Forms("OwnVector3", () => new object[] { 1d, 2d, 3d }, "{\"x\": 1, \"y\": 2, \"z\": 3}", "{x: 1, y: 2, z: 3}");
@@ -278,6 +278,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Refuses("Holder", "null member", "{\"position\": null}", "position");
             Refuses("Holder", "unknown member", "{\"positon\": [1, 2, 3]}", "positon");
             Refuses("ReadonlyMember", "read-only member", "{\"Fixed\": [1, 2, 3]}", "Fixed", "read-only");
+            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "EngineTypeCtorOnly");
+            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "EngineTypeSeveralConstructors");
             Refuses("Nullable", "text", Text("up"), "Vector3");
         }
     }
