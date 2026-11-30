@@ -170,7 +170,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         private static void WriteNumber(Utf8JsonWriter writer, double value, string text)
         {
             if (double.IsNaN(value) || double.IsInfinity(value)) writer.WriteStringValue(text);
-            else writer.WriteRawValue(text);
+            else writer.WriteRawValue(value == 0 && double.IsNegative(value) ? "-0" : text); // Unity's runtimes write 0
         }
 
         // The shortest text that reads back as the same number: System.Text.Json writes 1.23456f as 1.23456001 on Unity's runtimes.

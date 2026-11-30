@@ -313,8 +313,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsTrue(table.WritesThrough);
             Assert.AreEqual(typeof(Vector3?), table.Find("position")!.Type);
             var guarded = new RqlEngine();
+            guarded.AddAdapter(new com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters.NativeHandle_Adapter(handle)); // configured after Ruled
             guarded.AddAdapter(new Ruled(handle));
-            guarded.AddAdapter(new com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters.NativeHandle_Adapter(handle));
             var position = guarded.Types.Info(handle).Find("position")!;
             Assert.IsTrue(position.ExplicitOnly);
             Assert.IsTrue(position.Owning);
