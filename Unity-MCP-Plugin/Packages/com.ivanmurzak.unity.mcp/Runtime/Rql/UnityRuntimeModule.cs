@@ -84,7 +84,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         }
 
         /// <summary>The advice ending the refusal of a literal of an engine class (<see cref="RefuseEngineClassLiterals"/>).</summary>
-        public const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
+        private const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
 
         /// <summary>
         /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
