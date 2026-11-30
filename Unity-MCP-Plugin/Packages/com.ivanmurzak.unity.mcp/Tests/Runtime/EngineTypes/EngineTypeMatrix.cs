@@ -106,7 +106,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public static Rule? RuleOf(string cell, bool inEditor) => Rules.FirstOrDefault(r => r.Covers(cell, inEditor));
 
         const string ReadOnlyText = "the text of the result has members an argument may not set, so it is not accepted back";
-        const string Scenes = "a component or an asset inside a value reads as its members without its $ref, which is not accepted back";
 
         // "Type: shape: direction", ";" between patterns, * = anything; the directions are schema, arg, result and back.
         public static readonly Rule[] Rules =
@@ -117,18 +116,14 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 .SelectMany(shape => new[] { $"EngineTypeMatrixScriptable: {shape}: back", $"ExoticAssetA: {shape}: back" })), "in the Editor the members of a data asset are the literal of a new one", Where.Editor),
             new Rule(Why.Unsupported, string.Join(";", new[] { "NativeArray<int>", "IntPtr", "Action", "Func<int, string>" }.SelectMany(t => new[] { "in a *", "*property", "constructor parameter", "struct in*", "class in*", "Wrapper*", "KeyValue*", "(int, T)", "Tuple*", "interface member" }
                 .Select(shape => $"{t}: {shape}: result"))), "members of native memory, pointer and delegate types do not exist for RQL"),
-            new Rule(Why.Unsupported, "GameObjectRef: Dictionary<T, string>: arg", "a text key is a reference by name"),
+            new Rule(Why.Unsupported, "GameObjectRef: Dictionary<T, string>: arg;PropertyName: Dictionary<T, string>: arg", "a text key is a reference by name, a name"),
             new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
-            new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "McpPlugin awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task", shows: "IsCompleted"),
             new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
             new Rule(Why.KnownIssue, "RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|…|error|must be greater"),
             new Rule(Why.KnownIssue, "AnimationCurve: *: back", ReadOnlyText, shows: "read-only"),
-            new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path", shows: "invalid number|value is missing|unexpected|the method received GameObjectRef"),
-            new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type", shows: "is abstract|@"),
             new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]|…"),
-            new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: interface member: result;*: class in a class in a class: result;*: class in a class in a class: back;*: Wrapper<List<Wrapper<T>>>: result;*: Wrapper<List<Wrapper<T>>>: back", Scenes, onlyObjects: true, shows: "round trip|Give"),
         };
 
         // ------------------------------------------------------------ the rows
@@ -312,7 +307,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Obj<Sprite>("EngineTypeSprite");
             Obj<AudioClip>("EngineTypeClip");
             Obj<AnimationClip>("EngineTypeAnimation");
-            Obj<TextAsset>("the text of the asset");
+            Obj<TextAsset>("EngineTypeText");
             Obj<EngineTypeMatrixScriptable>("EngineTypeScriptable");
             Obj<ExoticAsset>("EngineTypeAssetA");
             Obj<ExoticAssetA>("EngineTypeAssetA", wide: true);
