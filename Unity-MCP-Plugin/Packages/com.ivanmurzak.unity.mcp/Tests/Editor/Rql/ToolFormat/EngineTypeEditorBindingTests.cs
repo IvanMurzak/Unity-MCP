@@ -40,6 +40,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
 
         protected override bool InEditor => true;
 
+        protected override IToolManager OwnTools()
+        {
+            UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
+            return UnityMcpPluginEditor.Instance.Tools!;
+        }
+
         protected override string RefOf(object o) => RqlUnity.Engine.RefOf(o);
 
         protected override void Destroy(Object o) => Object.DestroyImmediate(o);

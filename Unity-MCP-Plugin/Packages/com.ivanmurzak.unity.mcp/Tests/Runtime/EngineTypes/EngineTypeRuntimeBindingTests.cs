@@ -38,6 +38,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
         protected override bool InEditor => false;
 
+        UnityMcpPluginRuntime? _own;
+
+        protected override IToolManager OwnTools() => (_own ??= UnityMcpPluginRuntime.Initialize(builder => builder.WithConfig(c => c.GenerateSkillFiles = false)).Build()).Tools!;
+
+        public override void OneTimeTearDown()
+        {
+            base.OneTimeTearDown();
+            if (_own != null) UnityMcpPluginRuntime.StaticDispose();
+            _own = null;
+        }
+
         protected override string RefOf(object o) => RqlRuntime.Engine.RefOf(o);
 
         protected override void Destroy(Object o) => Object.Destroy(o);

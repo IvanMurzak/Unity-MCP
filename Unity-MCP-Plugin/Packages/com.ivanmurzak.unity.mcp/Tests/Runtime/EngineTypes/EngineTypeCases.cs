@@ -59,7 +59,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
             ("Vector3Int wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
             ("Rect wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 1.16.0)"),
-            ("Scene wrong: object", "a Scene literal becomes an invalid Scene instead of being refused (older than 1.16.0)"),
         };
 
         static string? KnownIssue(string name) => KnownIssues.Where(k => name.StartsWith(k.name, StringComparison.Ordinal)).Select(k => k.reason).FirstOrDefault();

@@ -4,7 +4,9 @@
     "references": [
         "com.IvanMurzak.Unity.MCP.Runtime",
         "com.IvanMurzak.Unity.MCP.TestFiles",
-        "AiGameDev.EngineTypes.GameTools"
+        "AiGameDev.EngineTypes.GameTools",
+        "UnityEngine.UI",
+        "Unity.Mathematics"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -35,6 +37,17 @@
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_EDITOR || UNITY_MCP_RUNTIME"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_TESTS_UGUI"
+        },
+        {
+            "name": "com.unity.mathematics",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_TESTS_MATHEMATICS"
+        }
+    ],
     "noEngineReferences": false
 }
