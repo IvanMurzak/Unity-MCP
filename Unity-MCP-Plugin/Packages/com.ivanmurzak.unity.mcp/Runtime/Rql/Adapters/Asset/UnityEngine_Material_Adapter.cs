@@ -99,7 +99,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         }
 
         // The first names of a list, for messages.
-        private static string Preview(List<string> names) =>
+        internal static string Preview(List<string> names) =>
             string.Join(", ", names.Take(5)) + (names.Count <= 5 ? "" : $" … (+{names.Count - 5})");
 
         private static IEnumerable<string> Keys(Material m)

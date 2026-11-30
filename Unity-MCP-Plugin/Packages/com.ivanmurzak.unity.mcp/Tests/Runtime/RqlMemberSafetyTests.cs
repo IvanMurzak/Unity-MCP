@@ -157,16 +157,24 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var problems = new List<string>();
             foreach (var (name, make) in Values())
             {
+                var first = make();
                 var value = make();
                 _errors.Clear();
-                ReadUnasked(value); // first: what an engine loads once (a default font, a built-in mesh)
+                ReadUnasked(first); // what an engine loads once (a default font, a built-in mesh)
                 var before = Loaded();
-                ReadUnasked(value);
+                ReadUnasked(value); // another one: a getter that makes a copy makes it at its first read
                 var added = Resources.FindObjectsOfTypeAll(typeof(Object)).Where(o => !before.Contains(o.GetHashCode())).Select(o => o.GetType().Name + " " + o.name).ToList();
                 if (added.Count > 0) problems.Add(name + " added " + string.Join(", ", added));
                 if (_errors.Count > 0) problems.Add(name + " logged " + string.Join(" / ", _errors));
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        static Type Found(string name)
+        {
+            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name)).FirstOrDefault(t => t != null);
+            if (type == null) Assert.Ignore("no " + name + " here");
+            return type!;
         }
 
         // Types of modules and packages this project may lack; members a player may have stripped.
@@ -189,20 +197,21 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [TestCase("UnityEngine.TextCore.Glyph", "metrics glyphRect")]
         public void ReadOnlyWhenNamed(string typeName, string members)
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(typeName)).FirstOrDefault(t => t != null);
-            if (type == null) Assert.Ignore("no " + typeName + " here");
+            var type = Found(typeName);
             foreach (var member in members.Split(' '))
-                if (Engine.Types.Info(type!).Find(member) is { } m) Assert.IsTrue(m.ExplicitOnly || m.Member == null, member); // or an adapter of its own (an extension) replaces it
+            {
+                if (Application.isEditor) Assert.IsNotEmpty(type.GetMember(member), "a member of that name"); // a player may have stripped it
+                if (Engine.Types.Info(type).Find(member) is { } m) Assert.IsTrue(m.ExplicitOnly || m.Member == null, member); // or an adapter of its own (an extension) replaces it
+            }
         }
 
         [TestCase("UnityEngine.LowLevelPhysics.GeometryHolder")]
         [TestCase("UnityEngine.TransformHandle")]
         public void HandlesThatAreInvalidOutsideTheirOwnerAreNoMembers(string typeName)
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(typeName)).FirstOrDefault(t => t != null);
-            if (type == null) Assert.Ignore("no " + typeName + " here");
+            var type = Found(typeName);
             Assert.IsEmpty(Engine.Types.Info(typeof(Transform)).Members.Where(m => m.Type == type));
-            var holder = Activator.CreateInstance(typeof(List<>).MakeGenericType(type!))!;
+            var holder = Activator.CreateInstance(typeof(List<>).MakeGenericType(type))!;
             Assert.IsEmpty(Engine.Types.Info(typeof(KeyValuePair<,>).MakeGenericType(typeof(int), holder.GetType())).Members.Where(m => m.Name == "Value"), "in a list");
         }
 
@@ -211,10 +220,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [TestCase("UnityEngine.Animation")]
         public void AComponentThatEnumeratesIsAnObject(string typeName)
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(typeName)).FirstOrDefault(t => t != null);
-            if (type == null) Assert.Ignore("no " + typeName + " here");
-            Assert.IsTrue(Engine.Types.Info(type!).IsObject);
-            Assert.IsNotNull(Engine.Types.Info(type!).Find("gameObject"));
+            var type = Found(typeName);
+            Assert.IsTrue(Engine.Types.Info(type).IsObject);
+            Assert.IsNotNull(Engine.Types.Info(type).Find("gameObject"));
         }
 
         [Test]
@@ -254,7 +262,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var type = Type.GetType("UnityEngine.WheelCollider, UnityEngine.VehiclesModule");
             var bodyType = Type.GetType("UnityEngine.Rigidbody, UnityEngine.PhysicsModule");
             if (type == null || bodyType == null || Engine.Types.Info(type).Find("suspensionExpansionLimited") == null) Assert.Ignore("no WheelCollider here");
-            object? Limited() => Engine.EvaluateLive("safety | get suspensionExpansionLimited", out _).SingleOrDefault();
+            object? Limited()
+            {
+                var values = Engine.EvaluateLive("safety | get suspensionExpansionLimited", out var problems);
+                Assert.IsEmpty(problems);
+                return values.SingleOrDefault();
+            }
             var wheel = Add(type!);
             _value = wheel;
             ReadUnasked(wheel);
@@ -264,6 +277,59 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual(false, Limited(), "with a Rigidbody");
             wheel.gameObject.SetActive(false);
             Assert.IsNull(Limited(), "inactive");
+        }
+
+        // A struct with an optional pointer is no handle: read and written as any other value.
+        [Test]
+        public void AValueWithAnOptionalPointerIsRead()
+        {
+            foreach (var (name, values) in new[]
+                     {
+                         ("UnityEngine.ParticleSystem+Burst, UnityEngine.ParticleSystemModule", "time=0.5 cycleCount=3 repeatInterval=0.25"),
+                         ("UnityEngine.Rendering.AttachmentDescriptor, UnityEngine.CoreModule", "clearDepth=0.5 clearStencil=7"),
+                         ("UnityEngine.Rendering.RenderTargetBinding, UnityEngine.CoreModule", "flags=ReadOnlyDepth"),
+                     })
+            {
+                if (Type.GetType(name) is not { } type) continue;
+                var holder = Activator.CreateInstance(typeof(Boxed<>).MakeGenericType(type))!;
+                _value = holder;
+                foreach (var pair in values.Split(' ').Select(v => v.Split('=')))
+                {
+                    var target = "value." + pair[0];
+                    if (Engine.Types.Info(type).Find(pair[0]) is not { CanWrite: true } member) continue; // stripped
+                    Assert.IsNull(Nullable.GetUnderlyingType(member.Type), target);
+                    var set = Engine.Execute($"safety | set {target} = " + (member.Type.IsEnum ? "\"" + pair[1] + "\"" : pair[1]), null, new QueryOptions { AllowMutation = true });
+                    Assert.IsTrue(set.Ok, target + ": " + string.Join("; ", set.Diagnostics.Select(d => d.Message)));
+                    Assert.AreEqual(pair[1], Convert.ToString(Engine.EvaluateLive("safety | get " + target, out _).Single(), System.Globalization.CultureInfo.InvariantCulture), target);
+                }
+            }
+        }
+
+        [Test]
+        public void AGuardedMemberKeepsItsRules()
+        {
+            var handle = Type.GetType("UnityEngine.Jobs.TransformAccess, UnityEngine.CoreModule")!;
+            var table = Engine.Types.Info(handle);
+            Assert.IsTrue(table.WritesThrough);
+            Assert.AreEqual(typeof(Vector3?), table.Find("position")!.Type);
+            var guarded = new RqlEngine();
+            guarded.AddAdapter(new Ruled(handle));
+            guarded.AddAdapter(new com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters.NativeHandle_Adapter(handle));
+            var position = guarded.Types.Info(handle).Find("position")!;
+            Assert.IsTrue(position.ExplicitOnly);
+            Assert.IsTrue(position.Owning);
+            Assert.IsFalse(position.CanWrite);
+        }
+
+        sealed class Ruled : RqlTypeAdapter
+        {
+            public Ruled(Type type) : base(type) { }
+            public override void ConfigureMembers(MemberTable members) => members.ExplicitOnly("position").ReadOnly("position");
+        }
+
+        public class Boxed<T>
+        {
+            public T value = default!;
         }
 
         [Test]

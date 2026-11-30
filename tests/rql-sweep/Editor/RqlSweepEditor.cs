@@ -138,12 +138,12 @@ namespace UnityMcp.RqlSweep
         /// <summary>A release player that sweeps itself: RQL_SWEEP_BACKEND (mono, il2cpp) into RQL_SWEEP_PLAYER.</summary>
         public static void Build()
         {
-            var il2cpp = Environment.GetEnvironmentVariable("RQL_SWEEP_BACKEND") == "il2cpp";
+            var il2cpp = RqlSweep.Env("BACKEND") == "il2cpp";
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, il2cpp ? ScriptingImplementation.IL2CPP : ScriptingImplementation.Mono2x);
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, il2cpp ? ManagedStrippingLevel.Minimal : ManagedStrippingLevel.Disabled);
             PlayerSettings.stripEngineCode = false;
             PlayerSettings.runInBackground = true;
-            var report = BuildPipeline.BuildPlayer(new[] { "Assets/Scenes/SampleScene.unity" }, Environment.GetEnvironmentVariable("RQL_SWEEP_PLAYER")!,
+            var report = BuildPipeline.BuildPlayer(new[] { "Assets/Scenes/SampleScene.unity" }, RqlSweep.Env("PLAYER")!,
                 BuildTarget.StandaloneWindows64, BuildOptions.None);
             EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }

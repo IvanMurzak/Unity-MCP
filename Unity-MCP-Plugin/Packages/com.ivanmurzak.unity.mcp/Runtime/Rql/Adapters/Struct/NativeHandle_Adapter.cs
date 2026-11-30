@@ -19,13 +19,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     /// <summary>
     /// Types over native memory whose getters crash the process when a value refers to nothing (a struct's default value, an
     /// object made by its public constructor): every property of such a value reads as null and no native getter runs.
-    /// Structs that hold a native pointer get this by themselves (<see cref="EngineMembers_Adapter"/>); this adapter is for the
-    /// other types that crash (tests/rql-sweep) and their subclasses.
+    /// Structs that are handles get this by themselves (<see cref="GuardPointer"/>); this adapter is for the other types that
+    /// crash (tests/rql-sweep) and their subclasses.
     /// </summary>
     public sealed class NativeHandle_Adapter : RqlTypeAdapter
     {
         private const BindingFlags Own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private const int MaxNesting = 4;
 
         private readonly Func<object, bool> _refersToNothing;
 
@@ -34,7 +33,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             if (type.IsValueType)
             {
                 var none = Activator.CreateInstance(type);
-                _refersToNothing = o => o.Equals(none);
+                var isNull = IsHandle(type) ? PointerOf(type) : null; // this guard replaces the validation of GuardPointer's
+                _refersToNothing = o => o.Equals(none) || isNull?.Invoke(o) == true;
                 return;
             }
             var pointer = type.GetField("m_Ptr", Own);
@@ -44,15 +44,28 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         public override void ConfigureMembers(MemberTable members) => Guard(members, _refersToNothing);
 
-        /// <summary>The null-pointer guard of a struct that holds a native pointer (itself or in a struct it holds).</summary>
+        /// <summary>
+        /// The null-pointer guard of a struct that is a handle: native pointers, with the numbers and objects that go with them.
+        /// A struct with other fields (a particle burst and its optional curve) is a value of its own, also when its pointer is null.
+        /// </summary>
         internal static void GuardPointer(MemberTable members)
         {
-            if (members.Type.IsValueType && PointerOf(members.Type, MaxNesting) is { } isNull) Guard(members, isNull);
+            if (members.Type.IsValueType && IsHandle(members.Type) && PointerOf(members.Type) is { } isNull) Guard(members, isNull);
         }
 
-        private static Func<object, bool>? PointerOf(Type type, int depth)
+        private static FieldInfo[] FieldsOf(Type type) =>
+            type.GetFields(Own).Where(f => f.FieldType.FullName != "Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle").ToArray(); // in the Editor only
+
+        private static bool IsPointer(Type t) => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer;
+
+        private static bool IsHandle(Type type) =>
+            FieldsOf(type).All(f => IsPointer(f.FieldType) || !f.FieldType.IsValueType
+                || f.FieldType == typeof(bool) || f.FieldType == typeof(int) || f.FieldType == typeof(uint) || f.FieldType == typeof(long) || f.FieldType == typeof(ulong)
+                || !f.FieldType.IsPrimitive && !f.FieldType.IsEnum && IsHandle(f.FieldType));
+
+        private static Func<object, bool>? PointerOf(Type type)
         {
-            var fields = type.GetFields(Own);
+            var fields = FieldsOf(type);
             // A raw pointer cannot be compared without unsafe code: the object next to it, which owns the memory, is null instead.
             if (fields.Any(f => f.FieldType.IsPointer) && fields.FirstOrDefault(f => !f.FieldType.IsValueType && !f.FieldType.IsPointer) is { } owner)
                 return o => owner.GetValue(o) == null;
@@ -61,7 +74,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 var t = field.FieldType;
                 if (t == typeof(IntPtr)) return o => IntPtr.Zero.Equals(field.GetValue(o));
                 if (t == typeof(UIntPtr)) return o => UIntPtr.Zero.Equals(field.GetValue(o));
-                if (depth > 0 && t.IsValueType && !t.IsPrimitive && !t.IsEnum && t != type && PointerOf(t, depth - 1) is { } inner)
+                if (t.IsValueType && !t.IsPrimitive && PointerOf(t) is { } inner)
                     return o => field.GetValue(o) is { } nested && inner(nested);
             }
             return null;
@@ -69,18 +82,22 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         private static void Guard(MemberTable members, Func<object, bool> refersToNothing)
         {
-            var properties = members.Members.Where(m => !(m.Member is FieldInfo) && m.CanRead).ToList(); // guarded ones too: both guards apply
+            var properties = members.Members.Where(m => !(m.Member is FieldInfo) && m.CanRead).ToList();
             // A copy of the struct refers to the same native object, so its setters act on that (a public field's write would not).
             var writesThrough = members.Type.IsValueType && properties.Any(m => m.CanWrite) && !members.Members.Any(m => m.Member is FieldInfo && m.CanWrite);
             if (writesThrough) members.WritesThrough();
             foreach (var member in properties)
             {
                 var get = member.Getter;
-                var type = member.Type.IsValueType && Nullable.GetUnderlyingType(member.Type) == null ? typeof(Nullable<>).MakeGenericType(member.Type) : member.Type;
+                var isValue = member.Type.IsValueType && Nullable.GetUnderlyingType(member.Type) == null;
+                var type = isValue ? typeof(Nullable<>).MakeGenericType(member.Type) : member.Type;
                 var set = member.CanWrite && (writesThrough || !members.Type.IsValueType) ? (Action<object, object?>)member.SetValue : null;
                 members.Add(member.Name, type, o => refersToNothing(o) ? null : get(o), set,
-                    (o, v) => refersToNothing(o) ? "the value refers to nothing (no native object)" : v == null && member.Type.IsValueType ? member.Name + " cannot be null" : null,
-                    member.Description);
+                    (o, v) => refersToNothing(o) ? "the value refers to nothing (no native object)"
+                        : v == null && isValue ? member.Name + " cannot be null" : null,
+                    member.Description, member.Owning);
+                if (member.ExplicitOnly) members.ExplicitOnly(member.Name);
+                if (member.CopyOnRead) members.CopyOnRead(member.Name);
             }
         }
     }

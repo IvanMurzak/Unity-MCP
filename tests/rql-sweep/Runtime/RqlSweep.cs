@@ -69,10 +69,11 @@ namespace UnityMcp.RqlSweep
         private readonly string _phase;
         private int _next;
         private bool _dirtied; // a whole-value operation on the current value changed it
+        private bool _mayWrite; // the type's own object; the values its members give too
         private string _type = "";
         private object? _value;
 
-        private static string? Env(string name) => Environment.GetEnvironmentVariable("RQL_SWEEP_" + name);
+        public static string? Env(string name) => Environment.GetEnvironmentVariable("RQL_SWEEP_" + name);
 
         /// <summary>The folder of the journal; null outside a sweep.</summary>
         public static string? Dir => Env("DIR");
@@ -87,7 +88,13 @@ namespace UnityMcp.RqlSweep
             var filter = Env("FILTER") is { Length: > 0 } f ? new System.Text.RegularExpressions.Regex(f) : null;
             _types = Types(_phase == "model").Where(t => filter == null || filter.IsMatch(Name(t))).ToList();
             var start = Env("START");
-            if (!string.IsNullOrEmpty(start)) _next = Math.Max(0, _types.FindIndex(t => Name(t) == start));
+            if (!string.IsNullOrEmpty(start))
+            {
+                _next = _types.FindIndex(t => Name(t) == start);
+                if (_next < 0) throw new ArgumentException("no type " + start);
+                // The engine's loop after this type stopped the process: nothing names the operation, so the type is done.
+                if (_skip.Contains(start + "\tloop\t")) _next++;
+            }
             Application.logMessageReceived += (text, stack, kind) =>
             {
                 if (kind != LogType.Log && kind != LogType.Warning) { if (_logs.Count < 5) _logs.Add(kind + ": " + text); }
@@ -109,9 +116,9 @@ namespace UnityMcp.RqlSweep
         /// <summary>Run one operation: journal it, run it, note what it logged, threw or took. The body returns a problem or null.</summary>
         private bool Op(string op, string member, Func<string?> body)
         {
-            var key = _type + "\t" + op + "\t" + member;
-            if (_skip.Contains(key)) return false;
-            _journal.WriteLine("B\t" + key);
+            var rest = "\t" + op + "\t" + member;
+            if (_skip.Contains(_type.Split('@')[0] + rest)) return false; // whichever member gave the value
+            _journal.WriteLine("B\t" + _type + rest);
             _logs.Clear();
             var watch = Stopwatch.StartNew();
             string? problem;
@@ -172,12 +179,9 @@ namespace UnityMcp.RqlSweep
             if (_next >= _types.Count)
             {
                 Line("DONE", _types.Count.ToString());
-                _journal.Flush();
                 return false;
             }
-            // What the type before this one broke may show only in the engine's own loop: the last line is then this one.
             var type = _types[_next++];
-            if (_type != "") _journal.WriteLine("T	" + _type);
             _type = Name(type);
             if (_phase == "model")
             {
@@ -189,10 +193,12 @@ namespace UnityMcp.RqlSweep
             if (type.IsAbstract || type.IsEnum) return true;
             Op("literal", "", () => _host.Engine.TryEvaluateValue("{}", type, out _, out var error) ? null : "REFUSED " + error);
             try { Sweep(type); }
+            catch (Exception e) when (!(e is OutOfMemoryException)) { Line("E", _type, "sweep", "", Cut("EXC " + e, 500)); } // between operations
             finally
             {
                 _value = null;
                 Op("clean", "", () => { _host.Clean(); return null; });
+                _journal.WriteLine("T\t" + _type); // what it broke may show only in the engine's own loop
             }
             return true;
         }
@@ -208,6 +214,7 @@ namespace UnityMcp.RqlSweep
             if (!Alive(value)) return;
             Line("I", _type, how ?? "");
             Implicit(value!);
+            _mayWrite = _host.MayWrite(value!);
             Members(value!);
             if (how != "existing") Destroy(value);
         }
@@ -316,7 +323,7 @@ namespace UnityMcp.RqlSweep
                     Op(m.ExplicitOnly ? "leakExplicit" : "leak", m.Name, () => NoSideEffect(fresh!, () => Run(Source + " | select v = $.`" + m.Name + "`", false)));
                     if (!ReferenceEquals(fresh, value) && created != "existing") Destroy(fresh);
                 }
-            if (!Alive(value) || !_host.MayWrite(value)) return;
+            if (!Alive(value) || !_mayWrite) return;
             // A struct is written in the object that has it.
             object owner = value;
             var path = "$";

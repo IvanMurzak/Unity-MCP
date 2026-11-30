@@ -35,10 +35,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         /// <summary>
         /// Getters that make or change something (a copy of an asset, a component, a material), or log an error outside their
-        /// one valid moment. Read only when named. (Renderer, MeshFilter and Collider: their adapters.)
+        /// one valid moment. Read only when named. (Renderer and MeshFilter: their adapters.)
         /// </summary>
         private static readonly Dictionary<string, string[]> Making = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
+            ["UnityEngine.Collider"] = new[] { "material" }, // makes a copy; sharedMaterial is the asset
+            ["UnityEngine.TextAsset"] = new[] { "bytes" }, // repeats text, as a copy per read
             ["UnityEngine.EventSystems.BaseInputModule"] = new[] { "input" }, // adds a BaseInput component
             ["UnityEngine.Rendering.Volume"] = new[] { "profile" }, // sharedProfile is the asset
             ["TMPro.TMP_Text"] = new[] { "fontMaterial", "fontMaterials" }, // fontSharedMaterial(s) are the assets
@@ -62,12 +64,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 if (Making.TryGetValue(t.FullName ?? "", out var making))
                     members.ExplicitOnly(making.Where(members.Contains).ToArray());
             if (IsEngine(members.Type))
-            {
                 members.HideWhere(m => m.Member != null && m.Member.IsDefined(typeof(ObsoleteAttribute), true));
-                NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
-            }
             // Unity.Mathematics: the swizzles (int4.xyzw …) are values of the same types, so showing one value shows 340 per level.
             members.ExplicitOnly(members.Members.Where(m => IsHeavy(m.Type) || members.Type.IsValueType && IsHiddenInCode(m)).Select(m => m.Name).ToArray());
+            if (IsEngine(members.Type)) NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
         }
 
         private static bool IsHiddenInCode(MemberAccessor m) =>
@@ -81,7 +81,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         private static bool IsEngine(Type t)
         {
             var assembly = t.Assembly.GetName().Name ?? "";
-            return UnityRuntimeModule.IsOrIn(assembly, "UnityEngine") || UnityRuntimeModule.IsOrIn(assembly, "UnityEditor") || assembly.StartsWith("Unity.", StringComparison.Ordinal);
+            return UnityRuntimeModule.IsEngineAssembly(assembly) || assembly.StartsWith("Unity.", StringComparison.Ordinal);
         }
     }
 }

@@ -60,8 +60,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Renderer_Adapter())
                .AddAdapter(new UnityEngine_MeshFilter_Adapter())
                .AddAdapter(new UnityEngine_Mesh_Adapter())
-               .AddAdapter(new UnityEngine_Material_Adapter())
-               .AddAdapter(new UnityEngine_TextAsset_Adapter());
+               .AddAdapter(new UnityEngine_Material_Adapter());
 #if UNITY_MCP_RQL_PHYSICS
             ctx.AddAdapter(new UnityEngine_Collider_Adapter());
 #endif
@@ -142,7 +141,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         {
             if (!type.IsClass || type.IsAbstract || type.IsArray || typeof(UnityEngine.Object).IsAssignableFrom(type)) return false;
             var assembly = type.Assembly.GetName().Name ?? "";
-            if (!IsOrIn(assembly, "UnityEngine") && !IsOrIn(assembly, "UnityEditor")) return false;
+            if (!IsEngineAssembly(assembly)) return false;
             try { if (type.GetConstructor(Type.EmptyTypes) != null) return false; }
             catch (Exception) { return false; } // signatures that do not load: RQL uses none of the constructors
             foreach (var adapter in engine.Types.Info(type).Adapters)
@@ -150,7 +149,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             return true;
         }
 
-        internal static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
+        internal static bool IsEngineAssembly(string name) => IsOrIn(name, "UnityEngine") || IsOrIn(name, "UnityEditor");
+
+        private static bool IsOrIn(string assembly, string root) => assembly == root || assembly.StartsWith(root + ".", StringComparison.Ordinal);
 
         private static bool BuildsLiterals(RqlTypeAdapter adapter) =>
             adapter.GetType().GetMethod(nameof(RqlTypeAdapter.CreateForLiteral), new[] { typeof(Type), typeof(object) })!.DeclaringType != typeof(RqlTypeAdapter);

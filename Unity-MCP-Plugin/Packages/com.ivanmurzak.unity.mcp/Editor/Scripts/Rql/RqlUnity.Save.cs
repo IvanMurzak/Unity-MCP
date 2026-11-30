@@ -75,7 +75,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
                 completed = true;
                 // Many engine setters refuse a value by logging an error and keeping the old one: the receipt says so.
                 foreach (var text in logged)
-                    result.Diagnostics.Add(Diagnostic.Warning("engine-error", "Unity logged an error during this mutation, so a change may not have been applied: " + text));
+                    result.Diagnostics.Add(Diagnostic.Warning("engine-error", "Unity logged an error during this " + (dryRun ? "dry run: " : "mutation, so a change may not have been applied: ") + text));
             }
             finally
             {

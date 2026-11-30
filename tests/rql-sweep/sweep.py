@@ -14,7 +14,6 @@ import collections
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +27,11 @@ import extensions  # noqa: E402
 HANG_SECONDS = 120
 START_SECONDS = 1800  # the first import of a project
 WHOLE = ('query', 'present', 'presentArray', 'presentList', 'presentClass', 'recurse', 'json')
+
+
+def copy(source: Path, target: Path):
+    if not target.exists() or source.read_bytes() != target.read_bytes():  # Unity imports a file that was written
+        shutil.copyfile(source, target)
 
 
 def prepare(unity: Path, work: Path, dlls):
@@ -50,12 +54,14 @@ def prepare(unity: Path, work: Path, dlls):
         f'  <assembly fullname="{m}" preserve="all" ignoreIfMissing="1"/>\n' for m in [*modules, 'UnityEngine.UI', 'Unity.InputSystem',
         'Unity.TextMeshPro', 'Unity.Cinemachine', 'Unity.Splines', 'Unity.Timeline', 'Unity.AI.Navigation', 'Unity.ProBuilder', 'Unity.Mathematics',
         'Unity.2D.Tilemap.Extras', 'UnityMcp.RqlSweep']) + '</linker>\n')
+    for dll in (source / 'Assets/Plugins/NuGet').glob('*.dll'):  # an earlier --dlls is not kept
+        copy(dll, project / 'Assets/Plugins/NuGet' / dll.name)
     if dlls:
         for dll in Path(dlls).glob('*.dll'):
             target = project / 'Assets/Plugins/NuGet' / dll.name
             if not target.exists():
                 raise SystemExit(f'{target} does not exist: not a DLL of the project')
-            shutil.copyfile(dll, target)
+            copy(dll, target)
     return version, project
 
 
@@ -76,17 +82,21 @@ def build(unity, project, out, backend):
 
 
 def last_operation(journal: Path):
-    """The operation that was running and whether the sweep is done. A truncated last line counts."""
-    last, done, started = None, False, False
+    """Of the last run: the operation that was running, the type of the sweep it belongs to, and whether the sweep is done."""
+    last, type_, done, runs = None, '', False, 0
     for line in journal.read_text(encoding='utf-8', errors='replace').split('\n'):
         cells = line.split('\t')
         if cells[0] == 'START':
-            last, done, started = None, False, True
+            last, done, runs = None, False, runs + 1
         elif cells[0] == 'B' and len(cells) >= 4:
             last = cells[1:4]
+            if '@' not in last[0]:  # a value that a member gave ("Type@Owner.member") is swept with its owner
+                type_ = last[0]
+        elif cells[0] == 'T':  # the engine's loop, after every operation of a type
+            last = [cells[1], 'loop', '']
         elif cells[0] == 'DONE':
             done = True
-    return last, done, started
+    return last, type_, done, runs
 
 
 def crashed(log: Path):
@@ -104,65 +114,65 @@ def crash_stack(log: Path):
     return text[at:at + 4000] if at >= 0 else text[-600:]
 
 
-def sweep(command, out: Path, env):
-    journal, skip, crashes = out / 'journal.tsv', out / 'skip.txt', []
-    for name in (journal, skip):
-        name.unlink(missing_ok=True)
-    shutil.rmtree(out / 'crashes', ignore_errors=True)
-    (out / 'crashes').mkdir()
-    start, run = '', 0
-    while True:
-        run += 1
-        log = out / f'run{run}.log'
-        size_before = journal.stat().st_size if journal.exists() else 0
-        process = subprocess.Popen([*command, '-logFile', str(log)], env=dict(env, RQL_SWEEP_DIR=str(out), RQL_SWEEP_START=start))
-        # To stop a sweep by hand: these processes (with their children) and no others.
-        (out / 'pids.txt').write_text(f'{os.getpid()} {process.pid}')
-        size, moved, kind = size_before, time.time(), None
+def run(command, out: Path, env, log: Path, journal: Path):
+    """One process, until it ends: what stopped it ("crash", "hang", or None when it ended by itself), its exit code."""
+    size_before = journal.stat().st_size if journal.exists() else 0
+    log.unlink(missing_ok=True)  # of an earlier sweep
+    process = subprocess.Popen([*command, '-logFile', str(log)], env=env)
+    # To stop a sweep by hand: these processes (with their children) and no others.
+    (out / 'pids.txt').write_text(f'{os.getpid()} {process.pid}')
+    try:
+        size, moved = size_before, time.time()
         while process.poll() is None:
             time.sleep(0.5)
             # The crash handler keeps a dead process open for minutes.
-            if kind is None and time.time() - moved > 5 and crashed(log):
-                kind = 'crash'
-                kill(process)
-                break
+            if time.time() - moved > 5 and crashed(log):
+                return 'crash', None
             now = journal.stat().st_size if journal.exists() else 0
             if now != size:
                 size, moved = now, time.time()
             elif time.time() - moved > (HANG_SECONDS if size > size_before else START_SECONDS):
-                kind = 'hang'
-                kill(process)
-        # A crash reporter may outlive the process it reports.
-        if size == size_before and kind is None:
-            raise SystemExit(f'run {run} never started the sweep (exit {process.returncode}): {log}')
-        last, done, _ = last_operation(journal)
+                return 'hang', None
+        return None, process.returncode
+    finally:
+        if process.poll() is None:
+            kill(process)
+        (out / 'pids.txt').unlink()
+
+
+def sweep(command, out: Path, env, crashes: list):
+    journal, skip = out / 'journal.tsv', out / 'skip.txt'
+    for name in (journal, skip):
+        name.unlink(missing_ok=True)
+    shutil.rmtree(out / 'crashes', ignore_errors=True)
+    (out / 'crashes').mkdir()
+    start, runs = '', 0
+    while True:
+        log = out / f'run{runs + 1}.log'
+        kind, code = run(command, out, dict(env, RQL_SWEEP_DIR=str(out), RQL_SWEEP_START=start), log, journal)
+        last, start, done, started = last_operation(journal) if journal.exists() else (None, '', False, 0)
+        if started <= runs or last is None and not done:
+            raise SystemExit(f'run {runs + 1} ended before its first operation (exit {code}): {log}')
+        runs = started
         if done:
-            (out / 'pids.txt').unlink()
-            return crashes, run
-        if last is None:
-            raise SystemExit(f'run {run} ended before its first operation: {log}')
-        kind = kind or 'crash'
-        crash = {'kind': kind, 'type': last[0], 'op': last[1], 'member': last[2], 'exit': process.returncode, 'run': run, 'stack': crash_stack(log)}
+            return
+        crash = {'kind': kind or 'crash', 'type': last[0], 'op': last[1], 'member': last[2], 'exit': code, 'run': runs, 'stack': crash_stack(log)}
         crashes.append(crash)
         (out / 'crashes' / f'{len(crashes):03}.json').write_text(json.dumps(crash, indent=1), encoding='utf-8')
-        print(f'{kind}: {last} (exit {process.returncode})', flush=True)
+        print(f'{crash["kind"]}: {last} (exit {code})', flush=True)
         with skip.open('a', encoding='utf-8') as f:
             # One member breaks every whole-value operation the same way: the single reads that follow name it.
             for op in WHOLE if last[1] in WHOLE else [last[1]]:
-                f.write('\t'.join([last[0], op, last[2]]) + '\n')
-        # A nested value ("Type@Owner.member") is swept again with its owner.
-        start = last[0].split('@')[1] if '@' in last[0] else last[0]
-        if '@' in last[0]:
-            types = re.match(r'(.+\|.+)\.[^.]+$', start)
-            start = types.group(1) if types else start
+                f.write('\t'.join([last[0].split('@')[0], op, last[2]]) + '\n')
         if len(crashes) > 400:
             raise SystemExit('more than 400 crashes')
 
 
-def report(out: Path, crashes, runs):
+def report(out: Path, crashes):
     ops, instances, types, members = set(), {}, set(), set()
     findings = {}
     by_op = collections.Counter()
+    runs = 0
     for line in (out / 'journal.tsv').read_text(encoding='utf-8', errors='replace').split('\n'):
         c = line.rstrip('\r').split('\t')
         if c[0] == 'B' and len(c) >= 4 and tuple(c[1:4]) not in ops:
@@ -173,6 +183,8 @@ def report(out: Path, crashes, runs):
                 members.add((c[1], c[3]))
         elif c[0] == 'E' and len(c) >= 5:
             findings[tuple(c[1:4])] = c[4]
+        elif c[0] == 'START':
+            runs += 1
         elif c[0] == 'I' and len(c) >= 3:
             instances[c[1]] = c[2]
     with (out / 'findings.tsv').open('w', encoding='utf-8', newline='\n') as f:
@@ -211,8 +223,12 @@ def main():
         if not (args.keep_player and player.exists()):
             player = build(args.unity, project, out, args.env)
         command = [str(player), '-batchmode']
-    crashes, runs = sweep(command, out, env)
-    report(out, crashes, runs)
+    crashes: list = []
+    try:
+        sweep(command, out, env, crashes)
+    finally:
+        if (out / 'journal.tsv').exists():
+            report(out, crashes)
     return 1 if crashes else 0
 
 

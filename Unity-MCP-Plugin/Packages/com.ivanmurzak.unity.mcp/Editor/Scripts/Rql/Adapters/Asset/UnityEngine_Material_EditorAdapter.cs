@@ -34,8 +34,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Adapters
         /// <summary>The material a new primitive gets (the render pipeline's default), by this name.</summary>
         internal const string DefaultMaterialName = "Default-Material";
 
-        // Built-in extra resources that exist in every supported Editor (unity_builtin_extra). Default-Material is resolved
-        // through a primitive instead, so that it is the active render pipeline's default material.
+        // Built-in extra resources that exist in every supported Editor (unity_builtin_extra). Default-Material is the active
+        // render pipeline's default material when there is one (BuiltinMaterial).
         internal static readonly string[] Builtins =
         {
             DefaultMaterialName, "Default-Line", "Default-Particle", "Default-ParticleSystem", "Default-Skybox",
