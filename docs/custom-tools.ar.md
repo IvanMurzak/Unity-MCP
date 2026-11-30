@@ -72,6 +72,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common;
+using com.IvanMurzak.ReflectorNet.Utils;
 using Rql;
 using Rql.Execution;
 using UnityEngine;
@@ -148,8 +149,11 @@ namespace MyGame
     {
         [AiTool("shop-buy", Title = "Buy items"), Preserve]
         [Description("Buys items and puts them at a cell.")]
-        public static string Buy(List<Item> items, Money price, Cell at, Transform? buyer = null) =>
-            $"{items.Count} x {items[0].name} ({items[0].ReadNote()}) for {price.Cents} at {at}" + (buyer == null ? "" : " by " + buyer.name);
+        public static string Buy(List<Item> items, Money price, Cell at, Transform? buyer = null)
+        {
+            var by = MainThread.Instance.Run(() => buyer == null ? "" : " by " + buyer.name); // Unity API
+            return $"{items.Count} x {items[0].name} ({items[0].ReadNote()}) for {price.Cents} at {at}{by}";
+        }
 
         [AiTool("shop-offer", Title = "Offer of a cell"), Preserve]
         public static Dictionary<Cell, Item> Offer(Cell at) =>

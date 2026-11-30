@@ -64,7 +64,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         }
 
         [Flags]
-        public enum Where { Editor = 1, Runtime = 2, Both = 3, Il2cpp = 4 }
+        public enum Where { Editor = 1, Runtime = 2, Both = 3, Player = 4 }
 
         public sealed class Rule
         {
@@ -76,8 +76,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             readonly bool _onlyObjects;
             readonly string[] _shows;
 
-#if ENABLE_IL2CPP && !UNITY_EDITOR
-            const Where Runtime = Where.Runtime | Where.Il2cpp;
+#if !UNITY_EDITOR
+            const Where Runtime = Where.Runtime | Where.Player;
 #else
             const Where Runtime = Where.Runtime;
 #endif
@@ -97,7 +97,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             public bool Explains(string failure) => !failure.StartsWith("console:", StringComparison.Ordinal) && !failure.StartsWith("threw", StringComparison.Ordinal) && _shows.Any(failure.Contains);
 
             /// <summary>The rule is about named types (not "*"): each must still have a failing cell.</summary>
-            public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal) && (Runtime & Where.Il2cpp) == 0; // stripping hides members
+            public bool NamesTypes => !Pattern.StartsWith("*", StringComparison.Ordinal) && (Runtime & Where.Player) == 0; // stripping hides members
 
             public bool Covers(string cell, bool inEditor) => (_where & (inEditor ? Where.Editor : Runtime)) != 0 && _regex.IsMatch(cell) && (!_onlyObjects || Row(cell.Substring(0, cell.IndexOf(": ", StringComparison.Ordinal))).IsObject);
         }
@@ -120,7 +120,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
             new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
-                "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
+                "a player build strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Player),
             new Rule(Why.KnownIssue, "Plane: *: back", ReadOnlyText + " (flipped has a flipped …)", shows: "read-only|{normal:\"(0, 1, 0)\",distance:33,flipped:"),
             new Rule(Why.KnownIssue, "RaycastHit: *: back", ReadOnlyText + " (lightmapCoord throws without a renderer)", shows: "read-only|error(getter-threw)"),
             new Rule(Why.KnownIssue, "RectInt: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|must be greater"),
