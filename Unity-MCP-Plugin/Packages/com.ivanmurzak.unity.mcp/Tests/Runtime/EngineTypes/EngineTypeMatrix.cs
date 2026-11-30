@@ -411,7 +411,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var go = Child(TargetName);
             Is(go);
             Is(go.transform);
-            Is(go.AddComponent<Rigidbody>());
+            var body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true; // it would fall while the cells run
+            Is(body);
             var box = go.AddComponent<BoxCollider>();
             Is(box);
             Is<Collider>(box);
@@ -429,7 +431,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Is<Component>(go.transform);
             Is<Behaviour>(go.GetComponent<Light>());
             Is(Child("EngineTypeMatrixAnimation").AddComponent<Animation>());
-            Is(Child("EngineTypeMatrixParticles").AddComponent<ParticleSystem>());
+            var particles = Child("EngineTypeMatrixParticles").AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // its time would run
+            Is(particles);
             var ui = Child(UiName, typeof(RectTransform));
             Is(ui.GetComponent<RectTransform>());
             Is(ui.AddComponent<Canvas>());

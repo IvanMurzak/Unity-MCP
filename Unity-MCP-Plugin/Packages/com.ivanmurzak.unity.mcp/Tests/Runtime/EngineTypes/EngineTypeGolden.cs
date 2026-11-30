@@ -25,7 +25,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// plugin's own tools/list, one line per text (the bare type and tools/list) or a hash per
     /// cell (the other shapes) in Tests/Goldens~/&lt;Unity version&gt;-&lt;editor|runtime&gt;.tsv. Opt-in, for
     /// changes that must not alter a text (some texts depend on the graphics device and the installed packages):
-    /// UNITY_MCP_GOLDEN=check compares, =record writes the files, =record-full writes them
+    /// UNITY_MCP_GOLDEN=check compares (run with -testFilter EngineType: other fixtures leave objects
+    /// in the scene), =record writes the files, =record-full writes them
     /// with every text in full, to see what a hash hides: record both sides into two folders and diff (record with UNITY_MCP_ENGINE_TYPES_FULL=1: all shapes). EditMode has the
     /// Editor's file, PlayMode the runtime one. UNITY_MCP_GOLDEN_DIR is another folder (the only one a player has).
     /// </summary>
@@ -63,6 +64,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             // Unity gives uninitialized memory: an Animator without an avatar, the colors a particle gradient does not use.
             text = Regex.Replace(text, "(?<=bodyRotation:\")[^\"]*", "MEMORY");
             text = Regex.Replace(text, "colorMax:\"[^\"]*\",colorMin:\"[^\"]*\",color:\"[^\"]*\",gradient:", "MEMORY,gradient:");
+            text = Regex.Replace(text, "(color(?:Max|Min)?\\\\*\":\\\\*\")[^\"\\\\]*", "$1MEMORY"); // the same as a map key (JSON)
+            text = Regex.Replace(text, "(?m)^-?[0-9]+(?=\\|EngineTypeMatrix)", "ID"); // the InstanceID column
+            text = Regex.Replace(text, "isDone:(?:true|false),progress:[0-9.]+", "isDone:…");
+            text = Regex.Replace(text, "InitTestScene[0-9a-f-]+", "InitTestScene");
             return text.Replace(Application.unityVersion, "UNITY").Replace(UnityMcpPlugin.Version, "PLUGIN");
         }
 
