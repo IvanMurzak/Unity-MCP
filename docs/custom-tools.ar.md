@@ -199,7 +199,7 @@ shop-offer {"at": "C4"}
 | `[RqlIgnore]`، `[JsonIgnore]` | العضو لا يُعرض ولا يُقبل |
 | خاصية فيها `set` فقط | للكتابة فقط: تُقبل ولا تُعرض أبدًا |
 | `[JsonPropertyName("…")]` | يمكن للوكيل استخدام هذا المفتاح أيضًا |
-| `[JsonConverter(typeof(…))]` على نوع أو enum أو عضو | محوّل System.Text.Json الخاص بك يقرأ الوسيط ويكتب النتيجة. محوّلات Newtonsoft.Json لا تُشغَّل (تحذير يسمّي النوع): اكتب محوِّلًا من نوع adapter |
+| `[JsonConverter(typeof(…))]` على نوع أو enum أو عضو | محوّل System.Text.Json الخاص بك يقرأ الوسيط ويكتب النتيجة؛ ويعطي الوكيل العدد نصًا (`"1.25"`). محوّلات Newtonsoft.Json لا تُشغَّل (تحذير يسمّي النوع): اكتب محوِّلًا من نوع adapter |
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | الصنف الذي ينفّذ `IEnumerable` كائن له أعضاء / قائمة بعناصره |
 | `RqlTypeAdapter<T>` في `IRqlModule` | تحكم كامل: النص الذي يقرؤه الوكيل، وما يُقبل، وما يُعرض. وكذلك للأنواع التي لا يمكنك تغييرها |
 

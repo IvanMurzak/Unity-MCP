@@ -181,7 +181,7 @@ shop-offer {"at": "C4"}
 | `[RqlIgnore]`、`[JsonIgnore]` | 成员既不显示也不接受赋值 |
 | 只有 `set` 的属性 | 只写：接受赋值，从不显示 |
 | `[JsonPropertyName("…")]` | 智能体也可以使用这个键 |
-| 类型、枚举或成员上的 `[JsonConverter(typeof(…))]` | 由你的 System.Text.Json 转换器读取参数并写出结果。Newtonsoft.Json 转换器不会运行（警告会指出类型）：请编写适配器 |
+| 类型、枚举或成员上的 `[JsonConverter(typeof(…))]` | 由你的 System.Text.Json 转换器读取参数并写出结果；智能体以文本形式给出数字（`"1.25"`）。Newtonsoft.Json 转换器不会运行（警告会指出类型）：请编写适配器 |
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | 实现 `IEnumerable` 的类被当作带成员的对象 / 元素列表 |
 | `IRqlModule` 中的 `RqlTypeAdapter<T>` | 完全控制：智能体读到的文本、接受的内容、显示的内容。也适用于你无法修改的类型 |
 

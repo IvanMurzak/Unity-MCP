@@ -181,7 +181,7 @@ shop-offer {"at": "C4"}
 | `[RqlIgnore]`, `[JsonIgnore]` | The member is neither shown nor taken |
 | a property with only `set` | Write-only: taken, never shown |
 | `[JsonPropertyName("…")]` | The agent may use this key too |
-| `[JsonConverter(typeof(…))]` on a type, an enum or a member | Your System.Text.Json converter reads the argument and writes the result. Newtonsoft.Json converters are not run (a warning names the type): write an adapter |
+| `[JsonConverter(typeof(…))]` on a type, an enum or a member | Your System.Text.Json converter reads the argument and writes the result; an agent gives a number as text (`"1.25"`). Newtonsoft.Json converters are not run (a warning names the type): write an adapter |
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | A class that implements `IEnumerable` is an object with members / a list of its elements |
 | `RqlTypeAdapter<T>` in an `IRqlModule` | Full control: the text the agent reads, what is accepted, what is shown. Also for types you cannot change |
 

@@ -181,7 +181,7 @@ shop-offer {"at": "C4"}
 | `[RqlIgnore]`、`[JsonIgnore]` | メンバーは表示も受け取りもしません |
 | `set` だけのプロパティ | 書き込み専用：受け取りますが、表示しません |
 | `[JsonPropertyName("…")]` | エージェントはこのキーも使えます |
-| 型・enum・メンバーの `[JsonConverter(typeof(…))]` | あなたの System.Text.Json コンバーターが引数を読み、結果を書きます。Newtonsoft.Json のコンバーターは実行されません（警告に型名が出ます）。アダプターを書いてください |
+| 型・enum・メンバーの `[JsonConverter(typeof(…))]` | あなたの System.Text.Json コンバーターが引数を読み、結果を書きます。エージェントは数値をテキスト（`"1.25"`）で渡します。Newtonsoft.Json のコンバーターは実行されません（警告に型名が出ます）。アダプターを書いてください |
 | `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | `IEnumerable` を実装するクラスを、メンバーを持つオブジェクト / 要素のリストとして扱います |
 | `IRqlModule` の `RqlTypeAdapter<T>` | 完全な制御：エージェントが読むテキスト、受け取るもの、表示するもの。変更できない型にも使えます |
 
