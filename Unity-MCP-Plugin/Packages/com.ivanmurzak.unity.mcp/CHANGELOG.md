@@ -257,6 +257,14 @@
   anything there. A path and a name search every loaded scene and the DontDestroyOnLoad objects, inactive ones included,
   only when a tool is called. A path follows every branch whose names match; the first object with a name wins, as in the
   Editor.
+- **`ObjectRef` and `AssetObjectRef` resolve by id in a built player** (they were always null there), with the same direct
+  lookup. `FindObject` / `FindAssetObject` have an overload with `out error` that says why nothing was found, an object of
+  another type included. An asset path or GUID cannot be resolved in a player: the error says so (`GameObjectRef` too).
+- **Values of Unity types where no tool binding converts them**: a tool result such as a Vector3 failed ("A possible object
+  cycle was detected") without a binding; it reads `{"x":1,"y":2,"z":3}` again, and a Unity object is written as its `$ref`
+  and name. Prompt arguments and arguments of a tool without a binding take every form RQL takes (`[1, 2, 3]`,
+  `"(1, 2, 3)"`, `unity.find("Name")`). Through RQL (`RqlJsonConverter` in the plugin's default Reflector); a game's own
+  Reflector gets it with `reflector.JsonSerializer.AddConverter(new RqlJsonConverter())`. Schemas do not change.
 - **An id in a built player is a direct lookup** (`GameObjectRef` by id, `ref("Type#id")` for GameObjects, components and
   assets); `ref()` searched every loaded object, up to about 100 ms with 100,000 GameObjects. A prefab asset resolves too.
   The id of an asset that is no longer in memory may load it again (it was a stale reference before).

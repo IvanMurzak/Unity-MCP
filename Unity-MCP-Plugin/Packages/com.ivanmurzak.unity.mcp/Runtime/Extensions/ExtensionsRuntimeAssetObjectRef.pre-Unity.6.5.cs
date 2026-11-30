@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
 {
-    public static class ExtensionsRuntimeAssetObjectRef
+    public static partial class ExtensionsRuntimeAssetObjectRef
     {
         public static UnityEngine.Object? FindAssetObject(this AssetObjectRef? assetObjectRef)
         {
@@ -75,9 +75,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
                 if (asset != null)
                     return asset;
             }
-#endif
-
             return null;
+#else
+            return assetObjectRef.FindInPlayer(type, out _);
+#endif
         }
 
         public static T? FindAssetObject<T>(this AssetObjectRef? assetObjectRef) where T : UnityEngine.Object
@@ -121,9 +122,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
                 if (!string.IsNullOrEmpty(path))
                     return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
             }
-#endif
-
             return null;
+#else
+            return assetObjectRef.FindInPlayer(typeof(T), out _) as T;
+#endif
         }
         public static AssetObjectRef? ToAssetObjectRef(this UnityEngine.Object? obj)
         {

@@ -10,6 +10,8 @@
 
 #nullable enable
 using com.IvanMurzak.ReflectorNet;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using Rql.Execution;
 
 namespace com.IvanMurzak.Unity.MCP
 {
@@ -18,13 +20,18 @@ namespace com.IvanMurzak.Unity.MCP
         /// <summary>
         /// The Reflector McpPlugin runs the tool methods with (MethodWrapper: invocation, parameter plumbing) and serializes
         /// its own protocol data with. It has ReflectorNet's standard .NET converters only: values of Unity types reach the
-        /// agent and come back through RQL (the tools' data layer, RqlToolBindingCore), never through ReflectorNet.
+        /// agent and come back through RQL: the tools' data layer (RqlToolBindingCore) or, where no tool binding converts (a
+        /// prompt, a tool run without one), <see cref="RqlJsonConverter"/>.
         /// </summary>
         public Reflector CreateDefaultReflector()
         {
             var reflector = new Reflector();
             reflector.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
+            reflector.JsonSerializer.AddConverter(new RqlJsonConverter(() => ValueEngine));
             return reflector;
         }
+
+        /// <summary>The RQL engine that converts values of Unity types for the default Reflector.</summary>
+        protected virtual RqlEngine ValueEngine => Runtime.Rql.RqlRuntime.Engine;
     }
 }
