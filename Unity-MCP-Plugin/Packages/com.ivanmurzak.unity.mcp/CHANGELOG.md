@@ -21,6 +21,10 @@
 - Built games: a `Material` shows the safe members and its shader's properties, as in the Editor (`mainTextureScale`,
   `shaderKeywords` … are no members). Members whose reading makes, changes or logs something (`SkinnedMeshRenderer.bounds`,
   `NavMeshAgent.isStopped` …) are read only when a path names them; obsolete members of engine types are not shown.
+- RQL: expressions nest at most 30 levels and are at most 100 levels deep. `set` of a part of what a
+  denied member holds (`[RqlReadOnly] List<int> L`: `set L[0] = 1`) is refused like the member itself; a get-only collection
+  is still edited in place. A `set` of a part of what the same statement assigned is refused. Destroyed objects used as
+  dictionary keys show as `null`, records used as keys show their `$ref` or members.
 
 - **Unity-MCP is no longer in player builds by default.** A player build contains none of its code (the plugin's and
   the extensions' Runtime assemblies) and none of its NuGet DLLs unless `UNITY_MCP_RUNTIME` is defined for that build.
