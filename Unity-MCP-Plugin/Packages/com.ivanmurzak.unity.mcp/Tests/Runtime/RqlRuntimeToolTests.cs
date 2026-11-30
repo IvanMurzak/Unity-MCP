@@ -269,6 +269,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsNull(engine.Mutations.LiteralKindOf(typeof(GameObject)));
             Assert.IsNull(engine.Mutations.LiteralKindOf(typeof(Material)), "UnityEngine.Objects have their adapters");
             Assert.AreEqual("host advice", engine.Mutations.LiteralRefusalHint(typeof(GameObject)));
+            Assert.AreEqual("host advice", engine.Mutations.LiteralRefusalHint(typeof(Logger)), "the host refused it");
 
             engine = RqlRuntime.Create();
             engine.AddAdapter(new RqlRuntimeConstructed.LoggerAdapter());

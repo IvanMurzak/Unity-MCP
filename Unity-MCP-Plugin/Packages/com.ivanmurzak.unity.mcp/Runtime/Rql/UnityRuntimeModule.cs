@@ -87,21 +87,23 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
         private const string EngineClassAdvice = "its constructors take arguments and may act on the engine, so only C# code creates one";
 
         /// <summary>
-        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
-        /// planned too; for a class of the engine that may send a ping or open a keyboard. Those stay refused. A kind the host
-        /// set, or an adapter that decides the kind or builds the class itself, keeps its say.
+        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), also while a mutation is only
+        /// being planned (dry runs); for a class of the engine that may send a ping or open a keyboard. Those stay refused. A
+        /// kind the host set, or an adapter that decides the kind or builds the class itself, keeps its say; a host's own
+        /// CreateForLiteral cannot be asked beforehand and needs a LiteralKindOf answer too.
         /// </summary>
         private static void RefuseEngineClassLiterals(RqlEngine engine)
         {
             var kind = engine.Mutations.LiteralKindOf;
             var hint = engine.Mutations.LiteralRefusalHint;
             engine.Mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (OnlyCodeBuilds(engine, type) ? LiteralKind.Engine : (LiteralKind?)null);
-            engine.Mutations.LiteralRefusalHint = type => OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
+            engine.Mutations.LiteralRefusalHint = type => kind?.Invoke(type) == null && OnlyCodeBuilds(engine, type) ? EngineClassAdvice : hint?.Invoke(type);
         }
 
         /// <summary>
-        /// A class of the UnityEngine / UnityEditor assemblies with no public parameterless constructor. UnityEngine.Objects have
-        /// their adapters, an abstract class is never built, and structs are plain values.
+        /// A class of the UnityEngine / UnityEditor assemblies (packages' assemblies of these names, such as UnityEngine.UI,
+        /// included) with no public parameterless constructor. UnityEngine.Objects have their adapters, an abstract class is
+        /// never built, and structs are plain values.
         /// </summary>
         private static bool OnlyCodeBuilds(RqlEngine engine, Type type)
         {
