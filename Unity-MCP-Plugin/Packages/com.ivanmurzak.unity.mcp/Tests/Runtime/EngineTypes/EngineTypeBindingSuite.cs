@@ -69,6 +69,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Tools = new McpToolManager(NullLogger<McpToolManager>.Instance, Reflector, runners);
             Install(Tools);
             EngineTypeMatrix.CreateObjects();
+            com.IvanMurzak.Unity.MCP.Runtime.Rql.RqlRuntime.AllGameObjects(); // makes the hidden probe of DontDestroyOnLoad once
         }
 
         [OneTimeTearDown]

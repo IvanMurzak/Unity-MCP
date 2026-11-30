@@ -117,22 +117,23 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 .SelectMany(shape => new[] { $"EngineTypeMatrixScriptable: {shape}: back", $"ExoticAssetA: {shape}: back" })), "in the Editor the members of a data asset are the literal of a new one", Where.Editor),
             new Rule(Why.Unsupported, string.Join(";", new[] { "NativeArray<int>", "IntPtr", "Action", "Func<int, string>" }.SelectMany(t => new[] { "in a *", "*property", "constructor parameter", "struct in*", "class in*", "Wrapper*", "KeyValue*", "(int, T)", "Tuple*", "interface member" }
                 .Select(shape => $"{t}: {shape}: result"))), "members of native memory, pointer and delegate types do not exist for RQL"),
+            new Rule(Why.Unsupported, "GameObjectRef: Dictionary<T, string>: arg", "a text key is a reference by name"),
             new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
-            new Rule(Why.KnownIssue, "*: class in a class in a class: result;*: class in a class in a class: back;*: Wrapper<List<Wrapper<T>>>: result;*: Wrapper<List<Wrapper<T>>>: back",
-                "RQL writes a result a few levels deep: the rest is …, or an object's handle or members without its $ref", shows: "…|@|no |round trip"),
             new Rule(Why.KnownIssue, "*: ValueTask<T>: result", "ReflectorNet awaits Task, Task<T> and ValueTask, not ValueTask<T>: the agent reads the state of the task", shows: "IsCompleted"),
-            new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
+            new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
             new Rule(Why.KnownIssue, "Rect: *: back;RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|…|error|must be greater"),
-            new Rule(Why.KnownIssue, "AnimationCurve: *: result;AnimationCurve: *: back;Gradient: *: result;Gradient: *: back", "RQL writes a nested curve or gradient a few levels deep, its length is read-only, and an object member skips the adapter of its type (Encoder.Inline)", shows: "…|read-only"),
+            new Rule(Why.KnownIssue, "AnimationCurve: *: back", ReadOnlyText, shows: "read-only"),
+#if UNITY_6000_0_OR_NEWER // colorKeyCount
+            new Rule(Why.KnownIssue, string.Join(";", new[] { "Tuple<int, T>", "Wrapper<List<Wrapper<T>>>", "class in a class in a class", "constructor parameter", "in a class", "init property", "property" }.Select(shape => $"Gradient: {shape}: back")),
+                ReadOnlyText + " (an object member skips the adapter of its type, Encoder.Inline)", shows: "read-only"),
+#endif
             new Rule(Why.KnownIssue, "PropertyName: *: arg;PropertyName: *: result;PropertyName: *: back", "a PropertyName has no members: it reads as {} and takes no text", shows: "expected PropertyName|no health|round trip|invalid key"),
             new Rule(Why.KnownIssue, "Guid: *: back;Hash128: *: back;[JsonConverter]: *: back;GameObjectRef: *: back", "text inside a value is written without quotes (a Guid, a hash, a path, a converter's text), which reads as an expression; a whole GameObjectRef then passes as a path", shows: "invalid number|value is missing|unexpected|the method received GameObjectRef"),
             new Rule(Why.KnownIssue, "abstract Animal: *: back;interface IAnimal: *: back;Zoo: *: back", "the text of an abstract type's value has no $type", shows: "is abstract|@"),
-            new Rule(Why.KnownIssue, "GUIStyle: *: back;Wrapper<Wrapper<Wrapper<int>>>: *: result;Wrapper<Wrapper<Wrapper<int>>>: *: back;Zoo: *: result", "RQL writes a result a few levels deep: the rest is a session handle or …", shows: "@|…|read-only|expected Texture2D[]"),
-            new Rule(Why.KnownIssue, string.Join(";", new[] { "Dictionary<string, List<T>>", "struct in a struct", "interface member" }.SelectMany(shape => new[] { $"mathematics.quaternion: {shape}: result", $"mathematics.quaternion: {shape}: back" })),
-                "RQL writes a result a few levels deep, and the adapters of Unity.Mathematics are the Editor's only", Where.Runtime, shows: "…"),
-            new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: object member: result;*: interface member: result", Scenes, onlyObjects: true, shows: "round trip|Give"),
+            new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]|…"),
+            new Rule(Why.KnownIssue, "*: Dictionary*: back;*: in a *: back;*: property: back;*: init property: back;*: constructor parameter: back;*: struct in a struct: back;*: KeyValuePair<string, T>: back;*: (int, T): back;*: Tuple<int, T>: back;*: Dictionary<string, List<T>>: result;*: struct in a struct: result;*: interface member: result;*: class in a class in a class: result;*: class in a class in a class: back;*: Wrapper<List<Wrapper<T>>>: result;*: Wrapper<List<Wrapper<T>>>: back", Scenes, onlyObjects: true, shows: "round trip|Give"),
         };
 
         // ------------------------------------------------------------ the rows
@@ -373,7 +374,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Val("42", 42, "42", plain: true, key: "42", wide: true);
             Val("1.5", 1.5f, "1.5", plain: true, key: "1.5");
             Val("true", true, "true", plain: true);
-            Val("\"c\"", 'c', "c", plain: true);
+            Val("\"c\"", 'c', "c", plain: true, key: "c");
             Val("9007199254740993", 9007199254740993, "9007199254740993", plain: true, key: "9007199254740993");
             Val("\"2026-11-29T10:20:30Z\"", new DateTime(2026, 11, 29, 10, 20, 30, DateTimeKind.Utc), "2026-11-29T10:20:30", key: "2026-11-29T10:20:30Z");
             Val("\"01234567-89ab-cdef-0123-456789abcdef\"", new Guid("01234567-89ab-cdef-0123-456789abcdef"), "01234567-89ab-cdef", key: "01234567-89ab-cdef-0123-456789abcdef");
