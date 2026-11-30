@@ -33,7 +33,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// </summary>
     public abstract class EngineTypeBindingSuite
     {
-        // Texts of ReflectorNet's fallback conversion and of System.Text.Json: an agent must never see them.
+        // Texts of McpPlugin's fallback conversion and of System.Text.Json: an agent must never see them.
         static readonly string[] ForeignErrors =
         {
             "SerializedMember", "Unable to convert value to parameter", "Original exception", "ReflectorNet", "System.Text.Json",
@@ -60,7 +60,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
         protected abstract global::Rql.Execution.RqlEngine ValueEngine { get; }
 
-        // Once per fixture: building the tools (their ReflectorNet schemas) is most of the suite's time.
+        // Once per fixture: building the tools (their JSON schemas) is most of the suite's time.
         [OneTimeSetUp]
         public virtual void OneTimeSetUp()
         {
@@ -345,7 +345,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             return _tools[method] = schemas ? RunTool.CreateFromStaticMethod(Reflector, null, method.Name, method) : new SchemalessTool(Reflector, method);
         }
 
-        /// <summary>A tool without ReflectorNet's schemas, which the binding replaces and which take most of the time to make.</summary>
+        /// <summary>A tool without JSON schemas of its own, which the binding replaces and which take most of the time to make.</summary>
         sealed class SchemalessTool : RunTool
         {
             public SchemalessTool(Reflector reflector, MethodInfo method) : base(reflector, null, method.Name, method) { }

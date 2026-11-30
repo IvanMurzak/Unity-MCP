@@ -278,9 +278,9 @@ graph LR
    - برای اجرای thread-safe عملیات MCP حیاتی است
 
 3. **مقادیر ابزارها: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - اسکیما، آرگومان‌ها و نتیجهٔ ابزارها مقادیر RQL هستند (`RqlToolBindingCore`)، هم در ادیتور و هم در بیلد بازی
+   - اسکیما، آرگومان‌ها و نتیجهٔ ابزارها مقادیر RQL هستند (`RqlToolBinding`)، هم در ادیتور و هم در بیلد بازی
    - آداپتورهای نوع برای نوع‌های Unity (GameObject، Component، Transform، Vector3، Color، Scene و غیره) بین ادیتور و پلیر مشترک‌اند؛ ادیتور اعضای Undo، پریفب و اَست را اضافه می‌کند
-   - McpPlugin متدهای ابزار را از طریق ReflectorNet (MethodWrapper) فراخوانی می‌کند؛ برای نوع‌های Unity هیچ مبدل ReflectorNet وجود ندارد
+   - McpPlugin متدهای ابزار را فراخوانی می‌کند؛ `UnityRqlHost` یونیتی را به لایهٔ RQL آن (McpPlugin.Rql) معرفی می‌کند
 
 4. **لاگ‌گیری و عیب‌یابی** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)، [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging را با سطوح رنگ‌بندی‌شده به Console یونیتی پل می‌زند

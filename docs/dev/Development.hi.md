@@ -248,9 +248,9 @@ Runtime कंपोनेंट Editor और Runtime मोड के बी�
    - थ्रेड-सुरक्षित MCP ऑपरेशन एक्ज़िक्यूशन के लिए अत्यंत महत्वपूर्ण
 
 3. **टूल मान: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - टूल के स्कीमा, आर्ग्युमेंट और परिणाम RQL मान हैं (`RqlToolBindingCore`), Editor में भी और गेम बिल्ड में भी
+   - टूल के स्कीमा, आर्ग्युमेंट और परिणाम RQL मान हैं (`RqlToolBinding`), Editor में भी और गेम बिल्ड में भी
    - Unity प्रकारों (GameObject, Component, Transform, Vector3, Color, Scene आदि) के टाइप एडेप्टर Editor और प्लेयर साझा करते हैं; Editor Undo, प्रीफ़ैब और एसेट सदस्य जोड़ता है
-   - McpPlugin टूल मेथड्स को ReflectorNet (MethodWrapper) से चलाता है; Unity प्रकारों के लिए कोई ReflectorNet कन्वर्टर नहीं है
+   - McpPlugin टूल मेथड्स चलाता है; `UnityRqlHost` उसकी RQL परत (McpPlugin.Rql) को Unity के बारे में बताता है
 
 4. **लॉगिंग और डायग्नोस्टिक्स** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging को रंग-कोडित स्तरों के साथ Unity Console से जोड़ता है

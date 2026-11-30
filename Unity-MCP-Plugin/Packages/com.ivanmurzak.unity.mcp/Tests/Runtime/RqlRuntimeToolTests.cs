@@ -254,7 +254,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var method = typeof(RqlRuntimeConstructed).GetMethod(nameof(RqlRuntimeConstructed.WaitFor))!;
             var description = RqlRuntime.Binding.Describe("wait", method, null)!.Description!;
             StringAssert.Contains("\nAsyncOperation — only C# code creates one; ref(\"AsyncOperation@…\") from a query result", description);
-            StringAssert.Contains("\nMarker {position Vector3}", description);
+            StringAssert.Contains("\nMarker {Position Vector3}", description);
             StringAssert.DoesNotContain("allowSceneActivation", description);
         }
 
@@ -263,7 +263,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         {
             var engine = RqlRuntime.Engine;
             var health = new PropertyName("health");
-            var shown = engine.Present(health).Value!.ToJsonString();
+            var presented = engine.Present(health);
+            var shown = (presented.HasValue ? presented.Value : presented.Items![0])!.ToJsonString();
             Assert.AreEqual(Application.isEditor ? "\"health\"" : health.GetHashCode().ToString(), shown);
             foreach (var text in new[] { "\"health\"", "health", shown })
             {

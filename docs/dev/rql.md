@@ -2,9 +2,10 @@
 
 RQL (Reflection Query Language, NuGet package `com.IvanMurzak.Rql`) is the data layer of every Unity-MCP tool, in the
 Editor and in game builds: one query language (`rql-query` / `rql-mutate`) instead of one tool per operation, and the
-value format of every other tool's schema, arguments and result. McpPlugin still invokes tool methods through
-ReflectorNet's MethodWrapper (invocation, parameter plumbing, standard .NET JSON for its own protocol data); there are no
-ReflectorNet converters per Unity type and no `toolFormat` switch (a `"toolFormat"` key in an older config is ignored).
+value format of every other tool's schema, arguments and result. The binding is McpPlugin.Rql's (NuGet package
+`com.IvanMurzak.McpPlugin.Rql`); `Runtime/Rql/UnityRqlHost` tells it what it needs to know of Unity. McpPlugin still invokes the
+tool methods (MethodWrapper: parameter plumbing, standard .NET JSON for its own protocol data). There is no `toolFormat`
+switch (a `"toolFormat"` key in an older config is ignored).
 
 ## Tools
 
@@ -27,14 +28,17 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
 ## Code
 
 - RQL itself is the NuGet package `com.IvanMurzak.Rql` (pinned in `Editor/DependencyResolver/NuGetConfig.cs`,
-  `includeInBuild`), installed by the NuGet Dependency Manager like McpPlugin / ReflectorNet.
+  `includeInBuild`), installed by the NuGet Dependency Manager like McpPlugin and McpPlugin.Rql. A package
+  a new plugin version no longer uses goes into `NuGetConfig.RetiredPackages`: the resolver then deletes what it installed of
+  it in existing projects (`NuGetRetiredPackages`).
 - `Runtime/Rql/` — the value layer shared by the Editor and players: `UnityRuntimeModule` (`objects`, `roots`, `scenes`,
   `unity.find`, the type blacklist, the shared adapters), `RqlRuntime` (the players' engine: reflection accessors for
   IL2CPP, `Type#id` refs resolved by a scene search), one adapter per file in `Adapters/` (vectors, Color, Quaternion,
   Scene with its member whitelist, the identity / member part of Object, GameObject, Component, Transform …) and
-  `ToolFormat/RqlToolBindingCore` (McpPlugin `IToolBinding`: RQL schemas, argument coercion, results as RQL text).
-  `RqlJsonConverter` (in `CreateDefaultReflector`) does the same for what System.Text.Json converts without a binding:
-  prompt arguments, tools run without a binding.
+  `UnityRqlHost` (texts, threads, which values need no main thread) for McpPlugin.Rql's `RqlToolBinding` (schemas, argument
+  coercion, results as RQL text) and `RqlJsonConverter` (in `CreateDefaultReflector`: the same for what System.Text.Json
+  converts without a binding: prompt arguments, tools run without a binding). `RqlModules/Mathematics/` is compiled when
+  com.unity.mathematics is installed, for players too.
   `UnityMcpPluginRuntime` installs `RqlRuntime.Binding`, so a game's own tools take and return RQL values.
   `Runtime/link.xml` preserves the Rql assemblies and the engine types the adapters configure; a game whose tools read
   other engine components fully adds its own link.xml (e.g. `UnityEngine.CoreModule`).
@@ -50,8 +54,8 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
   `RqlTests` (`tests` / `testResults`), schema, type index, guide texts, `Modules/UnityCoreModule.cs` (Editor sources and
   functions) and the Editor adapters in `Adapters/`: `*_EditorAdapter` (priority 1, configured after the shared adapter of
   the same type) adds the Editor members — Undo-recorded parent, AddComponent / Destroy / Duplicate, prefabs, asset paths
-  and import settings, Static Editor Flags, the project's tags and layers. `ToolFormat/RqlToolBinding` is the core binding
-  over the Editor engine.
+  and import settings, Static Editor Flags, the project's tags and layers. `ToolFormat/RqlToolBinding` is the binding
+  over the Editor engine (`RqlUnity.Host`).
 - `Editor/Scripts/API/Tool/Rql*.cs` — the tools; `Editor/Scripts/Skills/Skill_Rql.cs` — the `unity-rql` skill.
   `csharp-exec` takes its `parameters` as an RQL map (full mode: coerced to the declared parameter types; snippet mode:
   each value's own type, `{$type: "Vector3", …}` for a struct) and returns the plain object RQL presents.

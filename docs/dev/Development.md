@@ -248,9 +248,9 @@ The Runtime component provides core infrastructure shared between Editor and Run
    - Critical for thread-safe MCP operation execution
 
 3. **Tool values: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - Tool schemas, arguments and results are RQL values (`RqlToolBindingCore`), in the Editor and in game builds
+   - Tool schemas, arguments and results are RQL values (`RqlToolBinding`), in the Editor and in game builds
    - Type adapters for Unity types (GameObject, Component, Transform, Vector3, Color, Scene, etc.) shared by the Editor and the player; the Editor adds Undo, prefab and asset members
-   - McpPlugin invokes the tool methods through ReflectorNet (MethodWrapper); there are no ReflectorNet converters for Unity types
+   - McpPlugin invokes the tool methods; `UnityRqlHost` tells its RQL layer (McpPlugin.Rql) about Unity
 
 4. **Logging & Diagnostics** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Bridges Microsoft.Extensions.Logging to Unity Console with color-coded levels

@@ -52,22 +52,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         [Test]
         public void RemoveStaleSiblingVersions_DeletesPriorVersionDllAndItsMeta()
         {
-            // Issue #703 scenario, ported to flat layout: ReflectorNet 5.0.0 is
+            // Issue #703 scenario, ported to flat layout: McpPlugin.Common 5.0.0 is
             // recorded in the manifest from a previous session, the user upgraded
-            // the Unity package, the new dep graph resolves ReflectorNet 5.1.1.
-            CreateFlatPackage("com.IvanMurzak.ReflectorNet", "5.0.0", "ReflectorNet.5.0.0.dll");
+            // the Unity package, the new dep graph resolves McpPlugin.Common 5.1.1.
+            CreateFlatPackage("com.IvanMurzak.McpPlugin.Common", "5.0.0", "McpPlugin.Common.5.0.0.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsTrue(removed, "Helper must report that it removed something.");
-            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "ReflectorNet.5.0.0.dll")),
+            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "McpPlugin.Common.5.0.0.dll")),
                 "Stale versioned DLL must be removed.");
-            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "ReflectorNet.5.0.0.dll.meta")),
+            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "McpPlugin.Common.5.0.0.dll.meta")),
                 "Stale .meta sidecar must be removed alongside its DLL.");
             // Manifest must reflect the removal.
             var manifest = NuGetInstallManifest.Load(_installPath);
-            Assert.IsFalse(manifest.Packages.ContainsKey("com.IvanMurzak.ReflectorNet"));
+            Assert.IsFalse(manifest.Packages.ContainsKey("com.IvanMurzak.McpPlugin.Common"));
         }
 
         [Test]
@@ -76,31 +76,31 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             // Idempotency: re-running the resolver on an up-to-date project must NOT delete
             // the entry at the configured version. Otherwise every restore would force
             // a needless re-extraction.
-            CreateFlatPackage("com.IvanMurzak.ReflectorNet", "5.1.1", "ReflectorNet.5.1.1.dll");
+            CreateFlatPackage("com.IvanMurzak.McpPlugin.Common", "5.1.1", "McpPlugin.Common.5.1.1.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsFalse(removed);
-            Assert.IsTrue(File.Exists(Path.Combine(_installPath, "ReflectorNet.5.1.1.dll")));
-            Assert.IsTrue(File.Exists(Path.Combine(_installPath, "ReflectorNet.5.1.1.dll.meta")));
+            Assert.IsTrue(File.Exists(Path.Combine(_installPath, "McpPlugin.Common.5.1.1.dll")));
+            Assert.IsTrue(File.Exists(Path.Combine(_installPath, "McpPlugin.Common.5.1.1.dll.meta")));
         }
 
         [Test]
         public void RemoveStaleSiblingVersions_PreservesOtherPackages()
         {
             // The scan must not touch entries belonging to a different package Id.
-            CreateFlatPackage("com.IvanMurzak.ReflectorNet", "5.0.0", "ReflectorNet.5.0.0.dll");
+            CreateFlatPackage("com.IvanMurzak.McpPlugin.Common", "5.0.0", "McpPlugin.Common.5.0.0.dll");
             CreateFlatPackage("System.Text.Json", "8.0.5", "System.Text.Json.8.0.5.dll");
             CreateFlatPackage("Microsoft.AspNetCore.SignalR.Client", "8.0.15",
                 "Microsoft.AspNetCore.SignalR.Client.8.0.15.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsTrue(removed);
             var manifest = NuGetInstallManifest.Load(_installPath);
-            Assert.IsFalse(manifest.Packages.ContainsKey("com.IvanMurzak.ReflectorNet"));
+            Assert.IsFalse(manifest.Packages.ContainsKey("com.IvanMurzak.McpPlugin.Common"));
             Assert.IsTrue(manifest.Packages.ContainsKey("System.Text.Json"));
             Assert.IsTrue(manifest.Packages.ContainsKey("Microsoft.AspNetCore.SignalR.Client"),
                 "Package with dots in its Id must not be matched against a different package's Id.");
@@ -125,13 +125,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         {
             // The cleanup contract is "delete everything that is not the keepVersion", not
             // "delete only lower versions".
-            CreateFlatPackage("com.IvanMurzak.ReflectorNet", "6.0.0", "ReflectorNet.6.0.0.dll");
+            CreateFlatPackage("com.IvanMurzak.McpPlugin.Common", "6.0.0", "McpPlugin.Common.6.0.0.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsTrue(removed);
-            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "ReflectorNet.6.0.0.dll")));
+            Assert.IsFalse(File.Exists(Path.Combine(_installPath, "McpPlugin.Common.6.0.0.dll")));
         }
 
         [Test]
@@ -142,7 +142,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             var doesNotExist = Path.Combine(_installPath, "does-not-exist");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                doesNotExist, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                doesNotExist, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsFalse(removed);
         }
@@ -155,7 +155,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
                 "Microsoft.AspNetCore.SignalR.Client.8.0.15.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsFalse(removed);
             var manifest = NuGetInstallManifest.Load(_installPath);
@@ -167,14 +167,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         public void RemoveStaleSiblingVersions_MatchesPackageIdCaseInsensitively()
         {
             // Comparisons throughout the resolver are case-insensitive on the package ID.
-            CreateFlatPackage("com.ivanmurzak.reflectornet", "5.0.0", "ReflectorNet.5.0.0.dll");
+            CreateFlatPackage("com.ivanmurzak.mcpplugin.common", "5.0.0", "McpPlugin.Common.5.0.0.dll");
 
             var removed = NuGetPackageInstaller.RemoveStaleSiblingVersions(
-                _installPath, "com.IvanMurzak.ReflectorNet", "5.1.1");
+                _installPath, "com.IvanMurzak.McpPlugin.Common", "5.1.1");
 
             Assert.IsTrue(removed);
             var manifest = NuGetInstallManifest.Load(_installPath);
-            Assert.IsFalse(manifest.Packages.ContainsKey("com.ivanmurzak.reflectornet"));
+            Assert.IsFalse(manifest.Packages.ContainsKey("com.ivanmurzak.mcpplugin.common"));
         }
 
         /// <summary>

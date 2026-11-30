@@ -240,9 +240,9 @@ graph LR
    - 对于线程安全的 MCP 操作执行至关重要
 
 3. **工具值：RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - 工具的 schema、参数和结果都是 RQL 值（`RqlToolBindingCore`），在编辑器和游戏构建中都是如此
+   - 工具的 schema、参数和结果都是 RQL 值（`RqlToolBinding`），在编辑器和游戏构建中都是如此
    - Unity 类型（GameObject、Component、Transform、Vector3、Color、Scene 等）的类型适配器由编辑器和播放器共享；编辑器额外添加 Undo、预制体和资源成员
-   - McpPlugin 通过 ReflectorNet（MethodWrapper）调用工具方法；Unity 类型没有 ReflectorNet 转换器
+   - McpPlugin 调用工具方法；`UnityRqlHost` 向其 RQL 层（McpPlugin.Rql）描述 Unity
 
 4. **日志与诊断** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)、[Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - 将 Microsoft.Extensions.Logging 桥接到带有颜色编码级别的 Unity 控制台

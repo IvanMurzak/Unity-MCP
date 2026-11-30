@@ -290,9 +290,9 @@ graph LR
    - ضروري لتنفيذ عمليات MCP بأمان من حيث الخيوط
 
 3. **قيم الأدوات: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - مخططات الأدوات ووسائطها ونتائجها قيم RQL (`RqlToolBindingCore`)، في المحرر وفي بنيات اللعبة
+   - مخططات الأدوات ووسائطها ونتائجها قيم RQL (`RqlToolBinding`)، في المحرر وفي بنيات اللعبة
    - محوّلات الأنواع لأنواع Unity (GameObject وComponent وTransform وVector3 وColor وScene وغيرها) مشتركة بين المحرر والمشغّل؛ ويضيف المحرر أعضاء Undo والقوالب الجاهزة والأصول
-   - يستدعي McpPlugin توابع الأدوات عبر ReflectorNet (MethodWrapper)؛ لا توجد محوّلات ReflectorNet لأنواع Unity
+   - يستدعي McpPlugin توابع الأدوات؛ ويعرّف `UnityRqlHost` طبقة RQL الخاصة به (McpPlugin.Rql) بـ Unity
 
 4. **التسجيل والتشخيص** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)، [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - يربط Microsoft.Extensions.Logging بـ Unity Console مع مستويات مرمّزة بالألوان

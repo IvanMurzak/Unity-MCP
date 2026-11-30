@@ -6,7 +6,7 @@ Authored once in the software repo and **synced into each extension** by the
 release cascade as ``commands/check-versions.py`` (design D10). The synced copy
 runs in each extension's CI (``python commands/check-versions.py``) and as a
 cascade gate (step 03b) with **no core checkout available** — so the expected
-McpPlugin/ReflectorNet versions, the core version they were synced for, and the
+McpPlugin / McpPlugin.Rql version, the core version they were synced for, and the
 known-good Unity-version list are **injected at sync time** (see the sibling
 ``inject-checker-versions.py``); the authored copy here carries placeholder
 sentinels.
@@ -18,10 +18,10 @@ Assertions (04-version-sync §4.2 — all messages are ``file:line``-precise):
   C3  Every ``packages-lock.json`` extension-entry transitive core requirement == X.
   C4  Every *registry* core entry: ``source == "registry"`` and
       ``url == https://package.openupm.com`` (supply-chain guard, 09 T1).
-  C5  Every ``.nuget-installed.json`` McpPlugin == Y and ReflectorNet == Z
+  C5  Every ``.nuget-installed.json`` McpPlugin == Y and McpPlugin.Rql == Y
       (skipped for the Template — no DLL refresh, D12; **degrades to a WARNING**
       when the extension pin X != X_SYNCED_FOR — "DLL expectations unverified").
-  C6  DLL presence: ``McpPlugin.dll`` + ``ReflectorNet.dll`` exist in every
+  C6  DLL presence: ``McpPlugin.dll`` + ``McpPlugin.Rql.dll`` exist in every
       project's ``Assets/Plugins/NuGet/`` (skipped for the Template — D12/D14).
   C7  Unity-version lockstep: every ``Unity-Tests/<ver>`` also exists in the
       synced known-good list of core canonical-drop versions.
@@ -60,13 +60,13 @@ from typing import NamedTuple
 
 CORE_PACKAGE_ID = "com.ivanmurzak.unity.mcp"
 MCPPLUGIN_PKG_ID = "com.IvanMurzak.McpPlugin"
-REFLECTORNET_PKG_ID = "com.IvanMurzak.ReflectorNet"
+MCPPLUGIN_RQL_PKG_ID = "com.IvanMurzak.McpPlugin.Rql"
 OPENUPM_URL = "https://package.openupm.com"
 
 # Bump when the checker's *logic* changes. Travels verbatim into each synced
 # copy; cascade step 03b compares it across the fleet to detect checker drift
 # (04 §4.3). This is authored, NOT injected — it is the checker's own version.
-CHECKER_VERSION = "2"  # 2: + C8 compile-gate defines
+CHECKER_VERSION = "3"  # 2: + C8 compile-gate defines; 3: McpPlugin.Rql
 
 # --------------------------------------------------------------------------- #
 # Injected-at-sync-time constants (placeholder sentinels in the authored copy).
@@ -76,7 +76,6 @@ CHECKER_VERSION = "2"  # 2: + C8 compile-gate defines
 # --------------------------------------------------------------------------- #
 
 EXPECTED_MCPPLUGIN = "8.7.0"
-EXPECTED_REFLECTORNET = "5.4.1"
 X_SYNCED_FOR = "0.93.3"
 KNOWN_GOOD_UNITY_VERSIONS = ["2022.3.62f3", "2023.2.22f1", "6000.3.1f1", "6000.5.0b3", "6000.6.0a2", "6000.6.3f1"]
 # C8 — the core's compile-gate defines (NuGetConfig.cs names, cross-checked
@@ -233,7 +232,6 @@ def check_extension(
     *,
     template: bool = False,
     expected_mcpplugin: str | None = None,
-    expected_reflectornet: str | None = None,
     x_synced_for: str | None = None,
     known_good_unity_versions: list[str] | None = None,
     ready_define: str | None = None,
@@ -250,8 +248,6 @@ def check_extension(
         expected_generation_define = EXPECTED_GENERATION_DEFINE
     if expected_mcpplugin is None:
         expected_mcpplugin = EXPECTED_MCPPLUGIN
-    if expected_reflectornet is None:
-        expected_reflectornet = EXPECTED_REFLECTORNET
     if x_synced_for is None:
         x_synced_for = X_SYNCED_FOR
     if known_good_unity_versions is None:
@@ -333,32 +329,32 @@ def check_extension(
         for project in projects:
             nuget_dir = project / "Assets" / "Plugins" / "NuGet"
             manifest = nuget_dir / ".nuget-installed.json"
-            # C5 — .nuget-installed.json McpPlugin==Y, ReflectorNet==Z.
+            # C5 — .nuget-installed.json McpPlugin==Y, McpPlugin.Rql==Y.
             if manifest.is_file() and not _is_placeholder(expected_mcpplugin):
                 if degrade:
                     warnings.append(Warning(
                         "C5", _loc(manifest, ext_root, None),
                         f"DLL expectations unverified for X={pin_x!r} "
-                        f"(X_SYNCED_FOR={x_synced_for!r}); strict (Y,Z) check deferred to next sync"))
+                        f"(X_SYNCED_FOR={x_synced_for!r}); strict check deferred to next sync"))
                 else:
                     m_text = manifest.read_text(encoding="utf-8", errors="replace")
                     pkgs = (_read_json(manifest) or {}).get("packages") or {}
                     got_mcp = (pkgs.get(MCPPLUGIN_PKG_ID) or {}).get("version")
-                    got_refl = (pkgs.get(REFLECTORNET_PKG_ID) or {}).get("version")
+                    got_rql = (pkgs.get(MCPPLUGIN_RQL_PKG_ID) or {}).get("version")
                     if got_mcp != expected_mcpplugin:
                         mcp_line = _key_line(m_text, MCPPLUGIN_PKG_ID)
                         v_line = _key_line(m_text, "version", after=mcp_line or 0) or mcp_line
                         violations.append(Violation(
                             "C5", _loc(manifest, ext_root, v_line),
                             f"McpPlugin {got_mcp!r} != expected Y={expected_mcpplugin!r}"))
-                    if got_refl != expected_reflectornet:
-                        refl_line = _key_line(m_text, REFLECTORNET_PKG_ID)
-                        v_line = _key_line(m_text, "version", after=refl_line or 0) or refl_line
+                    if got_rql != expected_mcpplugin:
+                        rql_line = _key_line(m_text, MCPPLUGIN_RQL_PKG_ID)
+                        v_line = _key_line(m_text, "version", after=rql_line or 0) or rql_line
                         violations.append(Violation(
                             "C5", _loc(manifest, ext_root, v_line),
-                            f"ReflectorNet {got_refl!r} != expected Z={expected_reflectornet!r}"))
+                            f"McpPlugin.Rql {got_rql!r} != expected Y={expected_mcpplugin!r}"))
             # C6 — DLL presence (independent of version; not degraded).
-            for dll in ("McpPlugin.dll", "ReflectorNet.dll"):
+            for dll in ("McpPlugin.dll", "McpPlugin.Rql.dll"):
                 if not (nuget_dir / dll).is_file():
                     violations.append(Violation(
                         "C6", _loc(nuget_dir / dll, ext_root, None),

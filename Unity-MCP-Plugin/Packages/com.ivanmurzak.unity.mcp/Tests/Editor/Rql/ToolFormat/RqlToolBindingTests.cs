@@ -85,7 +85,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
         private static IToolManager Plugin => UnityMcpPluginEditor.Instance.Tools!;
 
         [Test]
-        public void ToolTypesComeFromRqlNotReflectorNet()
+        public void ToolTypesComeFromRqlNotJsonSchema()
         {
             var listed = Listed(Plugin, "screenshot-isolated");
             var schema = listed.InputSchema.GetRawText();

@@ -9,4 +9,4 @@ These apply across both C# sub-projects:
 - All Unity API calls must use `MainThread.Instance.Run(() => ...)` or `RunAsync()`
 - Tool/prompt names use **kebab-case** with category prefix (e.g., `gameobject-create`, `assets-find`)
 - Namespace pattern: `com.IvanMurzak.Unity.MCP.[Tier].[Component]`
-- **No Reflection for private access** — C# Reflection (`System.Reflection`) MUST NOT be used to access private, internal, or non-public members. Exception: `ReflectorNet` library usage is allowed.
+- **No Reflection for private access** — C# Reflection (`System.Reflection`) MUST NOT be used to access private, internal, or non-public members. Exception: what the McpPlugin and RQL libraries do.
