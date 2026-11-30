@@ -13,6 +13,7 @@ import argparse
 import collections
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,11 +43,18 @@ def prepare(unity: Path, work: Path, dlls):
     if not (project / 'Packages/manifest.json').exists():
         shutil.copytree(source, project, ignore=shutil.ignore_patterns('Library', 'Temp', 'Logs', 'obj'))
         extensions.prepare(project)
-        manifest = project / 'Packages/manifest.json'
-        data = extensions.read(manifest)
-        data['dependencies'][extensions.CORE] = 'file:' + (ROOT / extensions.CORE_PACKAGE).as_posix()
-        data['testables'] = []  # no test assemblies in the sweep
-        extensions.write(manifest, data)
+    else:  # a scratch project of an earlier run: its compile gate and DLLs are the ones of now
+        for stale in (project / 'Assets/Plugins/NuGet').glob('*.dll*'):
+            if not (source / 'Assets/Plugins/NuGet' / stale.name).exists():
+                stale.unlink()
+        generation = extensions.gate_generation((ROOT / extensions.NUGET_CONFIG).read_text(encoding='utf-8'))
+        settings = project / 'ProjectSettings/ProjectSettings.asset'
+        settings.write_text(re.sub(r'UNITY_MCP_DEPS_[0-9]+', 'UNITY_MCP_DEPS_' + generation, settings.read_text(encoding='utf-8')), encoding='utf-8')
+    manifest = project / 'Packages/manifest.json'
+    data = extensions.read(manifest)
+    data['dependencies'][extensions.CORE] = 'file:' + (ROOT / extensions.CORE_PACKAGE).as_posix()
+    data['testables'] = []  # no test assemblies in the sweep
+    extensions.write(manifest, data)
     for part in ('Runtime', 'Editor'):
         shutil.copytree(HERE / part, project / 'Assets/RqlSweep' / part, dirs_exist_ok=True)
     modules = sorted(p.stem for p in (unity.parent / 'Data/Managed/UnityEngine').glob('UnityEngine.*Module.dll'))

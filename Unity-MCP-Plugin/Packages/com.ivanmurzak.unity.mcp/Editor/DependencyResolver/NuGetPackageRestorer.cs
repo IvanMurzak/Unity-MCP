@@ -75,6 +75,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 if (!Directory.Exists(installPath))
                     Directory.CreateDirectory(installPath);
 
+                var ownsUntracked = NuGetRetiredPackages.OwnsUntracked(installPath);
+
                 // Best-effort: continue past AbortedFileLock so extraction can proceed
                 // on what the migration freed up; the rest finishes on the next reload.
                 var migration = NuGetLegacyMigration.Run(installPath);
@@ -88,8 +90,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 // steady state, so Install()'s alreadyOnDisk check then short-
                 // circuits and no re-extraction churn happens. Persist the
                 // rebuilt manifest immediately so subsequent passes see it.
-                var manifestMissing = !File.Exists(NuGetInstallManifest.GetPath(installPath));
-                if (manifestMissing)
+                if (!File.Exists(NuGetInstallManifest.GetPath(installPath)))
                 {
                     var rebuilt = NuGetInstallManifest.TryRebuildFromDisk(installPath);
                     if (rebuilt.Packages.Count > 0)
@@ -106,8 +107,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     anyChanged |= NuGetPackageInstaller.Install(package, installPath, visitedIds: null, manifest: null);
                 anyChanged |= NuGetPackageInstaller.InstallRemainingPlanned(installPath);
 
-                anyChanged |= NuGetRetiredPackages.Remove(installPath, NuGetConfig.RetiredPackages,
-                    NuGetPackageInstaller.InstalledThisSession.Keys.ToList(), ownsUntracked: manifestMissing);
+                anyChanged |= NuGetRetiredPackages.Remove(installPath, NuGetConfig.RetiredPackages, ownsUntracked);
 
                 // Invalidate assembly cache only after packages may have changed,
                 // so RemoveUnnecessaryPackages sees the current state.

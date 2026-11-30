@@ -100,6 +100,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (packageId, entry) in manifest.Packages)
             {
+                if (NuGetRetiredPackages.IsRetired(packageId, entry))
+                    continue; // locked until the next reload: its importer stays disabled
                 foreach (var dll in entry.Dlls)
                 {
                     // Unity asset path: forward slashes, relative to the project
@@ -334,6 +336,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             {
                 if (!(AssetImporter.GetAtPath(assetPath) is PluginImporter importer))
                     return;
+                if (!importer.GetCompatibleWithAnyPlatform() && !importer.GetCompatibleWithEditor())
+                    return; // an earlier pass did
 
                 importer.SetCompatibleWithAnyPlatform(false);
                 importer.SetCompatibleWithEditor(false);
@@ -345,6 +349,28 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             {
                 Debug.LogWarning($"{Tag} Could not disable PluginImporter for '{assetPath}': {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Deletes a DLL and its .meta. False = it is locked (the Editor has it loaded): its importer is disabled, so the
+        /// next domain reload unloads it and the next pass can delete it.
+        /// </summary>
+        internal static bool TryDeleteDll(string path, out string? failureMessage)
+        {
+            failureMessage = null;
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                failureMessage = ex.Message;
+                DisableImporter(path);
+                return false;
+            }
+            TryDeleteFile(path + ".meta");
+            return true;
         }
 
         /// <summary>

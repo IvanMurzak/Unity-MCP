@@ -217,7 +217,7 @@ namespace UnityMcp.RqlSweep
             Implicit(value!);
             _mayWrite = _host.MayWrite(value!);
             Members(value!);
-            if (how != "existing") Destroy(value);
+            if (how != "existing") Op("destroy", "", () => Destroy(value));
         }
 
         private static bool Alive(object? value) => value is Object o ? o != null : value != null;

@@ -41,7 +41,7 @@ namespace UnityMcp.RqlSweep
             }
 
             public override RqlEngine Engine => RqlUnity.Engine;
-            public override com.IvanMurzak.McpPlugin.Rql.RqlToolBinding Binding => RqlToolBinding.Instance;
+            public override com.IvanMurzak.McpPlugin.Rql.RqlToolBinding Binding => com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat.RqlToolBinding.Instance;
 
             // The tool's text where it finds the type by its name (for another name it walks all types, for seconds).
             public override string? Schema(Type type) => UnityTypes.Candidates(type.Name).Contains(type)

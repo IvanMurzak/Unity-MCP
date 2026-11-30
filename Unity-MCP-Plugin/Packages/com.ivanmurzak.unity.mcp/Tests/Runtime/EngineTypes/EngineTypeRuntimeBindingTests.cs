@@ -28,7 +28,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// <summary>Engine-type tool parameters through the runtime plugin's binding, in Play Mode and in a built player.</summary>
     public class EngineTypeRuntimeBindingTests : EngineTypeBindingSuite
     {
-        protected override Reflector CreateReflector() => new Reflector();
+        sealed class Probe : UnityMcpPluginRuntime { }
+
+        protected override Reflector CreateReflector() => new Probe().CreateDefaultReflector();
 
         protected override void Install(McpToolManager tools)
         {

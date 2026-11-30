@@ -272,7 +272,25 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 Assert.AreEqual(health, value, text);
             }
             Assert.IsFalse(engine.TryEvaluateValue("{name: \"health\"}", typeof(PropertyName), out _, out _));
+            Assert.IsTrue(engine.TryEvaluateValue("-12", typeof(PropertyName), out var negative, out var why), why);
+            Assert.AreEqual(new PropertyName(-12), negative);
+            Assert.IsTrue(engine.TryEvaluateValue("{\"health\": 1}", typeof(System.Collections.Generic.Dictionary<PropertyName, int>), out var map, out why), why);
+            Assert.AreEqual(1, ((System.Collections.Generic.Dictionary<PropertyName, int>)map!)[health]);
+            engine = RqlRuntime.Create();
+            engine.AddSource("names", () => new[] { health, new PropertyName("speed") }, null, typeof(PropertyName[]));
+            Assert.AreEqual(1, engine.Execute("names | where $ == \"health\"").Items!.Count, "compared with text");
         }
+
+#pragma warning disable CS0618 // Type or member is obsolete
+        [Test]
+        public void TheBindingsOldNameWorks()
+        {
+            Runtime.Rql.ToolFormat.RqlToolBindingCore old = new Runtime.Rql.ToolFormat.RqlToolBindingCore(() => RqlRuntime.Engine);
+            Assert.IsTrue(old.TryPresent(new Vector3(1, 2, 3), out var text));
+            Assert.AreEqual("(1,2,3)", text.Replace(" ", ""));
+            Assert.IsInstanceOf<com.IvanMurzak.McpPlugin.Rql.RqlToolBinding>(old);
+        }
+#pragma warning restore CS0618
 
         [Test]
         public void UserTypesAndStructsAreBuiltThroughTheirConstructors()

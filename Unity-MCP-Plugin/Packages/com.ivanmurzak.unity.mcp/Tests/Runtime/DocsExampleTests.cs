@@ -57,8 +57,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var call = System.Threading.Tasks.Task.Run(() => _tools.RunCallTool(new RequestCallTool(name, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!)));
             yield return RqlRuntimeToolTests.Wait(call);
             var response = call.Result.Value!;
-            then(response.Status, string.Join("
-", response.Content.Select(c => c.Text)));
+            then(response.Status, string.Join("\n", response.Content.Select(c => c.Text)));
         }
 
         [Test]
@@ -71,8 +70,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 "Money — JSON that its converter MoneyConverter reads",
                 "Cell — a board cell such as \"C4\"",
             })
-                StringAssert.Contains("
-" + line, description);
+                StringAssert.Contains("\n" + line, description);
         }
 
         [UnityTest]
@@ -106,7 +104,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [UnityTest]
         public IEnumerator TheResultIsShown()
         {
-            yield return Call("shop-offer", "{}", (status, text) =>
+            yield return Call("shop-offer", "{\"at\": \"C4\"}", (status, text) =>
             {
                 Assert.AreEqual(ResponseStatus.Success, status, text);
                 Assert.AreEqual("{C4:{name:rope,count:2,wear:0,id:\"i-1\"}}", text);

@@ -121,9 +121,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
             new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "IL2CPP strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Il2cpp),
-            new Rule(Why.KnownIssue, "RectInt: *: back;Plane: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;RaycastHit: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|…|error|must be greater"),
+            new Rule(Why.KnownIssue, "Plane: *: back", ReadOnlyText + " (flipped has a flipped …)", shows: "read-only|{normal:\"(0, 1, 0)\",distance:33,flipped:"),
+            new Rule(Why.KnownIssue, "RaycastHit: *: back", ReadOnlyText + " (lightmapCoord throws without a renderer)", shows: "read-only|error(getter-threw)"),
+            new Rule(Why.KnownIssue, "RectInt: *: back;RangeInt: *: back;Pose: *: back;Resolution: *: back;ContactPoint: *: back;Burst: *: back;RectOffset: *: back;WWWForm: *: back;ReadOnlyMember: *: back;RqlMarked: *: back", ReadOnlyText + " (a default of Burst fails its own setter)", shows: "read-only|must be greater"),
             new Rule(Why.KnownIssue, "AnimationCurve: *: back", ReadOnlyText, shows: "read-only"),
-            new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]|…"),
+            new Rule(Why.KnownIssue, "GUIStyle: *: back", ReadOnlyText, shows: "read-only|expected Texture2D[]"),
         };
 
         // ------------------------------------------------------------ the rows

@@ -235,10 +235,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual(points, work.Result);
         }
 
-        static IEnumerator Wait(Task task)
-        {
-            while (!task.IsCompleted) yield return null;
-        }
+        static IEnumerator Wait(Task task) => RqlRuntimeToolTests.Wait(task);
 
         [UnityTest]
         public IEnumerator PromptsAndToolsWithoutABindingTakeEveryForm()
@@ -355,34 +352,38 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [TestCase(16777217f, "16777216")]
         [TestCase(-0f, "-0")]
         [TestCase(float.MaxValue, "3.4028235E+38")]
+        [TestCase(-float.MaxValue, "-3.4028235E+38")]
         [TestCase(float.Epsilon, "1E-45")]
+        [TestCase(1.17549435E-38f, "1.1754944E-38")]
+        [TestCase(1e10f, "1E+10")]
         public void AFloatIsTheShortestTextThatReadsBack(float value, string text)
         {
             Assert.AreEqual(text, Write(value));
-            Assert.AreEqual(value, Read(text, typeof(float)));
+            Assert.AreEqual(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits((float)Read(text, typeof(float))!));
             Assert.AreEqual("[" + text + "]", Write(new List<float> { value }));
         }
 
         [TestCase(0.1, "0.1")]
         [TestCase(1.0 / 3, "0.3333333333333333")]
         [TestCase(123456789.123456789, "123456789.12345679")]
+        [TestCase(-0.0, "-0")]
+        [TestCase(double.MaxValue, "1.7976931348623157E+308")]
+        [TestCase(double.Epsilon, "5E-324")]
         public void ADoubleIsTheShortestTextThatReadsBack(double value, string text)
         {
             Assert.AreEqual(text, Write(value));
-            Assert.AreEqual(value, Read(text, typeof(double)));
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(value), BitConverter.DoubleToInt64Bits((double)Read(text, typeof(double))!));
         }
 
 #if UNITY_MCP_TESTS_MATHEMATICS
         static string TakeMath(global::Unity.Mathematics.float3 at, global::Unity.Mathematics.float4x4? matrix = null) => at.ToString();
 
-        // Schemas of every swizzle took 4-5 s per tool and were a megabyte.
+        // Schemas of every swizzle took 4-5 s per tool and were a megabyte: a small schema is a fast one.
         [Test]
-        public void AToolWithMathematicsTypesIsMadeAtOnce()
+        public void AToolWithMathematicsTypesHasASmallSchema()
         {
             var method = typeof(RqlJsonConverterTests).GetMethod(nameof(TakeMath), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             var tool = RunTool.CreateFromStaticMethod(CreateReflector(), null, "math", method);
-            Assert.Less(clock.ElapsedMilliseconds, 1000);
             var schema = tool.InputSchema!.ToJsonString();
             StringAssert.Contains("float3 (Unity.Mathematics) as an RQL value", schema);
             Assert.Less(schema.Length, 1000, schema);

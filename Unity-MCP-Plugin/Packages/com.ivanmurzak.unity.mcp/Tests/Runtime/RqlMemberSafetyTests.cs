@@ -200,11 +200,14 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public void ReadOnlyWhenNamed(string typeName, string members)
         {
             var type = Found(typeName);
+            var seen = 0;
             foreach (var member in members.Split(' '))
             {
+                if (Engine.Types.Info(type).Find(member) != null) seen++;
                 if (Application.isEditor) Assert.IsNotEmpty(type.GetMember(member), "a member of that name"); // a player may have stripped it
                 if (Engine.Types.Info(type).Find(member) is { } m) Assert.IsTrue(m.ExplicitOnly || m.Member == null, member); // or an adapter of its own (an extension) replaces it
             }
+            if (Application.isEditor) Assert.Greater(seen, 0, "a member RQL knows");
         }
 
         [TestCase("UnityEngine.LowLevelPhysics.GeometryHolder")]

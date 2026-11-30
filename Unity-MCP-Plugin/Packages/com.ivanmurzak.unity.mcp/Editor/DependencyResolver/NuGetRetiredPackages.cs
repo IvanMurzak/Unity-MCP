@@ -22,53 +22,61 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     /// <summary>
     /// Deletes the retired packages the resolver installed itself (the DLL, its .meta and its manifest entry) when a project
     /// updates. A DLL of that name the resolver did not install is never touched: it is the user's, and a warning says what
-    /// it breaks. Packages of the closure (<c>required</c>) are not retired, whatever the list says.
+    /// it breaks.
     /// </summary>
     static class NuGetRetiredPackages
     {
         const string Tag = NuGetConfig.LogTag;
 
         /// <summary>Whether a retired package this resolver installed is still there.</summary>
-        public static bool AnyInstalled() => AnyInstalled(NuGetConfig.InstallPath, NuGetConfig.RetiredPackages, NuGetConfig.Packages.Select(p => p.Id));
-
-        internal static bool AnyInstalled(string installPath, IReadOnlyList<RetiredPackage> retired, IEnumerable<string> required)
+        internal static bool AnyInstalled(string installPath, IReadOnlyList<RetiredPackage> retired)
         {
             var manifest = NuGetInstallManifest.Load(installPath);
-            var keep = new HashSet<string>(required, StringComparer.OrdinalIgnoreCase);
-            return retired.Any(r => !keep.Contains(r.Id) && EntriesOf(r, manifest).Any());
+            return retired.Any(r => manifest.Packages.Any(e => IsOf(r, e.Key, e.Value)));
         }
+
+        /// <summary>Whether the manifest entry is of a retired package (a locked file of it may still be there).</summary>
+        internal static bool IsRetired(string id, InstalledPackage entry) => NuGetConfig.RetiredPackages.Any(r => IsOf(r, id, entry));
+
+        /// <summary>Deletes what the resolver installed of the retired packages. True = something was deleted.</summary>
+        public static bool Remove() => Remove(NuGetConfig.InstallPath, NuGetConfig.RetiredPackages, ownsUntracked: false);
+
+        /// <summary>
+        /// Whether the DLLs of an install folder without a manifest (some version control setups skip dot files; or it is
+        /// damaged) are the resolver's: its own DLL is there too. Ask before anything is installed.
+        /// </summary>
+        internal static bool OwnsUntracked(string installPath) =>
+            NuGetInstallManifest.Load(installPath).Packages.Count == 0 && File.Exists(Path.Combine(installPath, "McpPlugin.dll"));
 
         /// <summary>
         /// Deletes what the resolver installed of <paramref name="retired"/>. True = something was deleted. A file that cannot
         /// be deleted (locked) keeps its manifest entry, so the next pass tries again; its importer is disabled meanwhile.
         /// </summary>
-        /// <param name="required">The ids of the resolved closure.</param>
-        /// <param name="ownsUntracked">
-        /// The manifest was missing (some version control setups skip dot files): the DLLs of the install folder, which
-        /// is the resolver's alone, are its own then.
-        /// </param>
-        internal static bool Remove(string installPath, IReadOnlyList<RetiredPackage> retired, ICollection<string> required, bool ownsUntracked)
+        internal static bool Remove(string installPath, IReadOnlyList<RetiredPackage> retired, bool ownsUntracked)
         {
             if (!Directory.Exists(installPath))
                 return false;
 
             var manifest = NuGetInstallManifest.Load(installPath);
-            var keep = new HashSet<string>(required, StringComparer.OrdinalIgnoreCase);
             var changed = false;
-            foreach (var package in retired.Where(r => !keep.Contains(r.Id)))
+            foreach (var package in retired)
             {
-                foreach (var id in EntriesOf(package, manifest).ToList())
+                foreach (var (id, entry) in manifest.Packages.Where(e => IsOf(package, e.Key, e.Value)).Select(e => (e.Key, e.Value)).ToList())
                 {
-                    var entry = manifest.Packages[id];
-                    var left = entry.Dlls.Where(dll => !Delete(Path.Combine(installPath, dll))).ToList();
-                    if (left.Count == 0)
-                        manifest.Packages.Remove(id);
-                    changed |= left.Count < entry.Dlls.Count || left.Count == 0;
-                    if (left.Count == 0)
-                        Debug.Log($"{Tag} Removed {package.Id} {entry.Version}: Unity-MCP does not use it any more ({package.Replacement}).");
+                    var left = entry.Dlls.Where(dll => !NuGetPluginConfigurator.TryDeleteDll(Path.Combine(installPath, dll), out _)).ToList();
+                    if (left.Count > 0)
+                    {
+                        changed |= left.Count < entry.Dlls.Count;
+                        manifest.Packages[id] = new InstalledPackage(entry.Version, left);
+                        continue;
+                    }
+                    changed = true;
+                    manifest.Packages.Remove(id);
+                    Debug.Log($"{Tag} Removed {package.Id} {entry.Version}: Unity-MCP does not use it any more ({package.Replacement}).");
                 }
                 var untracked = Path.Combine(installPath, package.Dll);
-                if (ownsUntracked && File.Exists(untracked) && Delete(untracked))
+                if (ownsUntracked && File.Exists(untracked) && !(VersionOf(untracked) is Version version && version >= package.HarmlessSince)
+                    && NuGetPluginConfigurator.TryDeleteDll(untracked, out _))
                 {
                     changed = true;
                     Debug.Log($"{Tag} Removed {package.Dll}: Unity-MCP does not use it any more ({package.Replacement}).");
@@ -79,23 +87,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             return changed;
         }
 
-        // The package's entry, and one TryRebuildFromDisk made of a versioned file name ("ReflectorNet.5.1.1.dll").
-        static IEnumerable<string> EntriesOf(RetiredPackage package, InstallManifest manifest) =>
-            manifest.Packages.Where(e => string.Equals(e.Key, package.Id, StringComparison.OrdinalIgnoreCase)
-                || e.Value.Dlls.Count > 0 && e.Value.Dlls.All(dll => string.Equals(NuGetInstallManifest.AssemblyNameOf(dll) + ".dll", package.Dll, StringComparison.OrdinalIgnoreCase)))
-                .Select(e => e.Key);
-
-        static bool Delete(string path)
-        {
-            NuGetPluginConfigurator.TryDeleteFile(path);
-            if (File.Exists(path))
-            {
-                NuGetPluginConfigurator.DisableImporter(path);
-                return false;
-            }
-            NuGetPluginConfigurator.TryDeleteFile(path + ".meta");
-            return true;
-        }
+        // The package's entry, or one TryRebuildFromDisk made of a versioned file name ("ReflectorNet.5.1.1.dll").
+        static bool IsOf(RetiredPackage package, string id, InstalledPackage entry) =>
+            string.Equals(id, package.Id, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id + ".dll", package.Dll, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Warns, once per Editor session and file, about a retired package that the user installed some other way.</summary>
         public static void WarnAboutForeign()
@@ -128,7 +123,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
 
         static Version? VersionOf(string path)
         {
-            try { return AssemblyName.GetAssemblyName(path).Version; }
+            try { return AssemblyName.GetAssemblyName(Path.GetFullPath(FileUtil.GetPhysicalPath(path))).Version; }
             catch (Exception) { return null; } // not a managed DLL, or not on disk
         }
     }

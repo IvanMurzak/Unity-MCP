@@ -132,11 +132,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// </summary>
         static void RunRestoreAndRefresh()
         {
-            if (NuGetPackageRestorer.AllPackagesInstalled() && !NuGetRetiredPackages.AnyInstalled())
+            if (NuGetPackageRestorer.AllPackagesInstalled())
             {
+                var removed = NuGetRetiredPackages.Remove(); // needs no network, unlike a restore
                 NuGetPluginConfigurator.ConfigureAll();
                 RecompileGate.EnsureReadyDefine();
                 NuGetRetiredPackages.WarnAboutForeign();
+                if (removed)
+                    AssetDatabase.Refresh();
                 return;
             }
 

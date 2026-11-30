@@ -17,6 +17,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.McpPlugin.Common;
 using Rql;
 using Rql.Execution;
 using UnityEngine;
@@ -25,7 +26,7 @@ using UnityEngine.Scripting;
 namespace MyGame
 {
     // No code needed: public fields and properties are the keys of the argument and the members of the result.
-    [Serializable]
+    [Serializable, Preserve]
     public class Item
     {
         public string name = "";
@@ -88,7 +89,7 @@ namespace MyGame
     }
 
     [Preserve]
-    [AiToolType]
+    [AiToolType(Target = ToolTarget.Runtime)]
     public static class ShopTools
     {
         [AiTool("shop-buy", Title = "Buy items"), Preserve]
@@ -96,9 +97,9 @@ namespace MyGame
         public static string Buy(List<Item> items, Money price, Cell at, Transform? buyer = null) =>
             $"{items.Count} x {items[0].name} ({items[0].ReadNote()}) for {price.Cents} at {at}" + (buyer == null ? "" : " by " + buyer.name);
 
-        [AiTool("shop-offer", Title = "Today's offer"), Preserve]
-        public static Dictionary<Cell, Item> Offer() =>
-            new Dictionary<Cell, Item> { [new Cell(2, 3)] = new Item { name = "rope", count = 2 } };
+        [AiTool("shop-offer", Title = "Offer of a cell"), Preserve]
+        public static Dictionary<Cell, Item> Offer(Cell at) =>
+            new Dictionary<Cell, Item> { [at] = new Item { name = "rope", count = 2 } };
     }
 }
 #endif

@@ -23,7 +23,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
         // McpPlugin's compares the text as a double: 3.4028235E+38, the shortest text of the largest float, is more than it.
         public override object? Read(ref Utf8JsonReader reader, System.Type typeToConvert, JsonSerializerOptions options) =>
             reader.TokenType == JsonTokenType.Number && reader.TryGetSingle(out var number) && !float.IsInfinity(number)
-                ? number : base.Read(ref reader, typeToConvert, options);
+                ? IsMinusZero(ref reader, number) ? -0f : number : base.Read(ref reader, typeToConvert, options);
+
+        // Mono's parser gives 0.
+        internal static bool IsMinusZero(ref Utf8JsonReader reader, double number) =>
+            number == 0 && !reader.HasValueSequence && reader.ValueSpan.Length > 0 && reader.ValueSpan[0] == (byte)'-';
 
         public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
         {
@@ -45,6 +49,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
 
     internal sealed class ExactDoubleJsonConverter : DoubleJsonConverter
     {
+        public override object? Read(ref Utf8JsonReader reader, System.Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var number) && ExactSingleJsonConverter.IsMinusZero(ref reader, number)
+                ? -0.0 : base.Read(ref reader, typeToConvert, options);
+
         public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
         {
             var number = (double)value;
