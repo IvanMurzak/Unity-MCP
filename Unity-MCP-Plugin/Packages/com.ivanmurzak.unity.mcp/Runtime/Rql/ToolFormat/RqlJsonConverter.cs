@@ -10,6 +10,7 @@
 
 #nullable enable
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,6 +20,7 @@ using com.IvanMurzak.ReflectorNet.Utils;
 using Rql;
 using Rql.Execution;
 using UnityEngine;
+using TypeInfo = Rql.Execution.TypeInfo;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
 {
@@ -35,6 +37,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
     {
         private readonly Func<RqlEngine> _engine;
         private RqlEngine? _last;
+        private readonly ConcurrentDictionary<TypeInfo, List<(string name, MemberAccessor member)>?> _members =
+            new ConcurrentDictionary<TypeInfo, List<(string name, MemberAccessor member)>?>();
 
         /// <summary>Over the runtime engine (<see cref="RqlRuntime.Engine"/>).</summary>
         public RqlJsonConverter() : this(() => RqlRuntime.Engine) { }
@@ -111,7 +115,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
 
         private void WriteValue(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
         {
-            var members = value is UnityEngine.Object ? null : Members(Engine.Types.Info(value.GetType()));
+            var members = value is UnityEngine.Object ? null : _members.GetOrAdd(Engine.Types.Info(value.GetType()), Members);
             if (members == null)
             {
                 // A summary of an object; what the agent reads of a handle or of a struct without writable members.
@@ -138,7 +142,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         }
 
         // What a literal sets and the objects the struct refers to (RaycastHit.collider); null = not a value of writable members.
-        private static List<(string name, MemberAccessor member)>? Members(global::Rql.Execution.TypeInfo info)
+        private static List<(string name, MemberAccessor member)>? Members(TypeInfo info)
         {
             if (Plain.TryGetValue(info.Type, out var names) && names != null)
                 return names.Select(n => n.Split('=')).Select(n => (n[0], info.Find(n[n.Length - 1])!)).ToList();
