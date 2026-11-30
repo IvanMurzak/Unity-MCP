@@ -10,6 +10,7 @@
 
 #nullable enable
 using com.IvanMurzak.ReflectorNet;
+using com.IvanMurzak.Unity.MCP.Editor.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Tests;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
@@ -18,5 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
     public class RqlJsonConverterEditorTests : RqlJsonConverterTests
     {
         protected override Reflector CreateReflector() => UnityMcpPluginEditor.Instance.CreateDefaultReflector();
+
+        protected override void ResetEngine() => RqlUnity.Reset();
     }
 }

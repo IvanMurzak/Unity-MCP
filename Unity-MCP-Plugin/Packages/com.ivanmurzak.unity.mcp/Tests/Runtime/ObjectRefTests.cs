@@ -236,6 +236,19 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.IsNull(error);
         }
 
+        [Test]
+        public void AReferenceThisLookupDoesNotTakeSaysSo()
+        {
+            Assert.IsNull(new GameObjectRef { Path = "Root/Child" }.FindObject(out var error));
+            StringAssert.Contains("GameObject path='Root/Child' has no instanceID", error);
+            Assert.IsNull(new GameObjectRef { Name = "Child", AssetPath = "Assets/None.prefab" }.FindObject(out error));
+            StringAssert.Contains("has no instanceID", error);
+            Assert.IsNull(new ComponentRef { Index = 0 }.FindObject(out error));
+            StringAssert.Contains("has no instanceID", error);
+            Assert.IsNull(new AssetObjectRef { AssetPath = "Textures/Hero.png" }.FindAssetObject(out error));
+            StringAssert.Contains("Textures/Hero.png", error);
+        }
+
         [UnityTest]
         public IEnumerator AnAssetPathOrGuid()
         {

@@ -30,7 +30,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
     /// every form RQL takes ([1, 2, 3], "(1, 2, 3)", {"x": 1, …}, unity.find("Name")); writing gives a JSON object of the
     /// members a literal sets ({"x": 1, "y": 2, "z": 3}) and, for a Unity object, its <c>$ref</c> and name, never its graph.
     /// <see cref="UnityMcpPlugin.CreateDefaultReflector"/> has it; another Reflector gets it, before its first use, with
-    /// <c>reflector.JsonSerializer.AddConverter(new RqlJsonConverter())</c>.
+    /// <c>reflector.JsonSerializer.AddConverter(new RqlJsonConverter())</c>. Where a game wants its own converter for such a type:
+    /// <c>reflector.JsonSerializerOptions.Converters.Insert(0, …)</c> or <c>[JsonConverter]</c> on the type.
     /// One converter over object (as ReflectorNet's own): no generic instantiation per type for IL2CPP.
     /// </summary>
     public sealed class RqlJsonConverter : JsonConverter<object>
@@ -79,6 +80,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         public override bool CanConvert(Type typeToConvert)
         {
             var type = Nullable.GetUnderlyingType(typeToConvert) ?? typeToConvert;
+            if (type.IsDefined(typeof(JsonConverterAttribute), false)) return false; // the type says how
             if (typeof(UnityEngine.Object).IsAssignableFrom(type) || Plain.ContainsKey(type)) return true;
             return type.IsValueType && !type.IsEnum && !type.IsPrimitive
                 && type.Namespace is string ns && (ns == "UnityEngine" || ns.StartsWith("UnityEngine.", StringComparison.Ordinal));
@@ -101,10 +103,34 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
             string? error = null;
             bool Evaluate() => Engine.TryEvaluateValue(text, typeToConvert, out result, out error)
                 || (json.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(json.GetRawText(), typeToConvert, out result, out _));
-            // Text may name an object of the scene.
-            var ok = json.ValueKind != JsonValueKind.String && Plain.ContainsKey(type) ? Evaluate() : MainThread.Instance.Run(Evaluate);
+            bool ok;
+            try
+            {
+                // Text may name an object of the scene.
+                if (json.ValueKind == JsonValueKind.String || !Plain.ContainsKey(type)) ok = MainThread.Instance.Run(Evaluate);
+                else
+                {
+                    text = NonFinite(text);
+                    // The names of an enum a curve or a gradient has are read on the main thread once (the Editor's aliases).
+                    try { ok = Evaluate(); }
+                    catch (Exception) when (!MainThread.Instance.IsMainThread) { ok = MainThread.Instance.Run(Evaluate); }
+                }
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                ok = false;
+                error = e.GetBaseException().Message;
+            }
             return ok ? result : throw new JsonException($"{error}. Expected {Engine.Types.Info(type).Description ?? type.Name}");
         }
+
+        // NaN and the infinities as Write gives them, as RQL numbers (it has no literal for them).
+        private static string NonFinite(string json) => json.IndexOf('N') < 0 && json.IndexOf('I') < 0 ? json
+            : json.Replace("\"NaN\"", "(1e300 * 1e300 - 1e300 * 1e300)").Replace("\"-Infinity\"", "(-1e300 * 1e300)").Replace("\"Infinity\"", "(1e300 * 1e300)");
+
+        // Not left to the base class: for an object converter it asks for the converter of the value's type, this one, forever.
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, object value, JsonSerializerOptions options) =>
+            throw new NotSupportedException($"A {value.GetType().Name} cannot be the key of a JSON object");
 
         public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
         {

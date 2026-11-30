@@ -44,9 +44,12 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public static string TakeMany(Vector3[] value) => "got " + string.Join(" ", value.Select(v => v.ToString("F1")));
         public static string TakeColor(Color value) => "got " + value.r + value.g + value.b + value.a;
         public static string TakeRect(Rect value) => "got " + value.width;
-        public static string TakeTarget(GameObject? value) => "got " + (value != null ? value.name : "null");
-        public static string TakeHolder(Holder value) => "got " + value.at.ToString("F1") + " " + value.colors?.Count + " " + (value.target != null ? value.target.name : "null");
+        public static string TakeTarget(GameObject? value) => "got " + NameOf(value);
+        public static string TakeHolder(Holder value) => "got " + value.at.ToString("F1") + " " + value.colors?.Count + " " + NameOf(value.target);
         public static object? Give() => Returned;
+
+        // The call runs on a background thread.
+        static string NameOf(GameObject? value) => com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() => value != null ? value.name : "null");
     }
 
     /// <summary>
@@ -133,7 +136,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual("[{\"x\":1,\"y\":2,\"z\":3},null]", Write(new Vector3?[] { new Vector3(1, 2, 3), null }));
             var odd = new Vector3(float.NaN, float.NegativeInfinity, float.PositiveInfinity);
             Assert.AreEqual("{\"x\":\"NaN\",\"y\":\"-Infinity\",\"z\":\"Infinity\"}", Write(odd));
-            Assert.AreEqual(odd.ToString(), Read("\"(NaN, -Infinity, Infinity)\"", typeof(Vector3))!.ToString());
+            foreach (var form in new[] { Write(odd), "\"(NaN, -Infinity, Infinity)\"", "[\"NaN\", \"-Infinity\", \"Infinity\"]" })
+                Assert.AreEqual(odd.ToString(), Read(form, typeof(Vector3))!.ToString(), form);
             // Every bit of a float (RQL's text has six digits).
             var exact = new Vector3(0.1f, 1f / 3f, 16777217f);
             Assert.IsTrue(exact.Equals(Read(Write(exact), typeof(Vector3))));
@@ -156,6 +160,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             StringAssert.Contains("\"keys\":[{\"time\":0,", json);
             StringAssert.DoesNotContain("tangentMode", json);
             Assert.AreEqual(curve, Read(json, typeof(AnimationCurve)), json);
+            var stepped = new AnimationCurve(new Keyframe(0, 0, 0, float.PositiveInfinity), new Keyframe(1, 1, float.NegativeInfinity, 0));
+            Assert.AreEqual(stepped, Read(Write(stepped), typeof(AnimationCurve)));
         }
 
         [Test]
@@ -211,8 +217,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var points = Enumerable.Range(0, 1000).Select(i => new Vector3(i, i, i)).ToArray();
             var work = Task.Run(() =>
             {
-                Read(Write(AnimationCurve.Linear(0, 0, 1, 1)), typeof(AnimationCurve));
-                Read(Write(new Gradient()), typeof(Gradient));
+                Write(AnimationCurve.Linear(0, 0, 1, 1));
+                Write(new Gradient());
                 return (Vector3[])Read(Write(points), typeof(Vector3[]))!;
             });
             Assert.IsTrue(work.Wait(10000));
@@ -246,31 +252,54 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 var info = typeof(RqlJsonTestMethods).GetMethod(method)!;
                 // As calls arrive: on a background thread.
                 var prompt = RunPrompt.CreateFromStaticMethod(_reflector, method, null, info);
-                var asked = Task.Run(() => MainThreadMethod(() => prompt.Run("1", arguments)));
+                var asked = Task.Run(() => prompt.Run("1", arguments));
                 yield return Wait(asked);
                 var text = string.Concat(asked.Result.Messages.Select(m => m.Content.Text));
                 Assert.AreEqual(ResponseStatus.Success, asked.Result.Status, json + " " + text);
                 Assert.AreEqual(expected, text, json);
 
                 var tool = RunTool.CreateFromStaticMethod(_reflector, null, method, info);
-                var called = Task.Run(() => MainThreadMethod(() => tool.Run("1", arguments)));
+                var called = Task.Run(() => tool.Run("1", arguments));
                 yield return Wait(called);
                 Assert.AreEqual(ResponseStatus.Success, called.Result.Status, json);
                 Assert.AreEqual(expected, called.Result.StructuredContent!["result"]!.GetValue<string>(), json);
             }
         }
 
-        // The test methods read Unity objects (name), so the call itself runs on the main thread.
-        static Task<T> MainThreadMethod<T>(Func<Task<T>> call) => Task.FromResult(com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(() => call().Result));
-
-        [UnityTest]
-        public IEnumerator ArgumentsConvertOnABackgroundThread()
+        [Test]
+        public void AUnityTypeIsNoKey()
         {
-            var tool = RunTool.CreateFromStaticMethod(_reflector, null, "take", typeof(RqlJsonTestMethods).GetMethod(nameof(RqlJsonTestMethods.TakeMany))!);
-            var called = Task.Run(() => tool.Run("1", JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("{\"value\":[[1,2,3],\"(4, 5, 6)\"]}")));
-            yield return Wait(called);
-            Assert.AreEqual("got (1.0, 2.0, 3.0) (4.0, 5.0, 6.0)", called.Result.StructuredContent!["result"]!.GetValue<string>());
+            Assert.Throws<NotSupportedException>(() => Write(new Dictionary<Vector3Int, int> { [Vector3Int.one] = 1 }));
+            Assert.Throws<NotSupportedException>(() => Read("{\"(1, 1, 1)\": 1}", typeof(Dictionary<Vector3Int, int>)));
         }
+
+        [System.Text.Json.Serialization.JsonConverter(typeof(OwnConverter))]
+        class Own : ScriptableObject { }
+
+        class OwnConverter : System.Text.Json.Serialization.JsonConverter<Own>
+        {
+            public override Own Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
+            public override void Write(Utf8JsonWriter writer, Own value, JsonSerializerOptions options) => writer.WriteStringValue("own");
+        }
+
+        [Test]
+        public void ATypeWithItsOwnConverterKeepsIt() => Assert.AreEqual("\"own\"", Write(New(ScriptableObject.CreateInstance<Own>(), "JsonOwn")));
+
+        /// <summary>The first reading of a curve and a gradient on a background thread (their enums' names).</summary>
+        [UnityTest]
+        public IEnumerator CurvesAreReadOnABackgroundThread()
+        {
+            ResetEngine();
+            _reflector = CreateReflector();
+            var curve = "{\"keys\":[{\"time\":0,\"value\":1,\"weightedMode\":\"Both\"}],\"preWrapMode\":\"PingPong\"}";
+            var work = Task.Run(() => ((AnimationCurve)Read(curve, typeof(AnimationCurve))!, (Gradient)Read("{\"mode\":\"Fixed\"}", typeof(Gradient))!));
+            yield return Wait(work);
+            Assert.AreEqual(WrapMode.PingPong, work.Result.Item1.preWrapMode);
+            Assert.AreEqual(WeightedMode.Both, work.Result.Item1.keys[0].weightedMode);
+            Assert.AreEqual(GradientMode.Fixed, work.Result.Item2.mode);
+        }
+
+        protected virtual void ResetEngine() => RqlRuntime.Reset();
 
         [UnityTest]
         public IEnumerator ARefusedArgumentSaysWhy()

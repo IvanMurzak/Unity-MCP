@@ -25,7 +25,11 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
         public static UnityEngine.Object? FindObject(this ObjectRef? objectRef, out string? error)
         {
 #if UNITY_EDITOR
-            return objectRef.OrError(objectRef.FindObject(), typeof(UnityEngine.Object), out error);
+            if (objectRef == null || objectRef.InstanceID != default)
+                return objectRef.OrError(objectRef.FindObject(), typeof(UnityEngine.Object), out error);
+
+            error = NoId(objectRef);
+            return null;
 #else
             return objectRef.FindInPlayer(typeof(UnityEngine.Object), out error);
 #endif
@@ -38,8 +42,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
             if (objectRef == null || found != null)
                 return found;
 
-            if (objectRef.IsValid(out error))
-                error = NotFound(objectRef, ExtensionsRuntimeObjectRef.FindObject(objectRef), type);
+            error = objectRef.InstanceID != default || HasAsset(objectRef)
+                ? NotFound(objectRef, ExtensionsRuntimeObjectRef.FindObject(objectRef), type)
+                : NoId(objectRef);
             return null;
         }
 #else
@@ -51,14 +56,14 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
         internal static UnityEngine.Object? FindInPlayer(this ObjectRef? objectRef, Type type, out string? error)
         {
             error = null;
-            if (objectRef == null || !objectRef.IsValid(out error))
+            if (objectRef == null)
                 return null;
 
             if (objectRef.InstanceID == default)
             {
-                error = objectRef is AssetObjectRef
+                error = HasAsset(objectRef)
                     ? $"{objectRef} cannot be resolved in a built player, which has no asset paths and GUIDs: give the instanceID"
-                    : NotFound(objectRef, null, type);
+                    : NoId(objectRef);
                 return null;
             }
 
@@ -70,6 +75,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
             return null;
         }
 #endif
+
+        // An asset path or GUID, and no hierarchy path or name (a GameObjectRef shows and uses those first).
+        private static bool HasAsset(ObjectRef objectRef) => objectRef is AssetObjectRef asset
+            && (!string.IsNullOrEmpty(asset.AssetPath) || !string.IsNullOrEmpty(asset.AssetGuid))
+            && !(asset is GameObjectRef go && (!string.IsNullOrEmpty(go.Path) || !string.IsNullOrEmpty(go.Name)));
+
+        private static string NoId(ObjectRef objectRef) => objectRef.IsValid(out var error)
+            ? $"{objectRef} has no instanceID, the only thing this lookup takes"
+            : error!;
 
         private static string NotFound(ObjectRef objectRef, UnityEngine.Object? other, Type type) => other != null
             ? $"The object of {objectRef} is a {other.GetType().Name} ('{other.name}'), not a {type.Name}"
