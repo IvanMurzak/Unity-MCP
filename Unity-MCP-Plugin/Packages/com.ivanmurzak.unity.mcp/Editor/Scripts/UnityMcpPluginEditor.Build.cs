@@ -84,7 +84,7 @@ namespace com.IvanMurzak.Unity.MCP
             return this;
         }
 
-        protected override global::Rql.Execution.RqlEngine ValueEngine => Editor.Rql.RqlUnity.Engine;
+        protected override Runtime.Rql.UnityRqlHost ValueHost => Editor.Rql.RqlUnity.Host;
 
         protected override void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
         {

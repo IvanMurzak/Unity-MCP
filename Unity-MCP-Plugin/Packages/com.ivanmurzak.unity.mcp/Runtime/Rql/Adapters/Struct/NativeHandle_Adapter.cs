@@ -89,15 +89,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             foreach (var member in properties)
             {
                 var get = member.Getter;
-                var isValue = member.Type.IsValueType && Nullable.GetUnderlyingType(member.Type) == null;
-                var type = isValue ? typeof(Nullable<>).MakeGenericType(member.Type) : member.Type;
-                var set = member.CanWrite && (writesThrough || !members.Type.IsValueType) ? (Action<object, object?>)member.SetValue : null;
-                members.Add(member.Name, type, o => refersToNothing(o) ? null : get(o), set,
-                    (o, v) => refersToNothing(o) ? "the value refers to nothing (no native object)"
-                        : v == null && isValue ? member.Name + " cannot be null" : null,
-                    member.Description, member.Owning);
-                if (member.ExplicitOnly) members.ExplicitOnly(member.Name);
-                if (member.CopyOnRead) members.CopyOnRead(member.Name);
+                members.Wrap(member.Name, o => refersToNothing(o) ? null : get(o),
+                    validate: (o, v) => refersToNothing(o) ? "the value refers to nothing (no native object)" : null);
             }
         }
     }

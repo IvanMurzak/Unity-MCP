@@ -18,7 +18,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using Rql;
 using Rql.Execution;
 using UnityEngine;
@@ -30,7 +30,7 @@ namespace UnityMcp.RqlSweep
     public abstract class SweepHost
     {
         public abstract RqlEngine Engine { get; }
-        public abstract RqlToolBindingCore Binding { get; }
+        public abstract RqlToolBinding Binding { get; }
 
         /// <summary>The text of <c>rql-schema "type"</c>; null where the tool does not exist.</summary>
         public virtual string? Schema(Type type) => null;
@@ -268,7 +268,7 @@ namespace UnityMcp.RqlSweep
             yield return ("argument", () => Argument(value, type));
             yield return ("json", () =>
             {
-                var converter = new RqlJsonConverter(() => _host.Engine);
+                var converter = new RqlJsonConverter(_host.Binding.Host);
                 if (!converter.CanConvert(type)) return null;
                 var options = new JsonSerializerOptions { IncludeFields = true };
                 options.Converters.Add(converter);

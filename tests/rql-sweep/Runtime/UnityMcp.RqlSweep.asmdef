@@ -7,7 +7,7 @@
     "precompiledReferences": [
         "McpPlugin.dll",
         "McpPlugin.Common.dll",
-        "ReflectorNet.dll",
+        "McpPlugin.Rql.dll",
         "System.Text.Json.dll",
         "Rql.Contracts.dll",
         "Rql.Parser.dll",

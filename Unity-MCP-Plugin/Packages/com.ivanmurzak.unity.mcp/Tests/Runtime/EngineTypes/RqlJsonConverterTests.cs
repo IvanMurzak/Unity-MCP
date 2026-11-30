@@ -19,7 +19,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -354,7 +354,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public void AnyReflectorCanOptIn()
         {
             var reflector = new Reflector();
-            reflector.JsonSerializer.AddConverter(new RqlJsonConverter());
+            reflector.JsonSerializer.AddConverter(new RqlJsonConverter(RqlRuntime.Host));
             Assert.AreEqual("{\"x\":1,\"y\":2,\"z\":3}", JsonSerializer.SerializeToNode(new Vector3(1, 2, 3), reflector.JsonSerializerOptions)!.ToJsonString());
         }
     }

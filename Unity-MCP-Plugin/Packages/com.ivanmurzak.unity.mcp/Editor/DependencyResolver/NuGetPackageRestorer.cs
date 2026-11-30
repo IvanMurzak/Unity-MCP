@@ -88,7 +88,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 // steady state, so Install()'s alreadyOnDisk check then short-
                 // circuits and no re-extraction churn happens. Persist the
                 // rebuilt manifest immediately so subsequent passes see it.
-                if (!File.Exists(NuGetInstallManifest.GetPath(installPath)))
+                var manifestMissing = !File.Exists(NuGetInstallManifest.GetPath(installPath));
+                if (manifestMissing)
                 {
                     var rebuilt = NuGetInstallManifest.TryRebuildFromDisk(installPath);
                     if (rebuilt.Packages.Count > 0)
@@ -104,6 +105,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 foreach (var package in packages)
                     anyChanged |= NuGetPackageInstaller.Install(package, installPath, visitedIds: null, manifest: null);
                 anyChanged |= NuGetPackageInstaller.InstallRemainingPlanned(installPath);
+
+                anyChanged |= NuGetRetiredPackages.Remove(installPath, NuGetConfig.RetiredPackages,
+                    NuGetPackageInstaller.InstalledThisSession.Keys.ToList(), ownsUntracked: manifestMissing);
 
                 // Invalidate assembly cache only after packages may have changed,
                 // so RemoveUnnecessaryPackages sees the current state.

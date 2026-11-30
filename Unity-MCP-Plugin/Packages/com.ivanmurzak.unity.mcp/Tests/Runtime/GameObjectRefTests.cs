@@ -19,7 +19,7 @@ using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Extensions;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;

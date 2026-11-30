@@ -10,7 +10,7 @@
 
 #nullable enable
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using Rql.Execution;
 using UnityEngine;
 
@@ -22,7 +22,7 @@ namespace UnityMcp.RqlSweep
         private sealed class Host : SweepHost
         {
             public override RqlEngine Engine => RqlRuntime.Engine;
-            public override RqlToolBindingCore Binding => RqlRuntime.Binding;
+            public override RqlToolBinding Binding => RqlRuntime.Binding;
         }
 
 #if !UNITY_EDITOR

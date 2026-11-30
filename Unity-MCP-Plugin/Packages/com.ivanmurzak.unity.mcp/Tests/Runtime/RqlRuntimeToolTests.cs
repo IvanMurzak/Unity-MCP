@@ -19,7 +19,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using Rql.Execution;
@@ -137,7 +137,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [Test]
         public void TheBindingIsRql()
         {
-            Assert.IsInstanceOf<RqlToolBindingCore>(_tools.ToolBinding);
+            Assert.IsInstanceOf<RqlToolBinding>(_tools.ToolBinding);
             var listed = _tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == Spawn);
             StringAssert.Contains("SpawnRequest {", listed.Description, "the argument type is described in RQL terms");
             StringAssert.Contains("Vector3", listed.Description);

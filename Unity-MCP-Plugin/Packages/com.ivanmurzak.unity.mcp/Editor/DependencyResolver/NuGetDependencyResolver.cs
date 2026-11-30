@@ -132,10 +132,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// </summary>
         static void RunRestoreAndRefresh()
         {
-            if (NuGetPackageRestorer.AllPackagesInstalled())
+            if (NuGetPackageRestorer.AllPackagesInstalled() && !NuGetRetiredPackages.AnyInstalled())
             {
                 NuGetPluginConfigurator.ConfigureAll();
                 RecompileGate.EnsureReadyDefine();
+                NuGetRetiredPackages.WarnAboutForeign();
                 return;
             }
 

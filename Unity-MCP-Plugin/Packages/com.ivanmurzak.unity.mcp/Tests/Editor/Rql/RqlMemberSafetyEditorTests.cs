@@ -12,7 +12,6 @@
 using System.Linq;
 using com.IvanMurzak.Unity.MCP.Editor.Rql;
 using com.IvanMurzak.Unity.MCP.Editor.Rql.ToolFormat;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
 using com.IvanMurzak.Unity.MCP.Runtime.Tests;
 using NUnit.Framework;
 using Rql.Execution;
@@ -24,7 +23,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql
     public class RqlMemberSafetyEditorTests : RqlMemberSafetyTests
     {
         protected override RqlEngine Engine => RqlUnity.Engine;
-        protected override RqlToolBindingCore Binding => RqlToolBinding.Instance;
+        protected override com.IvanMurzak.McpPlugin.Rql.RqlToolBinding Binding => RqlToolBinding.Instance;
 
         public override void ForgetTheSource() => RqlUnity.Reset();
 

@@ -9,9 +9,9 @@
 */
 
 #nullable enable
+using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.ReflectorNet;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
-using Rql.Execution;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql;
 
 namespace com.IvanMurzak.Unity.MCP
 {
@@ -19,19 +19,20 @@ namespace com.IvanMurzak.Unity.MCP
     {
         /// <summary>
         /// The Reflector McpPlugin runs the tool methods with (MethodWrapper: invocation, parameter plumbing) and serializes
-        /// its own protocol data with. It has ReflectorNet's standard .NET converters only: values of Unity types reach the
-        /// agent and come back through RQL: the tools' data layer (RqlToolBindingCore) or, where no tool binding converts (a
-        /// prompt, a tool run without one), <see cref="RqlJsonConverter"/>.
+        /// its own protocol data with. It has the standard .NET converters only: values of Unity types reach the
+        /// agent and come back through RQL: the tools' data layer (<see cref="RqlToolBinding"/>) or, where no tool binding
+        /// converts (a prompt, a tool run without one), <see cref="RqlJsonConverter"/>.
         /// </summary>
         public Reflector CreateDefaultReflector()
         {
             var reflector = new Reflector();
             reflector.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
-            reflector.JsonSerializer.AddConverter(new RqlJsonConverter(() => ValueEngine));
+            reflector.JsonSerializer.AddConverter(new RqlJsonConverter(ValueHost));
+            ValueHost.UseOptionsOf(reflector);
             return reflector;
         }
 
-        /// <summary>The RQL engine that converts values of Unity types for the default Reflector.</summary>
-        protected virtual RqlEngine ValueEngine => Runtime.Rql.RqlRuntime.Engine;
+        /// <summary>Converts values of Unity types for the default Reflector.</summary>
+        protected virtual UnityRqlHost ValueHost => RqlRuntime.Host;
     }
 }

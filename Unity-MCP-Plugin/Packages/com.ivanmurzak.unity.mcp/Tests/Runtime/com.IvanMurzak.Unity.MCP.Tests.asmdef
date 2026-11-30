@@ -21,9 +21,9 @@
         "Microsoft.Extensions.Logging.Abstractions.dll",
         "Microsoft.AspNetCore.SignalR.Client.dll",
         "Microsoft.AspNetCore.SignalR.Client.Core.dll",
-        "ReflectorNet.dll",
         "McpPlugin.dll",
         "McpPlugin.Common.dll",
+        "McpPlugin.Rql.dll",
         "R3.dll",
         "Rql.Contracts.dll",
         "Rql.Parser.dll",
@@ -33,7 +33,7 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS",
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_55",
+        "UNITY_MCP_DEPS_56",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_EDITOR || UNITY_MCP_RUNTIME"
     ],

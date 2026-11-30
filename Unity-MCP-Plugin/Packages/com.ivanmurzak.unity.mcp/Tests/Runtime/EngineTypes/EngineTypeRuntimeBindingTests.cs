@@ -17,7 +17,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using EngineTypesGame;
 using NUnit.Framework;
 using UnityEngine;
@@ -64,7 +64,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             try
             {
                 var tools = plugin.Tools!;
-                Assert.IsInstanceOf<RqlToolBindingCore>(tools.ToolBinding);
+                Assert.IsInstanceOf<RqlToolBinding>(tools.ToolBinding);
                 var at = new Vector3(1, 2, 3);
                 var area = new Bounds(new Vector3(0, 1, 0), new Vector3(2, 4, 6));
                 foreach (var (tool, json, expected) in new (string, string, object)[]

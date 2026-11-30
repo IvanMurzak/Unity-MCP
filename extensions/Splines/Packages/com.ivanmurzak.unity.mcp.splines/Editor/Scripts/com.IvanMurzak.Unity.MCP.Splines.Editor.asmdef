@@ -18,7 +18,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_55",
+        "UNITY_MCP_DEPS_56",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_MCP_CORE_MATCH"
     ],

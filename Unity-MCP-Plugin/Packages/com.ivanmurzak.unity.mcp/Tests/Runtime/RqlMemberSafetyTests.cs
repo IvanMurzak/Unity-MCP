@@ -15,7 +15,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using NUnit.Framework;
 using Rql;
 using Rql.Execution;
@@ -54,7 +54,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         readonly List<string> _errors = new List<string>();
 
         protected virtual RqlEngine Engine => RqlRuntime.Engine;
-        protected virtual RqlToolBindingCore Binding => RqlRuntime.Binding;
+        protected virtual RqlToolBinding Binding => RqlRuntime.Binding;
 
         [SetUp]
         public void SetUp()

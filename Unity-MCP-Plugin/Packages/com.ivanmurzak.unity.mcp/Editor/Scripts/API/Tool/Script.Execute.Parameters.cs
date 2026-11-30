@@ -234,7 +234,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
         // An expression that failed, e.g. ref("Crate"): a name where ref() takes a $ref; the agent's next step is unity.find.
         static string ErrorText(RqlError e) =>
-            (e.Detail ?? e.Code) + Runtime.Rql.ToolFormat.RqlToolBindingCore.RefByNameHint(MalformedRef(e.Detail));
+            (e.Detail ?? e.Code) + Runtime.Rql.UnityRqlHost.HintForNameInRef(MalformedRef(e.Detail));
 
         // The 'Spawner' of "malformed reference 'Spawner' (expected Type#id …)": a ref that held a name or path, not a $ref.
         static string? MalformedRef(string? detail) =>

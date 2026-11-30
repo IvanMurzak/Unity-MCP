@@ -69,8 +69,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// player that no longer has the plugin's Runtime assembly (CS0246, a failed build). A first-party one is
         /// skipped anyway (it names its plugin release); the move skips a third-party one too, until it is rebuilt
         /// on the extension template.</para>
+        /// <para>56: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "55";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "56";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -123,7 +124,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // whose built-in BCL doesn't override our NuGet install (e.g. Unity 6.5).
             // 6.1.0 drops the unused ModelContextProtocol dep; earlier versions drag in a
             // v10 BCL stack via MCP.Core.1.2.0 that collides with our v8 pins in Unity.
-            // 6.1.1 bumps the transitive ReflectorNet dependency to 5.1.1.
             // 7.1.0 (mcp-authorize g5/g6) adds the shared ServerLaunchArguments launch-arg builder,
             // the AuthOption.token member + LocalTokenMcpStrategy, and the 3-mode configurator — all
             // consumed by the local self-hosted auth path. McpPlugin.Common 7.1.0 follows transitively.
@@ -142,15 +142,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.17.0: AiAgentConfigurator.SupportsTransport (Claude Desktop is stdio-only), GetRestartNotice and
             // AgentConfiguratorSettings.NormalizeLocalHost (portless loopback Server URL repair).
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
-            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.1", includeInBuild: true),
-            // Pinned explicitly so the resolver doesn't drift below the version
-            // bundled in this package. Only McpPlugin's MethodWrapper (tool invocation,
-            // parameter plumbing) and its standard .NET JSON use it: tool values go through RQL.
-            // 5.5.0 (McpPlugin 8.11.1 depends on it) makes ReflectorNet's default MainThread recognize the
-            // main thread by its SynchronizationContext, not managed thread id 1. The plugin replaces
-            // MainThread.Instance with UnityMainThread (MainThreadDispatcher.MainThreadId), so Unity's
-            // main-thread detection, including Unity 7 CoreCLR's id-2 main thread, does not rely on it.
-            new NuGetPackage("com.IvanMurzak.ReflectorNet",                           "5.7.0", includeInBuild: true),
+            // UNRELEASED: McpPlugin and McpPlugin.Rql are -dev packages of MCP-Plugin-dotnet integration/rn-retire 88481e0, Rql of RQL
+            // integration/rn-retire 68ce9a2. Their DLLs are committed to the test projects; release_dependency_guard.py refuses a
+            // release until these are published versions.
+            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.2-dev.88481e0", includeInBuild: true),
+            // RQL as the tools' value layer: UnityRqlHost (Runtime/Rql) tells it what it needs to know of Unity.
+            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "8.26.2-dev.88481e0", includeInBuild: true),
             // SignalR 8.0.33 requires 8.0.6; match the resolved version to avoid repeated restores.
             new NuGetPackage("System.Text.Json",                                      "8.0.6",  includeInBuild: true),
             // Keep SignalR on the patched v8 line (CVE-2026-70159).
@@ -174,7 +171,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
             // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
             // System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.0",  includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.1-dev.68ce9a2", includeInBuild: true),
 
             // --- Editor-only dependencies ---
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
@@ -199,6 +196,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// BCL than Unity's runtime provides).
         /// </summary>
         public static readonly string[] SkipPackages = { };
+
+        /// <summary>
+        /// Packages earlier plugin versions installed and this one does not use: what the resolver installed of them is
+        /// deleted when a project updates (<see cref="NuGetRetiredPackages"/>). Never remove an entry: a project may update
+        /// from any earlier version.
+        /// </summary>
+        public static readonly RetiredPackage[] RetiredPackages =
+        {
+            new RetiredPackage("com.IvanMurzak.ReflectorNet", "ReflectorNet.dll",
+                "its types are part of McpPlugin, under the same namespaces", harmlessSince: "6.0.0"),
+        };
 
         /// <summary>
         /// Target framework priority for selecting DLLs from .nupkg lib/ folders.
