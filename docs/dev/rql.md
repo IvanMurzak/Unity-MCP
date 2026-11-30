@@ -4,7 +4,7 @@ RQL (Reflection Query Language, NuGet package `com.IvanMurzak.Rql`) is the data 
 Editor and in game builds: one query language (`rql-query` / `rql-mutate`) instead of one tool per operation, and the
 value format of every other tool's schema, arguments and result. McpPlugin still invokes tool methods through
 ReflectorNet's MethodWrapper (invocation, parameter plumbing, standard .NET JSON for its own protocol data); there are no
-ReflectorNet converters for Unity types and no `toolFormat` switch (a `"toolFormat"` key in an older config is ignored).
+ReflectorNet converters per Unity type and no `toolFormat` switch (a `"toolFormat"` key in an older config is ignored).
 
 ## Tools
 
@@ -33,6 +33,8 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
   IL2CPP, `Type#id` refs resolved by a scene search), one adapter per file in `Adapters/` (vectors, Color, Quaternion,
   Scene with its member whitelist, the identity / member part of Object, GameObject, Component, Transform …) and
   `ToolFormat/RqlToolBindingCore` (McpPlugin `IToolBinding`: RQL schemas, argument coercion, results as RQL text).
+  `RqlJsonConverter` (in `CreateDefaultReflector`) does the same for what System.Text.Json converts without a binding:
+  prompt arguments, tools run without a binding.
   `UnityMcpPluginRuntime` installs `RqlRuntime.Binding`, so a game's own tools take and return RQL values.
   `Runtime/link.xml` preserves the Rql assemblies and the engine types the adapters configure; a game whose tools read
   other engine components fully adds its own link.xml (e.g. `UnityEngine.CoreModule`).
@@ -64,9 +66,10 @@ sources and literals as soon as it is installed.
 
 `Tests/Editor/Rql/` (adapters one file each, Editor API, skill), `Tests/EditorRqlModules/<Feature>/`,
 `Tests/Runtime/RqlRuntimeToolTests.cs` (a runtime tool with Unity values) and `GameObjectRefTests.cs` (GameObjectRef and
-`ref()` by id, path and name), both in Play Mode and in a player, `Tests/Runtime/EngineTypes/` (tools with engine-type
-parameters and results: every type × shape, wrong values; the Editor's binding and the runtime one run the same cases, known
-gaps are listed as `KnownIssues`). Local run
+`ref()` by id, path and name) and `ObjectRefTests.cs` (ObjectRef / AssetObjectRef by id), all in Play Mode and in a
+player, `Tests/Runtime/EngineTypes/` (tools with engine-type parameters and results: every type × shape, wrong values;
+`RqlJsonConverterTests`: values without a binding; the Editor's binding and the runtime one run the same cases, known gaps
+are listed as `KnownIssues`). Local run
 (project `Unity-Tests/6000.6.7f1`):
 
 ```bash
@@ -74,7 +77,7 @@ U=<Unity 6000.6.7f1 editor>
 "$U" -batchmode -nographics -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform EditMode -testResults results.xml -CI true
 # the runtime tests in a built player (the project's scripting backend: Mono, or IL2CPP). They are behind the player
 # opt-in: run `python commands/extensions.py prepare --project Unity-Tests/6000.6.7f1` first (it adds UNITY_MCP_RUNTIME)
-"$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter "RqlRuntimeToolTests;GameObjectRefTests" -testResults player.xml -CI true
+"$U" -batchmode -projectPath Unity-Tests/6000.6.7f1 -runTests -testPlatform StandaloneWindows64 -testFilter "RqlRuntimeToolTests;GameObjectRefTests;ObjectRefTests" -testResults player.xml -CI true
 ```
 
 With `-nographics` the tests that render (`[RequiresGraphicsDevice]`, category `Graphics`) are ignored; drop it to run them.
