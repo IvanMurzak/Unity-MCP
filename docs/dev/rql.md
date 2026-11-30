@@ -99,7 +99,8 @@ The matrix runs every type in its core shapes; `UNITY_MCP_ENGINE_TYPES_FULL=1` r
 (`Tests/Goldens~`, opt-in; run with `-testFilter EngineType`): `UNITY_MCP_GOLDEN=check` compares what agents read byte for byte (add `UNITY_MCP_ENGINE_TYPES_FULL=1` for all cells),
 `=record` re-records the file of that Unity version and binding (EditMode: editor, PlayMode: runtime), `=record-full` with
 `UNITY_MCP_GOLDEN_DIR=<folder>` writes every text uncut, to diff two sides when a hash differs. Record and check under the same
-RQL pin, project and graphics mode; re-record after any intended change of a text, a rule or a row.
+RQL pin, project and graphics mode (the committed files: the version's `Unity-Tests` project without the extensions, and for 2022.3 without
+their Unity packages (Input System, Splines …) either; `-nographics`); re-record after any intended change of a text, a rule or a row.
 
 With `-nographics` the tests that render (`[RequiresGraphicsDevice]`, category `Graphics`) are ignored; drop it to run them.
 Chain fixtures (`tests/chain-fixtures/`) record the tool list per Unity version; re-record them with
