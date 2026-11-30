@@ -14,8 +14,8 @@
   <assembly fullname="Rql.Execution" preserve="all"/>
 
   <!--
-    Engine members that only RQL's reflection reaches would be stripped from players (IL2CPP strips engine code at every
-    level). Kept for the engine types the plugin's RQL adapters configure (their member lists must exist, e.g. the Scene
+    Engine members that only RQL's reflection reaches would be stripped from players (engine code is stripped at every
+    level but Disabled, which only Mono has). Kept for the engine types the plugin's RQL adapters configure (their member lists must exist, e.g. the Scene
     whitelist) and the values tools pass most. A game whose tools read other engine components fully adds its own
     link.xml, e.g. <assembly fullname="UnityEngine.CoreModule" preserve="all"/> (about 5 MB more on WebGL).
   -->
@@ -59,6 +59,15 @@
     <type fullname="UnityEngine.Gradient" preserve="all"/>
     <type fullname="UnityEngine.GradientColorKey" preserve="all"/>
     <type fullname="UnityEngine.GradientAlphaKey" preserve="all"/>
+  </assembly>
+
+  <!-- Values of other modules: 16 KB of an Android build. (ParticleSystem's would add its whole native module: 620 KB.) -->
+  <assembly fullname="UnityEngine.PhysicsModule" ignoreIfMissing="1">
+    <type fullname="UnityEngine.RaycastHit" preserve="all"/>
+    <type fullname="UnityEngine.ContactPoint" preserve="all"/>
+  </assembly>
+  <assembly fullname="UnityEngine.UnityWebRequestModule" ignoreIfMissing="1">
+    <type fullname="UnityEngine.WWWForm" preserve="all"/>
   </assembly>
 
   <!-- Dependency assemblies in Unity Project -->

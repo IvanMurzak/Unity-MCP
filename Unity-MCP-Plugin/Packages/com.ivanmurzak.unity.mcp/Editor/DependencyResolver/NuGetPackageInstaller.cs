@@ -382,6 +382,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     continue;
                 }
 
+                if (NuGetRetiredPackages.IsRetired(packageId))
+                    continue; // locked: NuGetRetiredPackages tries again
+
                 // Case 1: configured package with a stale version — delete the stale one.
                 if (requiredVersionByPackageId.TryGetValue(packageId, out var requiredVersion))
                 {

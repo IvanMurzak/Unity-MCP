@@ -81,7 +81,7 @@ using UnityEngine.Scripting;
 namespace MyGame
 {
     // No code needed: public fields and properties are the keys of the argument and the members of the result.
-    [Serializable, Preserve]
+    [Serializable]
     public class Item
     {
         public string name = "";
@@ -134,7 +134,7 @@ namespace MyGame
         }
     }
 
-    // The plugin finds every IRqlModule, in the Editor and in a built game. Nothing else names it, so keep it from stripping.
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Only reflection reaches it: see "Built games" below.
     [Preserve]
     public class MyGameRqlModule : IRqlModule
     {
@@ -182,7 +182,7 @@ Cell — a board cell such as "C4"
 </div>
 
 ```text
-shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": 1.25, "at": "C4", "buyer": "unity.find(\"Trader\")"}
+shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": "1.25", "at": "C4", "buyer": "unity.find(\"Trader\")"}
 1 x rope (dry) for 125 at C4 by Trader
 
 shop-offer {"at": "C4"}
@@ -204,7 +204,7 @@ shop-offer {"at": "C4"}
 | `RqlTypeAdapter<T>` در یک `IRqlModule` | کنترل کامل: متنی که عامل می‌خواند، آنچه پذیرفته می‌شود و آنچه نشان داده می‌شود. برای نوع‌هایی که نمی‌توانید تغییر دهید هم |
 
 - **در asmdef خودتان**: به `com.IvanMurzak.Unity.MCP.Runtime` ارجاع دهید و اگر **Override References** روشن است به `McpPlugin.dll`، `McpPlugin.Common.dll`، `System.Text.Json.dll`، `Rql.Contracts.dll` و `Rql.Execution.dll` هم. Define constraint: `UNITY_EDITOR || UNITY_MCP_RUNTIME`.
-- **بازی‌های ساخته‌شده**: ماژول فقط با reflection پیدا می‌شود. با managed stripping در حالت **Medium** یا **High**، مانند بالا ماژول، سازنده‌اش، کلاس ابزار و متدهای ابزار را با `[Preserve]` علامت بزنید، یا کل اسمبلی را با `link.xml` نگه دارید. IL2CPP عضوهای موتور را هم که فقط reflection به آن‌ها می‌رسد حذف می‌کند: افزونه عضوهای نوع‌های مقداری رایج را نگه می‌دارد؛ بقیهٔ آنچه ابزارهایتان نشان می‌دهند را اضافه کنید (`<assembly fullname="UnityEngine.PhysicsModule"><type fullname="UnityEngine.RaycastHit" preserve="all"/></assembly>`).
+- **بازی‌های ساخته‌شده**: فقط reflection به ماژول‌ها، ابزارها و عضوهای کلاس‌های شما می‌رسد. با managed stripping در حالت **Medium** یا **High**، اسمبلی آن‌ها را نگه دارید: یک `Assets/link.xml` با `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (یا نام asmdef خودتان). یا همه را با `[Preserve]` علامت بزنید: ماژول و سازنده‌اش، کلاس ابزار و متدهایش مانند بالا، و هر عضو کلاس‌های مقداری شما. ساخت بازی عضوهای موتور را هم که فقط reflection به آن‌ها می‌رسد حذف می‌کند: افزونه عضوهای نوع‌های مقداری رایج را نگه می‌دارد؛ بقیهٔ آنچه ابزارهایتان نشان می‌دهند را اضافه کنید (`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`).
 - **getterها هنگام نشان دادن مقدار اجرا می‌شوند.** آن‌ها را بدون اثر جانبی، سریع و امن نگه دارید: getterی که چیزی را بارگذاری، ایجاد یا تغییر می‌دهد، این کار را برای هر نتیجه انجام می‌دهد. چنین عضوی را با `[RqlIgnore]` علامت بزنید یا آن را متد کنید.
 - **نخ‌ها**: عددها، boolها، متن‌ها، بردارها، رنگ‌ها و فهرست‌های آن‌ها روی نخ فراخوان تبدیل می‌شوند، پس ابزاری که فقط از این‌ها استفاده می‌کند وقتی نخ اصلی مشغول است هم پاسخ می‌دهد. هر چیز دیگر (کلاس‌های شما، مبدل‌ها، آداپتورها، شیءهای Unity) منتظر نخ اصلی می‌ماند.
 

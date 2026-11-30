@@ -147,7 +147,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 for (var i = 0; i < now.Length; i++)
                     if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
             }
-            if (adapter != null && failures.Count > 0 && failures.All(f => !f.Contains(": console: ") && !f.Contains(": threw ")))
+            if (adapter != null && failures.Count > 0 && failures.All(f => !f.Contains(": console: ") && !f.Contains(": threw ") && !f.Contains(" objects were made or destroyed")))
                 Assert.Ignore($"{adapter} of an installed extension decides how {type} is written: {string.Join("\n", failures)}");
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }

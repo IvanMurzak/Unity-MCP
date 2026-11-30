@@ -12,7 +12,7 @@ Unity-MCP does not use the ReflectorNet package any more. Its JSON, JSON Schema 
 | --- | --- |
 | `using com.IvanMurzak.ReflectorNet.Utils;` (`MainThread`), `…ReflectorNet.Json`, `Reflector`, `MethodWrapper` | Nothing: same namespaces |
 | An asmdef with `"ReflectorNet.dll"` in **Assembly References** (`precompiledReferences`) | It still compiles when `McpPlugin.dll` and `McpPlugin.Common.dll` are listed too. Remove the line |
-| A class derived from `GenericReflectionConverter<T>` or another reflection converter | Error CS0246. Write an `RqlTypeAdapter<T>` in an `IRqlModule`, or a `[JsonConverter]` |
+| A class derived from `GenericReflectionConverter<T>` or another reflection converter | Errors CS0234 / CS0246. Remove `using com.IvanMurzak.ReflectorNet.Converter;` and write an `RqlTypeAdapter<T>` in an `IRqlModule`, or a `[JsonConverter]` |
 | An `IReflectorModule` | Make it an `IRqlModule`. Unity-MCP runs no reflector modules (1.17 did not either) |
 | `SerializedMember` / `SerializedMemberList` as a parameter or result | Your own class, a `Dictionary<string, object>` or a `JsonElement` |
 | `Reflector.Serialize`, `Deserialize`, `TryModify`, `View` … | `reflector.JsonSerializer`, or RQL: `RqlRuntime.Engine.Present(value)` and `TryEvaluateValue(text, type, …)` |
@@ -21,7 +21,7 @@ Unity-MCP does not use the ReflectorNet package any more. Its JSON, JSON Schema 
 
 ## A compiled DLL that nobody can rebuild
 
-Unity does not load a DLL whose references are missing, and player builds with it fail. Add `ReflectorNet.dll` **6.0.0** (NuGet package `com.IvanMurzak.ReflectorNet`, `lib/netstandard2.1`) anywhere under `Assets`, outside `Assets/Plugins/NuGet`. It has no types of its own: it forwards the ones that moved to McpPlugin.
+Unity does not load a DLL whose references are missing, and player builds with it fail. Add `ReflectorNet.dll` **6.0.0** (NuGet package `com.IvanMurzak.ReflectorNet`, `lib/netstandard2.1`) anywhere under `Assets`, outside `Assets/Plugins/NuGet`, which is the plugin's. It has no types of its own: it forwards the ones that moved to McpPlugin.
 
 | The DLL uses | Without 6.0.0 | With 6.0.0 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ An old **5.x** `ReflectorNet.dll` is no substitute: its `MainThread` is not the 
 
 | Message | Cause |
 | --- | --- |
-| `error CS0246: … 'GenericReflectionConverter<>' could not be found` | A removed type. The assembly with that script does not compile; tools of other assemblies work |
+| `error CS0234: … 'Converter' does not exist in the namespace 'com.IvanMurzak.ReflectorNet'`, `error CS0246: … 'GenericReflectionConverter<>' could not be found` | A removed type. The assembly with that script does not compile; tools of other assemblies work |
 | `error CS0433: The type 'MainThread' exists in both …` | A ReflectorNet 5 that the plugin did not install |
 | `[NuGet] '…' is com.IvanMurzak.ReflectorNet, which Unity-MCP does not use any more` | The same: delete that copy, or update it to 6.0.0 |
 | `Assembly '…' will not be loaded due to errors: Unable to resolve reference 'ReflectorNet'` | A DLL compiled against ReflectorNet |

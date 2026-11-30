@@ -47,6 +47,8 @@ def prepare(unity: Path, work: Path, dlls):
         for stale in (project / 'Assets/Plugins/NuGet').glob('*.dll*'):
             if not (source / 'Assets/Plugins/NuGet' / stale.name).exists():
                 stale.unlink()
+        for now in [*(source / 'Assets/Plugins/NuGet').glob('*.meta'), source / 'Assets/Plugins/NuGet/.nuget-installed.json']:
+            copy(now, project / 'Assets/Plugins/NuGet' / now.name)
         generation = extensions.gate_generation((ROOT / extensions.NUGET_CONFIG).read_text(encoding='utf-8'))
         settings = project / 'ProjectSettings/ProjectSettings.asset'
         settings.write_text(re.sub(r'UNITY_MCP_DEPS_[0-9]+', 'UNITY_MCP_DEPS_' + generation, settings.read_text(encoding='utf-8')), encoding='utf-8')

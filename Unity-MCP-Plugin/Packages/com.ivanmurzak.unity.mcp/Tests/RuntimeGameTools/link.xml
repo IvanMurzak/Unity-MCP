@@ -1,0 +1,6 @@
+<linker>
+  <!-- docs/custom-tools.md tells a game to keep the assembly of its value classes: the example is in a test assembly -->
+  <assembly fullname="AiGameDev.EngineTypes.GameTools" ignoreIfMissing="1">
+    <namespace fullname="MyGame" preserve="all"/>
+  </assembly>
+</linker>

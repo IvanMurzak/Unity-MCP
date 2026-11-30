@@ -119,7 +119,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             new Rule(Why.Unsupported, "GameObjectRef: Dictionary<T, string>: arg;PropertyName: Dictionary<T, string>: arg", "a text key is a reference by name, a name"),
             new Rule(Why.Unsupported, "Scene (of an object): *: back", "a Scene's text is not a literal of it"),
             new Rule(Why.Unsupported, "GUIStyle: objects", "reading a GUIStyle makes Unity load its default skin"),
-            new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ContactPoint", "RaycastHit", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule", "WWWForm" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
+            new Rule(Why.KnownIssue, string.Join(";", new[] { "MinMaxCurve", "MinMaxGradient", "Burst", "ParticleSystem.MainModule", "ParticleSystem.EmissionModule", "ParticleSystem.ShapeModule" }.SelectMany(t => new[] { t + ": *: arg", t + ": *: result", t + ": *: back" })),
                 "a player build strips engine members only reflection reaches (the package's link.xml keeps CoreModule values; a game keeps more in its own)", Where.Player),
             new Rule(Why.KnownIssue, "Plane: *: back", ReadOnlyText + " (flipped has a flipped …)", shows: "read-only|{normal:\"(0, 1, 0)\",distance:33,flipped:"),
             new Rule(Why.KnownIssue, "RaycastHit: *: back", ReadOnlyText + " (lightmapCoord throws without a renderer)", shows: "read-only|error(getter-threw)"),

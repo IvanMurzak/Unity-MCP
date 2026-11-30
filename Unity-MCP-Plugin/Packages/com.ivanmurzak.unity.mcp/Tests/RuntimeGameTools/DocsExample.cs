@@ -27,7 +27,7 @@ using UnityEngine.Scripting;
 namespace MyGame
 {
     // No code needed: public fields and properties are the keys of the argument and the members of the result.
-    [Serializable, Preserve]
+    [Serializable]
     public class Item
     {
         public string name = "";
@@ -80,7 +80,7 @@ namespace MyGame
         }
     }
 
-    // The plugin finds every IRqlModule, in the Editor and in a built game. Nothing else names it, so keep it from stripping.
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Only reflection reaches it: see "Built games" below.
     [Preserve]
     public class MyGameRqlModule : IRqlModule
     {

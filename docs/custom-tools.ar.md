@@ -81,7 +81,7 @@ using UnityEngine.Scripting;
 namespace MyGame
 {
     // No code needed: public fields and properties are the keys of the argument and the members of the result.
-    [Serializable, Preserve]
+    [Serializable]
     public class Item
     {
         public string name = "";
@@ -134,7 +134,7 @@ namespace MyGame
         }
     }
 
-    // The plugin finds every IRqlModule, in the Editor and in a built game. Nothing else names it, so keep it from stripping.
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Only reflection reaches it: see "Built games" below.
     [Preserve]
     public class MyGameRqlModule : IRqlModule
     {
@@ -182,7 +182,7 @@ Cell — a board cell such as "C4"
 </div>
 
 ```text
-shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": 1.25, "at": "C4", "buyer": "unity.find(\"Trader\")"}
+shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": "1.25", "at": "C4", "buyer": "unity.find(\"Trader\")"}
 1 x rope (dry) for 125 at C4 by Trader
 
 shop-offer {"at": "C4"}
@@ -204,7 +204,7 @@ shop-offer {"at": "C4"}
 | `RqlTypeAdapter<T>` في `IRqlModule` | تحكم كامل: النص الذي يقرؤه الوكيل، وما يُقبل، وما يُعرض. وكذلك للأنواع التي لا يمكنك تغييرها |
 
 - **في asmdef الخاص بك**: أضف مرجعًا إلى `com.IvanMurzak.Unity.MCP.Runtime`، ومع تفعيل **Override References** أيضًا إلى `McpPlugin.dll` و`McpPlugin.Common.dll` و`System.Text.Json.dll` و`Rql.Contracts.dll` و`Rql.Execution.dll`. ‏Define constraint: ‏`UNITY_EDITOR || UNITY_MCP_RUNTIME`.
-- **الألعاب المبنية**: يُعثر على الوحدة عبر reflection فقط. مع managed stripping بمستوى **Medium** أو **High** ضع `[Preserve]` على الوحدة وبانيها وصنف الأدوات وتوابع الأدوات كما في الأعلى، أو أبقِ التجميعة كلها عبر `link.xml`. يحذف IL2CPP أيضًا أعضاء المحرك التي لا يصل إليها إلا reflection: تُبقي الإضافة أعضاء أنواع القيم الشائعة؛ أضف الباقي مما تعرضه أدواتك (`<assembly fullname="UnityEngine.PhysicsModule"><type fullname="UnityEngine.RaycastHit" preserve="all"/></assembly>`).
+- **الألعاب المبنية**: لا يصل إلى الوحدات والأدوات وأعضاء أصنافك إلا reflection. مع managed stripping بمستوى **Medium** أو **High** أبقِ التجميعة التي هي فيها: ملف `Assets/link.xml` فيه `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (أو اسم asmdef الخاص بك). أو ضع `[Preserve]` على كل شيء: الوحدة وبانيها، وصنف الأدوات وتوابعه كما في الأعلى، وكل عضو في أصناف القيم. تحذف عمليات بناء اللاعب أيضًا أعضاء المحرك التي لا يصل إليها إلا reflection: تُبقي الإضافة أعضاء أنواع القيم الشائعة؛ أضف الباقي مما تعرضه أدواتك (`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`).
 - **تُنفَّذ getters عند عرض القيمة.** اجعلها بلا آثار جانبية وسريعة وآمنة: أي getter يحمّل شيئًا أو ينشئه أو يغيّره يفعل ذلك مع كل نتيجة. ضع `[RqlIgnore]` على مثل هذا العضو أو اجعله تابعًا.
 - **الخيوط**: الأعداد وقيم bool والنصوص والمتجهات والألوان وقوائمها تُحوَّل على الخيط المستدعي، لذا تستجيب الأداة التي تستخدم هذه فقط حتى عندما يكون الخيط الرئيسي مشغولًا. كل ما عدا ذلك (أصنافك والمحوّلات والـ adapters وكائنات Unity) ينتظر الخيط الرئيسي.
 

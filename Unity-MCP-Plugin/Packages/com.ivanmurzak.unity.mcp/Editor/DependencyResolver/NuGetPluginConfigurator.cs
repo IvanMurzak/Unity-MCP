@@ -90,22 +90,25 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// over the runtime roots of <see cref="NuGetConfig.Packages"/>, the cached .nuspec files, the DLLs' own assembly
         /// references and the references of the DLLs outside the install folder that go into player builds.
         /// </summary>
-        internal static List<InstalledDll> ClassifyInstalled()
+        internal static List<InstalledDll> ClassifyInstalled() => ClassifyInstalled(NuGetConfig.InstallPath);
+
+        /// <summary>Test seam: <see cref="ClassifyInstalled()"/> of another install path.</summary>
+        internal static List<InstalledDll> ClassifyInstalled(string installPath)
         {
-            if (!Directory.Exists(NuGetConfig.InstallPath))
+            if (!Directory.Exists(installPath))
                 return new List<InstalledDll>();
 
-            var manifest = NuGetInstallManifest.Load(NuGetConfig.InstallPath);
+            var manifest = NuGetInstallManifest.Load(installPath);
             var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (packageId, entry) in manifest.Packages)
             {
-                if (NuGetRetiredPackages.IsRetired(packageId, entry))
+                if (NuGetRetiredPackages.IsRetired(packageId))
                     continue; // locked until the next reload: its importer stays disabled
                 foreach (var dll in entry.Dlls)
                 {
                     // Unity asset path: forward slashes, relative to the project
-                    var assetPath = Path.Combine(NuGetConfig.InstallPath, dll).Replace('\\', '/');
+                    var assetPath = Path.Combine(installPath, dll).Replace('\\', '/');
                     if (!File.Exists(assetPath))
                         continue;
                     var name = NuGetInstallManifest.AssemblyNameOf(dll);

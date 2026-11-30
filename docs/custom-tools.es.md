@@ -73,7 +73,7 @@ using UnityEngine.Scripting;
 namespace MyGame
 {
     // No code needed: public fields and properties are the keys of the argument and the members of the result.
-    [Serializable, Preserve]
+    [Serializable]
     public class Item
     {
         public string name = "";
@@ -126,7 +126,7 @@ namespace MyGame
         }
     }
 
-    // The plugin finds every IRqlModule, in the Editor and in a built game. Nothing else names it, so keep it from stripping.
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Only reflection reaches it: see "Built games" below.
     [Preserve]
     public class MyGameRqlModule : IRqlModule
     {
@@ -166,7 +166,7 @@ Cell — a board cell such as "C4"
 Dos llamadas y sus resultados:
 
 ```text
-shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": 1.25, "at": "C4", "buyer": "unity.find(\"Trader\")"}
+shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": "1.25", "at": "C4", "buyer": "unity.find(\"Trader\")"}
 1 x rope (dry) for 125 at C4 by Trader
 
 shop-offer {"at": "C4"}
@@ -186,7 +186,7 @@ shop-offer {"at": "C4"}
 | `RqlTypeAdapter<T>` en un `IRqlModule` | Control total: el texto que lee el agente, lo que se acepta y lo que se muestra. También para tipos que no puedes cambiar |
 
 - **En tu propio asmdef**: referencia `com.IvanMurzak.Unity.MCP.Runtime` y, con **Override References** activado, también `McpPlugin.dll`, `McpPlugin.Common.dll`, `System.Text.Json.dll`, `Rql.Contracts.dll` y `Rql.Execution.dll`. Define constraint: `UNITY_EDITOR || UNITY_MCP_RUNTIME`.
-- **Juegos compilados**: el módulo solo se encuentra por reflexión. Con managed stripping **Medium** o **High**, marca con `[Preserve]` el módulo, su constructor, la clase de herramientas y sus métodos, como arriba, o conserva todo el ensamblado con un `link.xml`. IL2CPP también elimina los miembros del motor a los que solo llega la reflexión: el plugin conserva los de los tipos de valor comunes; añade los demás que muestren tus herramientas (`<assembly fullname="UnityEngine.PhysicsModule"><type fullname="UnityEngine.RaycastHit" preserve="all"/></assembly>`).
+- **Juegos compilados**: a los módulos, las herramientas y los miembros de tus clases solo llega la reflexión. Con managed stripping **Medium** o **High**, conserva el ensamblado en el que están: un `Assets/link.xml` con `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>` (o el nombre de tu asmdef). O marca todo con `[Preserve]`: el módulo y su constructor, la clase de herramientas y sus métodos como arriba, y cada miembro de tus clases de valores. Las compilaciones de jugador también eliminan los miembros del motor a los que solo llega la reflexión: el plugin conserva los de los tipos de valor comunes; añade los demás que muestren tus herramientas (`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`).
 - **Los getters se ejecutan al mostrar un valor.** Que no tengan efectos secundarios y sean rápidos y seguros: un getter que carga, crea o cambia algo lo hace en cada resultado. Marca ese miembro con `[RqlIgnore]` o conviértelo en un método.
 - **Hilos**: los números, bools, textos, vectores, colores y sus listas se convierten en el hilo que llama, así que una herramienta que solo los usa responde aunque el hilo principal esté ocupado. Todo lo demás (tus clases, convertidores, adaptadores, objetos de Unity) espera al hilo principal.
 

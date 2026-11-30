@@ -99,6 +99,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             StringAssert.Contains("Force Resolve NuGet DLLs", message);
         }
 
+        [TestCase(true)] // NuGetRetiredPackagesTests: with a manifest, or the resolver's own DLL beside it
+        [TestCase(false)]
+        public void ARetiredPackagesDllThatWasThereBeforeTheFirstInstallIsTheUsers(bool hadFolder)
+        {
+            if (!hadFolder) Directory.Delete(_installDir, true);
+            Publish("McpPlugin", "1.0.0");
+            var dll = Path.Combine(_installDir, NuGetConfig.RetiredPackages[0].Dll);
+            if (hadFolder) File.WriteAllText(dll, "the user's");
+            Assert.IsTrue(Pass(P("McpPlugin", "1.0.0")).changed);
+            Assert.IsTrue(File.Exists(Path.Combine(_installDir, "McpPlugin.dll")));
+            Assert.AreEqual(hadFolder, File.Exists(dll));
+        }
+
         [Test]
         public void LowerVersionRequestedFirst_IsNeverExtracted_AndASecondPassChangesNothing()
         {

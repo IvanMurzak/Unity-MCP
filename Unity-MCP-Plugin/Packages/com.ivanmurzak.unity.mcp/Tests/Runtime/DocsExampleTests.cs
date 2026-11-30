@@ -76,7 +76,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [UnityTest]
         public IEnumerator TheArgumentsReachTheTool()
         {
-            const string Args = "{\"items\": \"[{name: rope, count: 2, Note: \\\"dry\\\"}]\", \"price\": 1.25, \"at\": \"C4\", \"buyer\": \"unity.find(\\\"Trader\\\")\"}";
+            const string Args = "{\"items\": \"[{name: rope, count: 2, Note: \\\"dry\\\"}]\", \"price\": \"1.25\", \"at\": \"C4\", \"buyer\": \"unity.find(\\\"Trader\\\")\"}";
             yield return Call("shop-buy", Args, (status, text) =>
             {
                 Assert.AreEqual(ResponseStatus.Success, status, text);

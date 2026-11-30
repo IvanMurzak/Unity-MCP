@@ -39,8 +39,6 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
             "commands/extensions.py", // the test asmdefs as they were migrated
             ".github/scripts/chain_feed.py", // vendored from the workspace
             "docs/migration-reflectornet.md",
-            "docs/custom-tools", // the link to it, in every language
-            "docs/_sidebar.md",
         };
 
         // Comments the owner of the workflows changes with the release (no CI change in the retirement).
@@ -82,7 +80,7 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
                 foreach (var line in text.Split('\n'))
                 {
                     number++;
-                    if (!Name.IsMatch(line) || Using.IsMatch(line)) continue;
+                    if (!Name.IsMatch(line) || Using.IsMatch(line) || line.Contains("](migration-reflectornet.md)") || line.Contains("](/migration-reflectornet.md)")) continue;
                     if (Comments.Any(c => name.StartsWith(c, StringComparison.Ordinal)) && line.TrimStart().StartsWith('#')) continue;
                     found.Add($"{name}:{number}: {line.Trim()}");
                 }

@@ -48,6 +48,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
 
         string[] Files() => Directory.GetFiles(_dir).Select(f => Path.GetFileName(f)!).Where(f => f != NuGetInstallManifest.FileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
+        bool Listed() => NuGetInstallManifest.Load(_dir).Packages.Keys.Any(NuGetRetiredPackages.IsRetired);
+
         bool Remove() => NuGetRetiredPackages.Remove(_dir, Retired, NuGetRetiredPackages.OwnsUntracked(_dir));
 
         [Test]
@@ -64,13 +66,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         {
             Install(Id, version, dll);
             Install("com.IvanMurzak.McpPlugin", "9.0.0", "McpPlugin.dll");
-            Assert.IsTrue(NuGetRetiredPackages.AnyInstalled(_dir, Retired));
+            Assert.IsTrue(Listed());
 
             Assert.IsTrue(Remove());
 
             CollectionAssert.AreEqual(new[] { "McpPlugin.dll", "McpPlugin.dll.meta" }, Files());
             CollectionAssert.AreEqual(new[] { "com.IvanMurzak.McpPlugin" }, NuGetInstallManifest.Load(_dir).Packages.Keys);
-            Assert.IsFalse(NuGetRetiredPackages.AnyInstalled(_dir, Retired));
+            Assert.IsFalse(Listed());
             Assert.IsFalse(Remove(), "nothing left, so no refresh is asked for again");
         }
 
@@ -97,7 +99,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         {
             Install("com.IvanMurzak.McpPlugin", "9.0.0", "McpPlugin.dll");
             Drop(Dll);
-            Assert.IsFalse(NuGetRetiredPackages.AnyInstalled(_dir, Retired));
+            Assert.IsFalse(Listed());
             Assert.IsFalse(Remove());
             CollectionAssert.Contains(Files(), Dll);
             CollectionAssert.Contains(Files(), Dll + ".meta");
@@ -116,15 +118,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         }
 
         [Test]
-        public void ADllThatWasThereBeforeTheFirstInstallIsTheUsers()
-        {
-            Drop(Dll);
-            Assert.IsFalse(Remove());
-            NuGetPackageRestorer.Restore(_dir, Array.Empty<NuGetPackage>());
-            CollectionAssert.AreEqual(new[] { Dll, Dll + ".meta" }, Files());
-        }
-
-        [Test]
         public void ARestoreRemovesIt()
         {
             Install(Id, "5.7.0", Dll);
@@ -136,10 +129,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         [Test] // ConfigureAll must not enable the importer of a locked file again
         public void ALockedFileIsNotConfigured()
         {
-            Assert.IsTrue(NuGetRetiredPackages.IsRetired(Id, new InstalledPackage("5.7.0", new[] { Dll })));
-            Assert.IsTrue(NuGetRetiredPackages.IsRetired("ReflectorNet", new InstalledPackage("5.1.1", new[] { "ReflectorNet.5.1.1.dll" })));
-            Assert.IsFalse(NuGetRetiredPackages.IsRetired("com.IvanMurzak.McpPlugin", new InstalledPackage("9.0.0", new[] { "McpPlugin.dll" })));
-            Assert.IsFalse(NuGetPluginConfigurator.ClassifyInstalled().Any(d => d.Name == "ReflectorNet"));
+            Assert.IsTrue(NuGetRetiredPackages.IsRetired(Id));
+            Assert.IsTrue(NuGetRetiredPackages.IsRetired("ReflectorNet")); // of a versioned file name
+            Assert.IsFalse(NuGetRetiredPackages.IsRetired("com.IvanMurzak.McpPlugin"));
+            Install(Id, "5.7.0", Dll);
+            Install("com.IvanMurzak.McpPlugin", "9.0.0", "McpPlugin.dll");
+            CollectionAssert.AreEqual(new[] { "McpPlugin" }, NuGetPluginConfigurator.ClassifyInstalled(_dir).Select(d => d.Name));
+            NuGetPackageInstaller.RemoveUnnecessaryPackages(new System.Collections.Generic.Dictionary<string, string>(), _dir, null);
+            Assert.IsTrue(Listed(), "the entry of the locked file stays");
         }
 
         [Test]
@@ -159,9 +156,33 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             Install(Id, "5.7.0", Dll);
             using (File.Open(Path.Combine(_dir, Dll), FileMode.Open, FileAccess.Read, FileShare.Read))
                 Assert.IsFalse(Remove(), "nothing changed, so no refresh (and no reload loop)");
-            Assert.IsTrue(NuGetRetiredPackages.AnyInstalled(_dir, Retired));
+            Assert.IsTrue(Listed());
             Assert.IsTrue(Remove());
             CollectionAssert.IsEmpty(Files());
+        }
+
+        [Test]
+        public void ALockedFileWithoutAManifestIsTriedAgain()
+        {
+            if (Path.DirectorySeparatorChar != '\\') Assert.Ignore("only Windows refuses to delete an open file");
+            Drop(Dll);
+            Drop("McpPlugin.dll");
+            using (File.Open(Path.Combine(_dir, Dll), FileMode.Open, FileAccess.Read, FileShare.Read))
+                Remove();
+            Assert.IsTrue(Listed());
+            Assert.IsTrue(Remove());
+            CollectionAssert.AreEqual(new[] { "McpPlugin.dll", "McpPlugin.dll.meta" }, Files());
+        }
+
+        [Test] // the user put the version that only forwards there
+        public void AHarmlessCopyInPlaceOfTheInstalledOneStays()
+        {
+            Install(Id, "5.7.0", Dll);
+            File.Copy(typeof(UnityEditor.Editor).Assembly.Location, Path.Combine(_dir, Dll), overwrite: true); // any managed DLL: its version is 0.0.0.0
+            var any = new[] { new RetiredPackage(Id, Dll, "its types moved", harmlessSince: "0.0.0.0") };
+            Assert.IsTrue(NuGetRetiredPackages.Remove(_dir, any, ownsUntracked: false));
+            Assert.IsFalse(Listed());
+            CollectionAssert.Contains(Files(), Dll);
         }
 
         [TestCase("Assets/Packages/com.IvanMurzak.ReflectorNet.5.7.0/lib/netstandard2.1/ReflectorNet.dll", "5.7.0.0", true)]
@@ -185,16 +206,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
         [TestCase("McpPlugin", "Assets/Other.dll", false)]
         public void ACompiledDllThatNeedsItIsWarnedAbout(string reference, string other, bool warned)
         {
-            var warning = NuGetRetiredPackages.NeedWarning("Assets/User.dll", new[] { "Assets/User.dll", other }, p => new[] { "netstandard", reference });
+            var warning = NuGetRetiredPackages.NeedWarning("Assets/User.dll", NuGetRetiredPackages.Missing(new[] { "Assets/User.dll", other }), p => new[] { "netstandard", reference });
             Assert.AreEqual(warned, warning != null, warning);
             if (warning != null) StringAssert.Contains("'Assets/User.dll'", warning);
-            Assert.IsNull(NuGetRetiredPackages.NeedWarning("Assets/User.dll", new[] { "Assets/User.dll", other }, p => null), "no managed DLL");
+            Assert.IsNull(NuGetRetiredPackages.NeedWarning("Assets/User.dll", NuGetRetiredPackages.Missing(new[] { "Assets/User.dll", other }), p => null), "no managed DLL");
         }
 
         [Test]
         public void TheInstalledProjectHasNoRetiredPackage()
         {
-            Assert.IsFalse(NuGetRetiredPackages.AnyInstalled(NuGetConfig.InstallPath, NuGetConfig.RetiredPackages));
+            Assert.IsFalse(NuGetInstallManifest.Load(NuGetConfig.InstallPath).Packages.Keys.Any(NuGetRetiredPackages.IsRetired));
             foreach (var retired in NuGetConfig.RetiredPackages)
                 Assert.IsFalse(File.Exists(Path.Combine(NuGetConfig.InstallPath, retired.Dll)), retired.Dll);
         }
