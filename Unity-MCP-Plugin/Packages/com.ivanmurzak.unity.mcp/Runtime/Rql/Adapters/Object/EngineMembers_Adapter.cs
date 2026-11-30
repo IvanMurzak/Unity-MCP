@@ -33,10 +33,39 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             "UnityEngine.Rendering.RTHandle",
         };
 
+        /// <summary>
+        /// Getters that make or change something (a copy of an asset, a component, a material), or log an error outside their
+        /// one valid moment. Read only when named. (Renderer, MeshFilter and Collider: their adapters.)
+        /// </summary>
+        private static readonly Dictionary<string, string[]> Making = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["UnityEngine.EventSystems.BaseInputModule"] = new[] { "input" }, // adds a BaseInput component
+            ["UnityEngine.Rendering.Volume"] = new[] { "profile" }, // sharedProfile is the asset
+            ["TMPro.TMP_Text"] = new[] { "fontMaterial", "fontMaterials" }, // fontSharedMaterial(s) are the assets
+            ["TMPro.TextMeshPro"] = new[] { "mesh", "meshFilter", "canvasRenderer", "depth" }, // adds a MeshFilter and its mesh, a CanvasRenderer
+            ["TMPro.TMP_SubMeshUI"] = new[] { "mesh", "material" },
+            ["TMPro.TMP_SubMesh"] = new[] { "mesh", "meshFilter", "material" },
+            ["UnityEngine.RenderTexture"] = new[] { "colorBuffer", "depthBuffer" }, // creates the texture on the GPU
+            ["UnityEngine.AnimationEvent"] = new[] { "animationState", "animatorStateInfo", "animatorClipInfo" }, // errors outside the event's own call
+            ["UnityEngine.SkinnedMeshRenderer"] = new[] { "bounds", "localBounds" }, // computes and stores them, which marks it changed
+            ["UnityEngine.ParticleSystem"] = new[] { "collision" }, // 2022.3: creates its data, which marks it changed
+            ["UnityEngine.TerrainData"] = new[] { "heightmapTexture", "holesTexture" }, // renders them
+            ["UnityEngine.SocialPlatforms.GameCenter.GameCenterPlatform"] = new[] { "localUser" }, // makes the user's image
+            ["UnityEngine.SocialPlatforms.Impl.Leaderboard"] = new[] { "loading" }, // an error before sign-in
+            ["UnityEngine.UI.Graphic"] = new[] { "materialForRendering" }, // a stencil material under a Mask
+            ["UnityEngine.AI.NavMeshAgent"] = new[] { "remainingDistance", "isStopped" }, // errors off the NavMesh
+        };
+
         public override void ConfigureMembers(MemberTable members)
         {
+            for (var t = members.Type; t != null && t != typeof(object); t = t.BaseType)
+                if (Making.TryGetValue(t.FullName ?? "", out var making))
+                    members.ExplicitOnly(making.Where(members.Contains).ToArray());
             if (IsEngine(members.Type))
+            {
                 members.HideWhere(m => m.Member != null && m.Member.IsDefined(typeof(ObsoleteAttribute), true));
+                NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
+            }
             // Unity.Mathematics: the swizzles (int4.xyzw …) are values of the same types, so showing one value shows 340 per level.
             members.ExplicitOnly(members.Members.Where(m => IsHeavy(m.Type) || members.Type.IsValueType && IsHiddenInCode(m)).Select(m => m.Name).ToArray());
         }

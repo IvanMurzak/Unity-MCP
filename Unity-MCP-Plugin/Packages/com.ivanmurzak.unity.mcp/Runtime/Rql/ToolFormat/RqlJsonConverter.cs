@@ -176,7 +176,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
         // The shortest text that reads back as the same number: System.Text.Json writes 1.23456f as 1.23456001 on Unity's runtimes.
         private static string Shortest(float value)
         {
-            for (int digits = 6; digits < 9; digits++)
+            for (int digits = Math.Abs(value) < 1.17549435E-38f ? 1 : 6; digits < 9; digits++) // fewer only below the normal floats
             {
                 var text = value.ToString("G" + digits, CultureInfo.InvariantCulture);
                 if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back.Equals(value)) return text;
@@ -186,7 +186,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat
 
         private static string Shortest(double value)
         {
-            for (int digits = 15; digits < 17; digits++)
+            for (int digits = Math.Abs(value) < 2.2250738585072014E-308 ? 1 : 15; digits < 17; digits++)
             {
                 var text = value.ToString("G" + digits, CultureInfo.InvariantCulture);
                 if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var back) && back.Equals(value)) return text;

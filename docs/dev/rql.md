@@ -33,6 +33,10 @@ Kept as tools: `script-*`, `tests-run`, `screenshot-*`, `package-*`, `unity-tool
   IL2CPP, `Type#id` refs resolved by a scene search), one adapter per file in `Adapters/` (vectors, Color, Quaternion,
   Scene with its member whitelist, the identity / member part of Object, GameObject, Component, Transform …) and
   `ToolFormat/RqlToolBindingCore` (McpPlugin `IToolBinding`: RQL schemas, argument coercion, results as RQL text).
+  Reading must not change anything: `EngineMembers_Adapter` (every type) makes getters that create, change or log
+  something explicit-only and hides obsolete engine members; structs over a null native pointer, and the types named in
+  `UnityRuntimeModule.NativeHandles`, read as null instead of crashing. A type that crashes is found with
+  `tests/rql-sweep` and gets a rule there plus a case in `Tests/Runtime/RqlMemberSafetyTests.cs`.
   `RqlJsonConverter` (in `CreateDefaultReflector`) does the same for what System.Text.Json converts without a binding:
   prompt arguments, tools run without a binding.
   `UnityMcpPluginRuntime` installs `RqlRuntime.Binding`, so a game's own tools take and return RQL values.

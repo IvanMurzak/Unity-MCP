@@ -68,6 +68,7 @@ namespace UnityMcp.RqlSweep
         private readonly List<string> _logs = new List<string>();
         private readonly string _phase;
         private int _next;
+        private bool _dirtied; // a whole-value operation on the current value changed it
         private string _type = "";
         private object? _value;
 
@@ -217,6 +218,7 @@ namespace UnityMcp.RqlSweep
         private void Implicit(object value)
         {
             _value = value;
+            _dirtied = false;
             foreach (var (op, body) in Whole(value))
                 if (Alive(value)) Op(op, "", () => NoSideEffect(value, body));
         }
@@ -283,7 +285,8 @@ namespace UnityMcp.RqlSweep
             var info = _host.Engine.Types.Info(value.GetType());
             if (info.IsList || info.IsMap) return;
             var before = Snapshot();
-            foreach (var m in info.Members.ToList())
+            bool dirtied = _dirtied;
+            foreach (var m in info.Members.Where(m => m.CanRead).ToList())
             {
                 if (!Alive(value)) return;
                 _value = value;
@@ -297,8 +300,8 @@ namespace UnityMcp.RqlSweep
                 Nested(live, m.Name);
             }
             // Which member left something behind: the same reads again, each on a fresh object and compared.
-            if (Alive(value) && Added(before).Count > 0)
-                foreach (var m in info.Members.ToList())
+            if (Alive(value) && (dirtied || Added(before).Count > 0))
+                foreach (var m in info.Members.Where(m => m.CanRead).ToList())
                 {
                     if (!Alive(value)) return;
                     object? fresh = value;
@@ -328,7 +331,7 @@ namespace UnityMcp.RqlSweep
                 if (!Alive(value)) return;
                 _value = owner;
                 var target = path + ".`" + m.Name + "`";
-                Op("writeOwn", m.Name, () => Run(Source + " | set " + target + " = " + target, true));
+                if (m.CanRead) Op("writeOwn", m.Name, () => Run(Source + " | set " + target + " = " + target, true));
                 if (!Alive(value)) return;
                 if (Default(m.Type) is { } literal) Op("writeDefault", m.Name, () => Run(Source + " | set " + target + " = " + literal, true));
             }
@@ -400,7 +403,11 @@ namespace UnityMcp.RqlSweep
             var problem = body();
             var added = Added(before);
             if (added.Count > 0) problem = Join(problem, "ADDED " + string.Join(", ", added.Take(4).Select(a => a.GetType().Name + " '" + a.name + "' " + a.hideFlags + (_host.Keeps(a) ? " (asset)" : ""))));
-            if (o != null && _host.Changes(o) != changes) problem = Join(problem, "DIRTIED");
+            if (o != null && _host.Changes(o) != changes)
+            {
+                problem = Join(problem, "DIRTIED");
+                _dirtied = true;
+            }
             return problem;
         }
 

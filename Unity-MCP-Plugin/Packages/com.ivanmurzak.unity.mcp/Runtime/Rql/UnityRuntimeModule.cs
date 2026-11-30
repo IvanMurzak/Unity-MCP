@@ -11,7 +11,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using Rql.Execution;
 using UnityEngine;
@@ -43,11 +42,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             ctx.TreatAsObject(typeof(Transform));
 
             // Never expose native pointers / unmanaged views (crash or garbage when read), nor engine plumbing members by type:
-            // cancellation tokens (MonoBehaviour.destroyCancellationToken), TransformHandle (Unity 6.x, every component), the
-            // reflection graph (a Type is shown by its name), and handles that are invalid outside their owner.
+            // cancellation tokens (MonoBehaviour.destroyCancellationToken), TransformHandle (Unity 6.x, every component), and
+            // handles that are invalid outside their owner. Types, methods and assemblies RQL shows by their names itself.
             ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || typeof(MemberInfo).IsAssignableFrom(t) && !typeof(Type).IsAssignableFrom(t)
-                                  || typeof(Assembly).IsAssignableFrom(t) || typeof(Module).IsAssignableFrom(t) || typeof(ParameterInfo).IsAssignableFrom(t)
                                   || ExcludedNames.Contains((t.IsGenericType ? t.GetGenericTypeDefinition().FullName : t.FullName) ?? "")
                                   || (t.IsGenericType && (t.GetGenericTypeDefinition().FullName ?? "").StartsWith("Unity.Collections.Native", StringComparison.Ordinal)));
 
@@ -55,7 +52,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
 
             // UnityEngine.Object family
             ctx.AddAdapter(new EngineMembers_Adapter())
-               .AddAdapter(new System_Type_Adapter())
                .AddAdapter(new UnityEngine_Object_Adapter())
                .AddAdapter(new UnityEngine_GameObject_Adapter())
                .AddAdapter(new UnityEngine_Component_Adapter())
@@ -68,6 +64,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_TextAsset_Adapter());
 #if UNITY_MCP_RQL_PHYSICS
             ctx.AddAdapter(new UnityEngine_Collider_Adapter());
+#endif
+#if UNITY_MCP_RQL_PHYSICS && !UNITY_6000_6_OR_NEWER
+            ctx.AddAdapter(new UnityEngine_ArticulationBody_Adapter());
 #endif
 
             // Structs
@@ -88,9 +87,25 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
             ctx.AddAdapter(new UnityEngine_EntityId_Adapter());
 #endif
 
+            foreach (var name in NativeHandles)
+                if (Type.GetType(name) is { } handle) ctx.AddAdapter(new NativeHandle_Adapter(handle));
+
             // Tool argument types
             ctx.AddAdapter(new AIGD_GameObjectRef_Adapter());
         }
+
+        // Found by the crash sweep (tests/rql-sweep); by name, as most exist in some Unity versions or modules only.
+        private static readonly string[] NativeHandles =
+        {
+            "UnityEngine.Rendering.LocalKeyword, UnityEngine.CoreModule", // isDynamic, 2022.3
+            "UnityEngine.Rendering.LocalKeywordSpace, UnityEngine.CoreModule", // 2022.3
+            "UnityEngine.Audio.ControlContext, UnityEngine.AudioModule", // 6000.6
+            "UnityEngine.Audio.ControlContext+Manual, UnityEngine.AudioModule", // 6000.6
+            "UnityEngine.ModifiableContactPair, UnityEngine.PhysicsModule", // 2022.3
+            "UnityEngine.IntegratedSubsystemDescriptor, UnityEngine.SubsystemsModule", // 2022.3
+            "UnityEngine.IntegratedSubsystem, UnityEngine.SubsystemsModule",
+            "UnityEngine.VFX.VFXSpawnerState, UnityEngine.VFXModule", // 2022.3
+        };
 
         private static readonly HashSet<string> ExcludedNames = new HashSet<string>(StringComparer.Ordinal)
         {

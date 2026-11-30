@@ -43,7 +43,10 @@ namespace UnityMcp.RqlSweep
             public override RqlEngine Engine => RqlUnity.Engine;
             public override RqlToolBindingCore Binding => RqlToolBinding.Instance;
 
-            public override string? Schema(Type type) => RqlUnitySchema.Render(RqlUnity.Engine, type.Name);
+            // The tool's text where it finds the type by its name (for another name it walks all types, for seconds).
+            public override string? Schema(Type type) => UnityTypes.Candidates(type.Name).Contains(type)
+                ? RqlUnitySchema.Render(RqlUnity.Engine, type.Name)
+                : AgentFormat.TypeSchema(RqlUnity.Engine, type, markExplicitOnly: true);
 
             public override Object? Existing(Type type)
             {
@@ -62,7 +65,12 @@ namespace UnityMcp.RqlSweep
 
             public override bool Keeps(Object o) => EditorUtility.IsPersistent(o);
 
-            public override void Clean() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Opening a scene unloads unused assets, which takes a while: not after a type that put nothing there.
+            public override void Clean()
+            {
+                var scene = EditorSceneManager.GetActiveScene();
+                if (scene.rootCount > 0 || scene.isDirty) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
         }
 
         private static RqlSweep? _sweep;

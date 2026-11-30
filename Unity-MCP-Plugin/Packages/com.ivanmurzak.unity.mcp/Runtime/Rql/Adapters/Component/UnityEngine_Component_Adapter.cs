@@ -27,7 +27,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         {
             m.Untyped.Reference("gameObject", "transform");
             m.Add<string>("name", c => c.name, (c, v) => c.name = v, (c, v) => UnityEngine_GameObject_Adapter.ValidateName(v), "the GameObject's name (not empty)")
-             .Add<string>("tag", c => c.tag, (c, v) => c.tag = v, description: "the GameObject's tag (a defined tag)");
+             .Add<string>("tag", c => c.tag, (c, v) => c.tag = v, (c, v) => UnityEngine_GameObject_Adapter.ValidateTag(v), "the GameObject's tag (a defined tag)");
         }
 
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)

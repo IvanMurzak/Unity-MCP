@@ -143,7 +143,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         {
             var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             Assert.IsFalse(scene.isDirty);
-            var builtIn = UnityEngine_Material_EditorAdapter.BuiltinMaterial(UnityEngine_Material_Adapter.DefaultMaterialName);
+            var builtIn = UnityEngine_Material_EditorAdapter.BuiltinMaterial(UnityEngine_Material_EditorAdapter.DefaultMaterialName);
             Assert.IsNotNull(builtIn);
             Assert.IsFalse(scene.isDirty, "resolving the default material dirtied the scene");
             Assert.AreEqual(0, scene.rootCount);
@@ -224,7 +224,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
 
         [Test]
         public void ALegacyNameThatIsTheMainPropertyIsWrittenOnce() =>
-            Assert.IsNull(UnityEngine_Material_Adapter.LegacyAliasOf(_mat, "_Color"), "Standard renders _Color itself");
+            Assert.IsNull(Runtime.Rql.Adapters.UnityEngine_Material_Adapter.LegacyAliasOf(_mat, "_Color"), "Standard renders _Color itself");
 
         // Each case: a shader source, then a check on the material made with it.
         private void WithShader(string source, System.Action check)

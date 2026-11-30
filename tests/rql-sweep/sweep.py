@@ -27,6 +27,7 @@ import extensions  # noqa: E402
 
 HANG_SECONDS = 120
 START_SECONDS = 1800  # the first import of a project
+WHOLE = ('query', 'present', 'presentArray', 'presentList', 'presentClass', 'recurse', 'json')
 
 
 def prepare(unity: Path, work: Path, dlls):
@@ -88,6 +89,15 @@ def last_operation(journal: Path):
     return last, done, started
 
 
+def crashed(log: Path):
+    if not log.exists():
+        return False
+    with log.open('rb') as f:
+        f.seek(max(0, log.stat().st_size - 200_000))
+        tail = f.read()
+        return any(mark in tail for mark in (b'Crash!!!', b'Native Crash Reporting', b'Received signal SIG'))
+
+
 def crash_stack(log: Path):
     text = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
     at = max(text.rfind('Native Crash Reporting'), text.rfind('Crash!!!'), text.rfind('OUTPUTTING STACK TRACE'))
@@ -98,7 +108,8 @@ def sweep(command, out: Path, env):
     journal, skip, crashes = out / 'journal.tsv', out / 'skip.txt', []
     for name in (journal, skip):
         name.unlink(missing_ok=True)
-    (out / 'crashes').mkdir(exist_ok=True)
+    shutil.rmtree(out / 'crashes', ignore_errors=True)
+    (out / 'crashes').mkdir()
     start, run = '', 0
     while True:
         run += 1
@@ -110,6 +121,11 @@ def sweep(command, out: Path, env):
         size, moved, kind = size_before, time.time(), None
         while process.poll() is None:
             time.sleep(0.5)
+            # The crash handler keeps a dead process open for minutes.
+            if kind is None and time.time() - moved > 5 and crashed(log):
+                kind = 'crash'
+                kill(process)
+                break
             now = journal.stat().st_size if journal.exists() else 0
             if now != size:
                 size, moved = now, time.time()
@@ -131,7 +147,9 @@ def sweep(command, out: Path, env):
         (out / 'crashes' / f'{len(crashes):03}.json').write_text(json.dumps(crash, indent=1), encoding='utf-8')
         print(f'{kind}: {last} (exit {process.returncode})', flush=True)
         with skip.open('a', encoding='utf-8') as f:
-            f.write('\t'.join(last) + '\n')
+            # One member breaks every whole-value operation the same way: the single reads that follow name it.
+            for op in WHOLE if last[1] in WHOLE else [last[1]]:
+                f.write('\t'.join([last[0], op, last[2]]) + '\n')
         # A nested value ("Type@Owner.member") is swept again with its owner.
         start = last[0].split('@')[1] if '@' in last[0] else last[0]
         if '@' in last[0]:
