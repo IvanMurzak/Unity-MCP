@@ -192,7 +192,7 @@ def report(out: Path, crashes):
             f.write('\t'.join([*key, findings[key]]) + '\n')
     kinds = collections.Counter()
     for text in findings.values():
-        for word in ('EXC ', 'ERR ', 'THREW ', 'LOG ', 'ADDED ', 'DIRTIED', 'SLOW ', 'REFUSED ', 'NOTSHOWN', 'NOINSTANCE'):
+        for word in ('EXC ', 'ERR ', 'THREW ', 'LOG ', 'ADDED ', 'DIRTIED', 'SLOW ', 'LONG ', 'REFUSED ', 'NOTSHOWN', 'NOINSTANCE'):
             if word in text:
                 kinds[word.strip()] += 1
     data = {'types': len(types), 'instances': len(instances), 'instanceKinds': dict(collections.Counter(instances.values())), 'members': len(members),

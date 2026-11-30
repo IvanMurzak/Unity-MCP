@@ -59,6 +59,7 @@ namespace UnityMcp.RqlSweep
     public sealed class RqlSweep
     {
         private const string Source = "sweep";
+        private const int MaxShown = 20_000; // RQL's budget of a result is 16 KB; markers and the last member come on top
 
         private readonly SweepHost _host;
         private readonly StreamWriter _journal;
@@ -245,7 +246,8 @@ namespace UnityMcp.RqlSweep
         private IEnumerable<(string op, Func<string?> body)> Whole(object value)
         {
             var type = value.GetType();
-            string? Shown(object? v) => _host.Binding.TryPresent(v, out var text) ? GetterError(text) : "NOTSHOWN " + text;
+            string? Shown(object? v) => !_host.Binding.TryPresent(v, out var text) ? "NOTSHOWN " + text
+                : text.Length <= MaxShown ? GetterError(text) : "LONG " + text.Length + (GetterError(text) is { } threw ? " | " + threw : "");
             yield return ("describe", () => Run(Source + " | describe", false));
             yield return ("query", () => Run(Source, false));
             yield return ("present", () => Shown(value));

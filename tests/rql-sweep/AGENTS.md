@@ -13,9 +13,11 @@ python tests/rql-sweep/sweep.py --unity C:/UnityEditor/6000.6.7f1/Editor/Unity.e
 tables, of every loaded type (internal ones too); `--filter <regex>` narrows; `--dlls <folder>` tries a local RQL build.
 
 - Each operation is written to `journal.tsv` BEFORE it runs. When the process ends or stops moving (2 minutes), the last
-  line names what did it; the operation goes to `skip.txt` and a new process continues there. `crashes/` has the stacks.
+  line names what did it (`T`: the engine's loop after that type; 200 ms of types run in one loop); the operation goes to `skip.txt` and a new process continues there. `crashes/` has the stacks.
 - The editor's project is a scratch copy, but it uses this checkout's packages: opening them with another Unity version
   may rewrite `.meta` files, so do not run it from a checkout with unrelated work, and revert such changes.
+- Editor windows and tools are created and read, not written; still, Unity keeps their state in the user's EditorPrefs,
+  which all projects share. Export their registry key first if that matters.
 - To stop it: the two process ids in `<out>/pids.txt`, with their children, and nothing else.
 - `findings.tsv`: what each operation logged (`LOG`: error logs), threw (`THREW`: a getter, `EXC`: out of RQL), left
-  behind (`ADDED` objects, `DIRTIED`) or took (`SLOW`). `(asset)` after an added object: an existing asset was loaded.
+  behind (`ADDED` objects, `DIRTIED`), took (`SLOW`) or showed (`LONG`: the characters of a result over 20 000). `(asset)` after an added object: an existing asset was loaded.
