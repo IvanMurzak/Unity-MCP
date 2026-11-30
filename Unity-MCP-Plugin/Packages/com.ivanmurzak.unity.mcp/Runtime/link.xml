@@ -52,6 +52,10 @@
     <type fullname="UnityEngine.Plane" preserve="all"/>
     <type fullname="UnityEngine.AnimationCurve" preserve="all"/>
     <type fullname="UnityEngine.Keyframe" preserve="all"/>
+    <type fullname="UnityEngine.Pose" preserve="all"/>
+    <type fullname="UnityEngine.RangeInt" preserve="all"/>
+    <type fullname="UnityEngine.Resolution" preserve="all"/>
+    <type fullname="UnityEngine.RefreshRate" preserve="all"/>
     <type fullname="UnityEngine.LayerMask" preserve="all"/>
     <type fullname="UnityEngine.Gradient" preserve="all"/>
     <type fullname="UnityEngine.GradientColorKey" preserve="all"/>
