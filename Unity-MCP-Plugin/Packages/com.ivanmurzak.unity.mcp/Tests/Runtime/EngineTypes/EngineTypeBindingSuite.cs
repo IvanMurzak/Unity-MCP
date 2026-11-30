@@ -128,7 +128,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         [UnityTest]
         public IEnumerator Matrix([ValueSource(typeof(EngineTypeMatrix), nameof(EngineTypeMatrix.Types))] string type)
         {
-            if (ForeignAdapter(type) is string adapter) Assert.Ignore($"{adapter} of an installed extension decides how {type} is written");
+            var adapter = ForeignAdapter(type);
             LogAssert.ignoreFailingMessages = true; // refusals are logged as errors; the console is checked below
             _tools.Clear();
             var failures = new List<string>();
@@ -147,17 +147,23 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
                 for (var i = 0; i < now.Length; i++)
                     if (now[i] != objects[i]) failures.Add($"{type}: {now[i] - objects[i]} {Counted[i].Name} objects were made or destroyed");
             }
+            if (adapter != null && failures.Count > 0 && failures.All(f => !f.Contains(": console: ") && !f.Contains(": threw ")))
+                Assert.Ignore($"{adapter} of an installed extension decides how {type} is written: {string.Join("\n", failures)}");
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
-        /// <summary>An adapter of another package for the row's type or a member of it (the ParticleSystem extension's MinMaxCurve): the rows are the plugin's own forms.</summary>
+        // The types our extensions have adapters of. Another adapter that changes a row fails it.
+        static readonly string[] OfExtensions = { "UnityEngine_Animation", "UnityEngine_Keyframe_", "UnityEngine_Animator_", "UnityEngine_MinMax", "UnityEngine_ParticleSystem_", "MainModule", "EmissionModule", "ShapeModule", "Burst" };
+
+        /// <summary>An adapter of one of our extensions for the row's type or a member of it (the ParticleSystem extension's MinMaxCurve): the rows are the plugin's own forms.</summary>
         string? ForeignAdapter(string type)
         {
             var info = ValueEngine.Types.Info(EngineTypeMatrix.Row(type).ValueType);
             return info.ImplicitMembers.Select(m => ValueEngine.Types.Info(m.Type)).Prepend(info).SelectMany(i => i.Adapters)
                 .FirstOrDefault(a => a.GetType().Assembly.GetName().Name is var name && name.StartsWith("com.IvanMurzak.Unity.MCP.", StringComparison.Ordinal)
                     && !name.StartsWith("com.IvanMurzak.Unity.MCP.Editor", StringComparison.Ordinal) && !name.StartsWith("com.IvanMurzak.Unity.MCP.Runtime", StringComparison.Ordinal)
-                    && !name.StartsWith("com.IvanMurzak.Unity.MCP.Tests", StringComparison.Ordinal))?.Name;
+                    && !name.StartsWith("com.IvanMurzak.Unity.MCP.Tests", StringComparison.Ordinal)
+                    && OfExtensions.Any(a.GetType().Name.StartsWith))?.GetType().Name;
         }
 
         // RQL's own limit is 64 KB of items.
@@ -455,12 +461,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             return (response.Status, string.Join("\n", response.Content.Select(c => c.Text)));
         }
 
-        protected static IEnumerator Wait(Task task)
-        {
-            var until = Time.realtimeSinceStartup + 30;
-            while (!task.IsCompleted && Time.realtimeSinceStartup < until) yield return null;
-            Assert.IsTrue(task.IsCompleted, "the tool call finished");
-        }
+        protected static IEnumerator Wait(Task task) => RqlRuntimeToolTests.Wait(task);
 
         protected static void AssertSame(object? expected, object? actual, string context) =>
             Assert.IsTrue(Same(expected, actual), $"{context}: expected {Show(expected)}, the method received {Show(actual)}");

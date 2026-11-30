@@ -339,20 +339,15 @@ def check_extension(
                 else:
                     m_text = manifest.read_text(encoding="utf-8", errors="replace")
                     pkgs = (_read_json(manifest) or {}).get("packages") or {}
-                    got_mcp = (pkgs.get(MCPPLUGIN_PKG_ID) or {}).get("version")
-                    got_rql = (pkgs.get(MCPPLUGIN_RQL_PKG_ID) or {}).get("version")
-                    if got_mcp != expected_mcpplugin:
-                        mcp_line = _key_line(m_text, MCPPLUGIN_PKG_ID)
-                        v_line = _key_line(m_text, "version", after=mcp_line or 0) or mcp_line
+                    for package_id, name in ((MCPPLUGIN_PKG_ID, "McpPlugin"), (MCPPLUGIN_RQL_PKG_ID, "McpPlugin.Rql")):
+                        got = (pkgs.get(package_id) or {}).get("version")
+                        if got == expected_mcpplugin:
+                            continue
+                        line = _key_line(m_text, package_id)
+                        v_line = _key_line(m_text, "version", after=line or 0) or line
                         violations.append(Violation(
                             "C5", _loc(manifest, ext_root, v_line),
-                            f"McpPlugin {got_mcp!r} != expected Y={expected_mcpplugin!r}"))
-                    if got_rql != expected_mcpplugin:
-                        rql_line = _key_line(m_text, MCPPLUGIN_RQL_PKG_ID)
-                        v_line = _key_line(m_text, "version", after=rql_line or 0) or rql_line
-                        violations.append(Violation(
-                            "C5", _loc(manifest, ext_root, v_line),
-                            f"McpPlugin.Rql {got_rql!r} != expected Y={expected_mcpplugin!r}"))
+                            f"{name} {got!r} != expected Y={expected_mcpplugin!r}"))
             # C6 — DLL presence (independent of version; not degraded).
             for dll in ("McpPlugin.dll", "McpPlugin.Rql.dll"):
                 if not (nuget_dir / dll).is_file():

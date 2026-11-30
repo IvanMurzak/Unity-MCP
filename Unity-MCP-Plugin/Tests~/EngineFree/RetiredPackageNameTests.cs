@@ -10,6 +10,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -43,18 +44,18 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
         // Comments the owner of the workflows changes with the release (no CI change in the retirement).
         static readonly string[] Comments = { ".github/workflows/" };
 
-        static IEnumerable<string> Files(string root)
+        // What git has or would add, so a build folder or a developer's own files are not read.
+        static string[] Files(string root)
         {
-            var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".git", "node_modules", "Library", "Temp", "Logs", "obj", "bin", "dist", "UserSettings", "prerelease-packages", "TestResults" };
-            var folders = new Stack<string>(new[] { root });
-            while (folders.Count > 0)
+            var info = new ProcessStartInfo("git", "-c core.quotepath=off ls-files -z --cached --others --exclude-standard")
             {
-                var folder = folders.Pop();
-                foreach (var inner in Directory.GetDirectories(folder))
-                    if (!skip.Contains(Path.GetFileName(inner))) folders.Push(inner);
-                foreach (var file in Directory.GetFiles(folder))
-                    yield return file;
-            }
+                WorkingDirectory = root, RedirectStandardOutput = true, UseShellExecute = false, StandardOutputEncoding = System.Text.Encoding.UTF8,
+            };
+            using var git = Process.Start(info)!;
+            var names = git.StandardOutput.ReadToEnd().Split('\0', StringSplitOptions.RemoveEmptyEntries);
+            git.WaitForExit();
+            Assert.Equal(0, git.ExitCode);
+            return names.Where(n => File.Exists(Path.Combine(root, n))).ToArray(); // deleted and not committed yet
         }
 
         static string Root([CallerFilePath] string path = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", ".."));
@@ -66,16 +67,17 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
             Assert.True(File.Exists(Path.Combine(root, "server.json")), root);
             var found = new List<string>();
             var seen = 0;
-            foreach (var file in Files(root))
+            foreach (var name in Files(root))
             {
-                var name = Path.GetRelativePath(root, file).Replace('\\', '/');
                 if (Regex.IsMatch(name, "ReflectorNet", RegexOptions.IgnoreCase) && !Allowed.Any(a => name.StartsWith(a, StringComparison.Ordinal)))
                     found.Add(name);
                 if (!Regex.IsMatch(name, @"\.(cs|md|py|yml|yaml|json|mjs|js|ts|tsx|csproj|props|targets|asmdef|asmref|xml|lock|txt|html|uxml|uss|sh|bat|ps1|meta|asset)$")) continue;
                 if (Path.GetFileName(name) == "CHANGELOG.md" || Allowed.Any(a => name.StartsWith(a, StringComparison.Ordinal))) continue;
                 seen++;
+                var text = File.ReadAllText(Path.Combine(root, name));
+                if (!text.Contains("ReflectorNet", StringComparison.OrdinalIgnoreCase)) continue;
                 var number = 0;
-                foreach (var line in File.ReadLines(file))
+                foreach (var line in text.Split('\n'))
                 {
                     number++;
                     if (!Name.IsMatch(line) || Using.IsMatch(line)) continue;
