@@ -234,7 +234,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public void APrefabAssetIsFoundByItsId()
         {
             var prefab = Resources.Load<GameObject>(PrefabName);
-            Assert.IsNotNull(prefab);
+            // Not Assert.IsNotNull: in a 6000.6 player the first asset has EntityId index 0, which it takes for null.
+            Assert.IsTrue(prefab != null);
             Assert.AreSame(prefab, ById(prefab));
         }
 
