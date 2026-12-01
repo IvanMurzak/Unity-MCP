@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
 ### Changed (BREAKING)
 
 - **The ReflectorNet package is gone.** Its JSON, JSON Schema and main-thread code is part of McpPlugin under the same
@@ -9,7 +11,7 @@
   converters, `IReflectorModule` with `Reflector.Converters`) has no successor but RQL. What to change in a project:
   `docs/migration-reflectornet.md`.
   - The resolver deletes the `ReflectorNet.dll` it installed (with its `.meta` and manifest entry) and installs
-    `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_59`). It never touches a copy it did not install: it warns about that one,
+    `McpPlugin.Rql.dll` (gate `UNITY_MCP_DEPS_60`). It never touches a copy it did not install: it warns about that one,
     and about a compiled DLL that still needs ReflectorNet.
   - An asmdef that lists `ReflectorNet.dll` still compiles when it lists `McpPlugin.dll` and `McpPlugin.Common.dll` too.
     A compiled DLL built against ReflectorNet is not loaded, and
@@ -25,6 +27,10 @@
   denied member holds (`[RqlReadOnly] List<int> L`: `set L[0] = 1`) is refused like the member itself; a get-only collection
   is still edited in place. A `set` of a part of what the same statement assigned is refused. Destroyed objects used as
   dictionary keys show as `null`, records used as keys show their `$ref` or members.
+
+## Before 2.0.0 (not split by release)
+
+### Changed (BREAKING)
 
 - **Unity-MCP is no longer in player builds by default.** A player build contains none of its code (the plugin's and
   the extensions' Runtime assemblies) and none of its NuGet DLLs unless `UNITY_MCP_RUNTIME` is defined for that build.

@@ -37,7 +37,7 @@
          if they drift from NuGetConfig.Packages, so a missed bump cannot silently leave this suite
          testing yesterday's DLLs. McpPlugin is what makes this project a NuGet-mode consumer of the
          framework, which is also what lets a workspace-source override chain reach it. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.cfb99ed" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.0" />
   </ItemGroup>
 
   <!-- Pin-parity plumbing (see NuGetPinGateTests): export the DECLARED pins as assembly metadata, so

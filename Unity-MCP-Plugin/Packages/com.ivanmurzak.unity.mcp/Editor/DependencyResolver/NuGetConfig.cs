@@ -71,7 +71,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// on the extension template.</para>
         /// <para>59: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "59";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "60";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -145,9 +145,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // UNRELEASED: McpPlugin and McpPlugin.Rql are -dev packages of MCP-Plugin-dotnet integration/rn-retire cfb99ed, Rql of RQL
             // integration/rn-retire 693e3df. Their DLLs are committed to the test projects; release_dependency_guard.py refuses a
             // release until these are published versions.
-            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "8.26.2-dev.cfb99ed", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "9.0.0", includeInBuild: true),
             // RQL as the tools' value layer: UnityRqlHost (Runtime/Rql) tells it what it needs to know of Unity.
-            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "8.26.2-dev.cfb99ed", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "9.0.0", includeInBuild: true),
             // SignalR 8.0.33 requires 8.0.6; match the resolved version to avoid repeated restores.
             new NuGetPackage("System.Text.Json",                                      "8.0.6",  includeInBuild: true),
             // Keep SignalR on the patched v8 line (CVE-2026-70159).
@@ -171,7 +171,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
             // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
             // System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.5.1-dev.693e3df", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.6.0", includeInBuild: true),
 
             // --- Editor-only dependencies ---
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),
