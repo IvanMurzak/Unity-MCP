@@ -117,10 +117,11 @@ def validate(root=ROOT):
                 source = (package / name).read_bytes()
                 if name.endswith('.asmdef'):
                     # Keep migration provenance immutable. Only the opt-out constraint and the player opt-in
-                    # constraint are permitted; removing their exact added bytes must recover the original test
-                    # assembly definition.
+                    # constraint are permitted, and the retired ReflectorNet.dll reference replaced where it stood;
+                    # undoing exactly that must recover the original test assembly definition.
                     source = re.sub(rb',\r?\n[ \t]*"(?:!UNITY_MCP_EXCLUDE_FROM_COMPILATION|UNITY_EDITOR \|\| UNITY_MCP_RUNTIME)"',
                                     b'', source)
+                    source = source.replace(b'"McpPlugin.Rql.dll"', b'"ReflectorNet.dll"')
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
         installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})

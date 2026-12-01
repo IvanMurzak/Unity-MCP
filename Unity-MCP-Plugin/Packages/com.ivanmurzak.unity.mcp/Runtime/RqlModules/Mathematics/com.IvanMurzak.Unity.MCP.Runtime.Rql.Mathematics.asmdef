@@ -1,0 +1,34 @@
+{
+    "name": "com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics",
+    "rootNamespace": "",
+    "references": [
+        "com.IvanMurzak.Unity.MCP.Runtime",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "System.Text.Json.dll",
+        "Rql.Contracts.dll",
+        "Rql.Parser.dll",
+        "Rql.Execution.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_MCP_READY",
+        "UNITY_MCP_DEPS_59",
+        "UNITY_MCP_RQL_MATHEMATICS",
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
+        "UNITY_EDITOR || UNITY_MCP_RUNTIME"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.mathematics",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_RQL_MATHEMATICS"
+        }
+    ],
+    "noEngineReferences": false
+}

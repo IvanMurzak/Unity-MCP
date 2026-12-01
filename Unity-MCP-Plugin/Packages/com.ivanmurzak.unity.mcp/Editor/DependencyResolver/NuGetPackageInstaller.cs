@@ -115,6 +115,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             return selection.Select(e => $"{e.Key}:{e.Value}").Where(failed.ContainsKey).Select(k => failed[k]).ToList();
         }
 
+        /// <summary>Whether every planned package is installed at its planned version (a failed extraction is logged and skipped).</summary>
+        internal static bool AllPlannedInstalled => plannedVersions.All(p => installedThisSession.TryGetValue(p.Key, out var version) && CompareVersions(version, p.Value) >= 0);
+
         static List<NuGetPackage> Dependencies(NuGetPackage package, Dictionary<string, List<NuGetPackage>> deps, Dictionary<string, string> failed)
         {
             var key = $"{package.Id}:{package.Version}";
@@ -381,6 +384,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     anyRemoved = true;
                     continue;
                 }
+
+                if (NuGetRetiredPackages.IsRetired(packageId))
+                    continue; // locked: NuGetRetiredPackages tries again
 
                 // Case 1: configured package with a stale version — delete the stale one.
                 if (requiredVersionByPackageId.TryGetValue(packageId, out var requiredVersion))

@@ -11,7 +11,7 @@
 #nullable enable
 using System.Linq;
 using com.IvanMurzak.Unity.MCP.Editor.Rql;
-using com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics;
+using com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics;
 using NUnit.Framework;
 using Rql;
 using Rql.Execution;

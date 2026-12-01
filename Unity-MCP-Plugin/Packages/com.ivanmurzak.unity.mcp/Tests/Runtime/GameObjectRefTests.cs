@@ -19,7 +19,7 @@ using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Extensions;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
@@ -234,7 +234,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public void APrefabAssetIsFoundByItsId()
         {
             var prefab = Resources.Load<GameObject>(PrefabName);
-            Assert.IsNotNull(prefab);
+            // Not Assert.IsNotNull: in a 6000.6 player the first asset has EntityId index 0, which it takes for null.
+            Assert.IsTrue(prefab != null);
             Assert.AreSame(prefab, ById(prefab));
         }
 

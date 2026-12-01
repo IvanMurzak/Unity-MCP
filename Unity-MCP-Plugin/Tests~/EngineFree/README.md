@@ -96,11 +96,11 @@ and still require Unity.
 
 ## The two pin locations
 
-`EngineFree.csproj` consumes `com.IvanMurzak.McpPlugin` and `com.IvanMurzak.ReflectorNet` from NuGet
-at the **same versions** the resolver installs into a consumer project
+`EngineFree.csproj` consumes `com.IvanMurzak.McpPlugin` from NuGet
+at the **same version** the resolver installs into a consumer project
 (`Editor/DependencyResolver/NuGetConfig.cs`). That makes this csproj a **second pin location** the
 release train must bump. Never bump it here by hand and never let it drift:
-`NuGetPinGateTests.PinnedPackageVersions_MatchNuGetConfig` compares the declared versions (exported
+`NuGetPinGateTests.PinnedPackageVersions_MatchNuGetConfig` compares the declared version (exported
 as assembly metadata from the real `PackageReference` items, so the guard cannot drift from the
 csproj) against `NuGetConfig.Packages`, and a missed bump fails loudly instead of leaving this suite
 silently testing yesterday's DLLs.
@@ -113,7 +113,7 @@ The project is a NuGet consumer with **no** `UseWorkspaceSources` property of it
 locally against a throwaway feed of repacked `-ws.g<sha8>` packages:
 
 - `obj/project.assets.json` resolves `com.IvanMurzak.McpPlugin/8.3.0-ws.g9c0e11d2`,
-  `com.IvanMurzak.McpPlugin.Common/8.3.0-ws.g9c0e11d2`, `com.IvanMurzak.ReflectorNet/5.4.0-ws.g1dff5501`.
+  `com.IvanMurzak.McpPlugin.Common/8.3.0-ws.g9c0e11d2`.
 - All 44 tests pass against those packages, and again with `-p:Version=8.3.0-ws.g9c0e11d2` — the
   `<Compile Include>` links are unaffected by either.
 - The pin-parity test stays GREEN under the override, because the assembly metadata captures the

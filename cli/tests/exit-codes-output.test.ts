@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { CLI_PATH } from './helpers/cli.js';
+import { closedPort } from './helpers/closed-port.js';
 import { formatEnvelope } from '../src/utils/output.js';
 import { EXIT_CODE_DESCRIPTIONS, ExitCode } from '../src/utils/exit-codes.js';
 import { canStartEditor, classifyToolFailure } from '../src/commands/run-tool-builder.js';
@@ -173,11 +174,13 @@ describe('CLI exit codes and formats', () => {
     expect(envelope.data.exitCodes.map((e: { code: number }) => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
-  it('status --format json on an unreachable project: one envelope on stdout, exit 7', () => {
+  it('status --format json on an unreachable project: one envelope on stdout, exit 7', async () => {
+    // A closed local port: without --url the live cloud is asked too, whose answer depends on this machine's account.
+    const port = await closedPort();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unity-mcp-status-json-'));
     try {
       fs.mkdirSync(path.join(dir, 'Assets'));
-      const { exitCode, stdout } = runCli(['status', dir, '--format', 'json', '--timeout', '300']);
+      const { exitCode, stdout } = runCli(['status', dir, '--url', `http://127.0.0.1:${port}`, '--format', 'json', '--timeout', '300']);
       expect(exitCode).toBe(7);
       const envelope = JSON.parse(stdout);
       expect(envelope).toMatchObject({ success: false, command: 'status', errors: [{ code: 'UNREACHABLE' }] });

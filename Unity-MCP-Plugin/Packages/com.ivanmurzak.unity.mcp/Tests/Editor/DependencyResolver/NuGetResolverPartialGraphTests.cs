@@ -42,6 +42,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             Directory.CreateDirectory(_installDir);
             _feed.Clear();
             _requests.Clear();
+            _planned.Clear();
             _realDownload = NuGetPackageInstaller.DownloadPackage;
             NuGetPackageInstaller.DownloadPackage = package =>
             {
@@ -97,6 +98,63 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.DependencyResolverTests
             var message = NuGetPackageRestorer.FailureMessage(failures);
             StringAssert.Contains("Fake.Missing 1.0.0", message);
             StringAssert.Contains("Force Resolve NuGet DLLs", message);
+        }
+
+        [TestCase(true)] // NuGetRetiredPackagesTests: with a manifest, or the resolver's own DLL beside it
+        [TestCase(false)]
+        public void ARetiredPackagesDllThatWasThereBeforeTheFirstInstallIsTheUsers(bool hadFolder)
+        {
+            if (!hadFolder) Directory.Delete(_installDir, true);
+            Publish("McpPlugin", "1.0.0");
+            var dll = Path.Combine(_installDir, NuGetConfig.RetiredPackages[0].Dll);
+            if (hadFolder) File.WriteAllText(dll, "the user's");
+            Assert.IsTrue(Pass(P("McpPlugin", "1.0.0")).changed);
+            Assert.IsTrue(File.Exists(Path.Combine(_installDir, "McpPlugin.dll")));
+            Assert.AreEqual(hadFolder, File.Exists(dll));
+        }
+
+        [Test] // its replacement did not arrive: without both, every script that uses its types fails to compile
+        public void ARetiredPackageStaysWhileAPackageFailsToInstall()
+        {
+            Publish("McpPlugin", "1.0.0");
+            Publish("McpPlugin", "2.0.0");
+            Assert.IsTrue(Pass(P("McpPlugin", "1.0.0")).changed);
+            var retired = NuGetConfig.RetiredPackages[0];
+            var dll = Path.Combine(_installDir, retired.Dll);
+            File.WriteAllText(dll, "installed");
+            var manifest = NuGetInstallManifest.Load(_installDir);
+            manifest.Packages[retired.Id] = new InstalledPackage("5.7.0", new[] { retired.Dll });
+            NuGetInstallManifest.Save(_installDir, manifest);
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // the failure is logged
+            NuGetPackageInstaller.DownloadPackage = p => p.Version == "2.0.0" && !_planned.Add(p.Id) ? throw new IOException("in use") : _feed[p.ToString()];
+
+            Pass(P("McpPlugin", "2.0.0"));
+            Assert.IsTrue(File.Exists(dll), "kept");
+
+            NuGetPackageInstaller.DownloadPackage = p => _feed[p.ToString()];
+            Assert.IsTrue(Pass(P("McpPlugin", "2.0.0")).changed);
+            Assert.AreEqual("2.0.0", InstalledVersion("McpPlugin"));
+            Assert.IsFalse(File.Exists(dll), "goes with the install that succeeds");
+        }
+
+        readonly HashSet<string> _planned = new(); // the planning's fetch succeeds, the install's does not
+
+        [Test] // the first Install writes a manifest: an Editor that ends before the removal must not make the DLL the user's
+        public void AnInterruptedRestoreStillOwnsTheRetiredDllOfAProjectWithoutAManifest()
+        {
+            var retired = NuGetConfig.RetiredPackages[0];
+            var dll = Path.Combine(_installDir, retired.Dll);
+            File.WriteAllText(dll, "installed");
+            File.WriteAllText(Path.Combine(_installDir, "McpPlugin.dll"), "installed");
+            Publish("McpPlugin", "2.0.0");
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            NuGetPackageInstaller.DownloadPackage = p => !_planned.Add(p.Id) ? throw new IOException("in use") : _feed[p.ToString()];
+            Pass(P("McpPlugin", "2.0.0"));
+            Assert.IsTrue(File.Exists(dll));
+
+            NuGetPackageInstaller.DownloadPackage = p => _feed[p.ToString()];
+            Pass(P("McpPlugin", "2.0.0"));
+            Assert.IsFalse(File.Exists(dll));
         }
 
         [Test]

@@ -31,14 +31,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The SAME two pins the resolver installs into a consumer project
-         (Editor/DependencyResolver/NuGetConfig.cs:117,124). NEVER bump them here by hand: they are a
+    <!-- The SAME pin the resolver installs into a consumer project
+         (Editor/DependencyResolver/NuGetConfig.cs). NEVER bump it here by hand: this is a
          SECOND pin location, and NuGetPinGateTests.PinnedPackageVersions_MatchNuGetConfig fails loudly
          if they drift from NuGetConfig.Packages, so a missed bump cannot silently leave this suite
          testing yesterday's DLLs. McpPlugin is what makes this project a NuGet-mode consumer of the
          framework, which is also what lets a workspace-source override chain reach it. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.1" />
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.cfb99ed" />
   </ItemGroup>
 
   <!-- Pin-parity plumbing (see NuGetPinGateTests): export the DECLARED pins as assembly metadata, so
@@ -57,8 +56,6 @@
   <ItemGroup>
     <AssemblyMetadata Include="Pin.com.IvanMurzak.McpPlugin"
                       Value="@(PackageReference->WithMetadataValue('Identity','com.IvanMurzak.McpPlugin')->'%(Version)')" />
-    <AssemblyMetadata Include="Pin.com.IvanMurzak.ReflectorNet"
-                      Value="@(PackageReference->WithMetadataValue('Identity','com.IvanMurzak.ReflectorNet')->'%(Version)')" />
   </ItemGroup>
 
   <ItemGroup>

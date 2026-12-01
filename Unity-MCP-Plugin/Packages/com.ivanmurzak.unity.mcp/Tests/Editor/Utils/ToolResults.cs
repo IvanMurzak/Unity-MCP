@@ -107,7 +107,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Utils
     public static class ToolResultExtensions
     {
         /// <summary>
-        /// A property by name ignoring case: RQL shows C# member names ("Name"), ReflectorNet JSON the serializer's ("name").
+        /// A property by name ignoring case: RQL shows C# member names ("Name"), McpPlugin's JSON the serializer's ("name").
         /// </summary>
         public static bool TryGetPropertyCI(this System.Text.Json.JsonElement element, string name, out System.Text.Json.JsonElement value)
         {

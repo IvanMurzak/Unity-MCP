@@ -24,9 +24,9 @@
         "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "Microsoft.AspNetCore.SignalR.Client.dll",
         "Microsoft.AspNetCore.SignalR.Client.Core.dll",
-        "ReflectorNet.dll",
         "McpPlugin.dll",
         "McpPlugin.Common.dll",
+        "McpPlugin.Rql.dll",
         "R3.dll",
         "Rql.Contracts.dll",
         "Rql.Parser.dll",
@@ -35,7 +35,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_55",
+        "UNITY_MCP_DEPS_59",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
     ],
     "versionDefines": [

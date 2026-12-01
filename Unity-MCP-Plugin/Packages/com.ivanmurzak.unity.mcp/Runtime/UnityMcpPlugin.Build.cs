@@ -137,14 +137,13 @@ namespace com.IvanMurzak.Unity.MCP
                     "Microsoft",
                     "R3",
                     "McpPlugin",
-                    "ReflectorNet",
                     "com.IvanMurzak.Unity.MCP.TestFiles",
                     "com.IvanMurzak.Unity.MCP.Editor.Tests",
                     "com.IvanMurzak.Unity.MCP.Tests")
                 .WithToolsFromAssembly(assemblies)
                 .WithPromptsFromAssembly(assemblies)
                 .WithResourcesFromAssembly(assemblies)
-                // No IReflectorModule discovery: ReflectorNet converters carry no tool values any more (RQL does).
+                // No IReflectorModule discovery: RQL carries the tools' values.
                 .WithSkillsFromAssembly(assemblies);
 
             configure?.Invoke(mcpPluginBuilder);

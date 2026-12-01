@@ -75,6 +75,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 if (!Directory.Exists(installPath))
                     Directory.CreateDirectory(installPath);
 
+                var ownsUntracked = NuGetRetiredPackages.OwnsUntracked(installPath);
+
                 // Best-effort: continue past AbortedFileLock so extraction can proceed
                 // on what the migration freed up; the rest finishes on the next reload.
                 var migration = NuGetLegacyMigration.Run(installPath);
@@ -98,12 +100,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     }
                 }
 
+                if (ownsUntracked)
+                    NuGetRetiredPackages.Claim(installPath, NuGetConfig.RetiredPackages);
+
                 // Install configured packages. Install() populates InstalledThisSession with the
                 // full resolved closure (direct + transitive) by always reading the dep graph,
                 // including for packages already on disk from a previous session.
                 foreach (var package in packages)
                     anyChanged |= NuGetPackageInstaller.Install(package, installPath, visitedIds: null, manifest: null);
                 anyChanged |= NuGetPackageInstaller.InstallRemainingPlanned(installPath);
+
+                // Its types come with the packages installed above: without one of them the project would have neither.
+                if (NuGetPackageInstaller.AllPlannedInstalled)
+                    anyChanged |= NuGetRetiredPackages.Remove(installPath, NuGetConfig.RetiredPackages, ownsUntracked: false);
 
                 // Invalidate assembly cache only after packages may have changed,
                 // so RemoveUnnecessaryPackages sees the current state.

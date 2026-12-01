@@ -1,25 +1,25 @@
 {
   "packages": {
     "com.IvanMurzak.McpPlugin": {
-      "version": "8.26.1",
+      "version": "8.26.2-dev.cfb99ed",
       "dlls": [
         "McpPlugin.dll"
       ]
     },
     "com.IvanMurzak.McpPlugin.Common": {
-      "version": "8.26.1",
+      "version": "8.26.2-dev.cfb99ed",
       "dlls": [
         "McpPlugin.Common.dll"
       ]
     },
-    "com.IvanMurzak.ReflectorNet": {
-      "version": "5.7.0",
+    "com.IvanMurzak.McpPlugin.Rql": {
+      "version": "8.26.2-dev.cfb99ed",
       "dlls": [
-        "ReflectorNet.dll"
+        "McpPlugin.Rql.dll"
       ]
     },
     "com.IvanMurzak.Rql": {
-      "version": "0.5.0",
+      "version": "0.5.1-dev.693e3df",
       "dlls": [
         "Rql.Contracts.dll",
         "Rql.Execution.dll",

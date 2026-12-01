@@ -12,8 +12,8 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "McpPlugin.Common.dll",
+        "McpPlugin.Rql.dll",
         "McpPlugin.dll",
-        "ReflectorNet.dll",
         "System.Text.Json.dll",
         "Rql.Contracts.dll",
         "Rql.Parser.dll",
@@ -22,7 +22,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_55",
+        "UNITY_MCP_DEPS_59",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
     ],
     "versionDefines": [],
