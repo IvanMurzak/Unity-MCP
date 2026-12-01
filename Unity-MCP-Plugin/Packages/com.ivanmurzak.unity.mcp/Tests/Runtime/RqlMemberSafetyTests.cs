@@ -378,6 +378,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             var sprite = Shader.Find("Sprites/Default");
             if (sprite == null) Assert.Ignore("the player has no Sprites/Default");
             var colored = New(new Material(sprite));
+            // A headless player (CI) can give the shader without its properties; RQL then has nothing to set.
+            if (!colored.HasProperty("_Color")) Assert.Ignore("Sprites/Default has no _Color in this player");
             _value = colored;
             var set = Mutate("safety | set color = \"#ff0000\", properties[\"_Color\"].a = 0.5");
             Assert.IsTrue(set.Ok, string.Join("; ", set.Diagnostics.Select(d => d.Message)));
