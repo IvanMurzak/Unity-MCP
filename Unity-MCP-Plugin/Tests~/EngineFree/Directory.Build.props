@@ -1,8 +1,0 @@
-<Project>
-  <!-- TEMPORARY pre-release feed: prerelease-packages/ holds com.IvanMurzak.McpPlugin and .Common 8.26.2-dev.cfb99ed
-       (MCP-Plugin-dotnet integration/rn-retire). Delete this file, prerelease-packages/ and the .gitignore exception when
-       the pin returns to a published version (the release train does). -->
-  <PropertyGroup>
-    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)prerelease-packages</RestoreAdditionalProjectSources>
-  </PropertyGroup>
-</Project>
