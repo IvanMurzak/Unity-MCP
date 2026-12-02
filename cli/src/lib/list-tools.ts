@@ -23,7 +23,10 @@ export interface ToolInfo {
   description: string;
   /** JSON Schema of the tool's input (`--input`). */
   inputSchema: Record<string, unknown>;
-  /** Behaviour hints from MCP `tools/list`; absent when the tool declares none or the list came through the cloud. */
+  /**
+   * Behaviour hints from MCP `tools/list`, or `readOnlyHint` / `destructiveHint` from `unity-tool-list` through the cloud;
+   * absent when the tool declares none or the editor's plugin predates them (DEV-369).
+   */
   annotations?: ToolAnnotations;
 }
 
@@ -107,8 +110,10 @@ export function parseMcpMessage(text: string): { result?: unknown; error?: { mes
 }
 
 /**
- * Tools from `unity-tool-list` called with descriptions and inputs: `{Name:x,Visible:true,Description:"…",Inputs:[{Name:a,
- * Description:"…"|null}]}` records, one per line. The inputs carry names and descriptions only (no types).
+ * Tools from `unity-tool-list` called with descriptions, inputs and hints: `{$type:ToolInfoWithHintsData,Name:x,Visible:true,
+ * Description:"…",Inputs:[{Name:a,Description:"…"|null}],ReadOnlyHint:true,DestructiveHint:false}` records, one per line.
+ * The inputs carry names and descriptions only (no types). A hint is `null` when the tool does not declare it; a plugin
+ * before DEV-369 ignores `includeHints` and writes `{Name:x,…,Inputs:[…]}` without `$type` and hints.
  */
 export function parseToolRecords(text: string): Array<ToolInfo & { visible: boolean }> {
   const unquote = (q: string): string => {
@@ -120,13 +125,17 @@ export function parseToolRecords(text: string): Array<ToolInfo & { visible: bool
   };
   const result: Array<ToolInfo & { visible: boolean }> = [];
   for (const line of text.split(/\r?\n/)) {
-    const m = /^\{Name:([\w.-]+),Visible:(true|false)(?:,Description:(?:null|"((?:[^"\\]|\\.)*)"))?(?:,Inputs:\[(.*)\])?\}\s*$/.exec(line.trim());
+    const m = /^\{(?:\$type:[^,]+,)?Name:([\w.-]+),Visible:(true|false)(?:,Description:(?:null|"((?:[^"\\]|\\.)*)"))?(?:,Inputs:\[(.*)\])?(?:,ReadOnlyHint:(true|false|null))?(?:,DestructiveHint:(true|false|null))?\}\s*$/.exec(line.trim());
     if (!m) continue;
     const properties: Record<string, { description?: string }> = {};
     for (const input of (m[4] ?? '').matchAll(/\{Name:([\w.-]+),Description:(?:null|"((?:[^"\\]|\\.)*)")\}/g)) {
       properties[input[1]] = input[2] !== undefined ? { description: unquote(input[2]) } : {};
     }
-    result.push({ name: m[1], visible: m[2] === 'true', description: m[3] !== undefined ? unquote(m[3]) : '', inputSchema: { type: 'object', properties } });
+    const hint = (value: string | undefined): boolean | undefined => (value === 'true' ? true : value === 'false' ? false : undefined);
+    result.push({
+      name: m[1], visible: m[2] === 'true', description: m[3] !== undefined ? unquote(m[3]) : '', inputSchema: { type: 'object', properties },
+      annotations: pickAnnotations({ readOnlyHint: hint(m[5]), destructiveHint: hint(m[6]) }),
+    });
   }
   return result;
 }
@@ -160,7 +169,7 @@ export type ListToolsResult =
 /**
  * Read the catalog from a running server. A local server is asked over MCP (`tools/list`, full input schemas). Through
  * the cloud, MCP would list the cloud's own tools (and maybe another instance's), so the editor's plugin is asked
- * instead (`unity-tool-list`: names, descriptions, input names).
+ * instead (`unity-tool-list`: names, descriptions, input names, `readOnlyHint` / `destructiveHint`).
  */
 export async function listTools(options: ListToolsOptions): Promise<ListToolsResult> {
   if (!isLoopbackUrl(options.baseUrl)) return listToolsViaPlugin(options);
@@ -225,7 +234,7 @@ async function listToolsViaPlugin(options: ListToolsOptions): Promise<ListToolsR
   const invoke = options.invoke ?? runTool;
   const answer = await invoke({
     toolName: TOOL_LIST_TOOL, url: options.baseUrl, ...(options.token ? { token: options.token } : {}),
-    input: { includeDescription: true, includeInputs: 'InputsWithDescription' }, timeoutMs: options.timeoutMs ?? 30_000,
+    input: { includeDescription: true, includeInputs: 'InputsWithDescription', includeHints: true }, timeoutMs: options.timeoutMs ?? 30_000,
   });
   if (answer.kind === 'failure') return { kind: 'failure', message: answer.message, failure: answer };
   const records = parseToolRecords(readToolResponse(answer.data).text);

@@ -379,7 +379,7 @@ Lista las herramientas de IA que ofrece el Editor de Unity del proyecto —la es
 instaladas— con lo que hace cada una y sus entradas, o muestra una herramienta en detalle (descripción completa, entradas, una llamada de
 ejemplo, su esquema JSON de entrada). Inicia un editor sin interfaz cuando no hay ninguno en ejecución, como [`exec`](#exec). La lista se lee por MCP
 (`tools/list`) y se guarda en el proyecto (ignorada por git), así que `--cached` responde al instante mientras el editor está cerrado.
-Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas.
+Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas. Cada herramienta se marca `[read-only]`, `[modifies]` o `[destructive]` según sus indicaciones de comportamiento MCP (a través de la nube: solo `readOnlyHint` y `destructiveHint`); las herramientas ocultas no tienen indicaciones.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs

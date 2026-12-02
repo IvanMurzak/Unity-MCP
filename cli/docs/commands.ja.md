@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 追加するすべて — を、それぞれの機能と入力とともに一覧表示するか、1 つのツールを詳細に表示します (完全な説明、入力、呼び出し例、
 JSON 入力スキーマ)。エディターが実行されていなければ、[`exec`](#exec) と同様にヘッドレスのエディターを起動します。一覧は MCP
 (`tools/list`) で読み取られてプロジェクト内 (git 無視) に保存されるため、エディターが閉じている間でも `--cached` は即座に応答します。
-非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。
+非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。各ツールには MCP の動作ヒントに基づいて `[read-only]`、`[modifies]`、`[destructive]` のいずれかが付きます (クラウド経由では `readOnlyHint` と `destructiveHint` のみ)。非表示のツールにはヒントがありません。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs

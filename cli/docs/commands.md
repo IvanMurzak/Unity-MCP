@@ -379,7 +379,7 @@ List the AI tools the project's Unity Editor offers — the scene, assets, tests
 extensions add — with what each does and its inputs, or show one tool in detail (full description, inputs, an example
 call, its JSON input schema). Starts a headless editor when none runs, like [`exec`](#exec). The list is read over MCP
 (`tools/list`) and saved in the project (git-ignored), so `--cached` answers instantly while the editor is closed.
-Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them.
+Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them. Each tool is marked `[read-only]`, `[modifies]` or `[destructive]` from its MCP behaviour hints (through the cloud: `readOnlyHint` and `destructiveHint` only); hidden tools have no hints.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs

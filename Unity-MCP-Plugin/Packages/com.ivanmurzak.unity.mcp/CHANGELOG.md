@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- `unity-tool-list`: `includeHints: true` lists each tool as `ToolInfoWithHintsData`, a `ToolInfoData` with the tool's
+  MCP behaviour hints `ReadOnlyHint` and `DestructiveHint` (null when the tool does not declare one), so
+  `unity-mcp-cli tools` shows them also through the cloud (DEV-369). Without it the answer is unchanged, so an older
+  `unity-mcp-cli` still reads it.
+
 ### Changed
 
 - `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with

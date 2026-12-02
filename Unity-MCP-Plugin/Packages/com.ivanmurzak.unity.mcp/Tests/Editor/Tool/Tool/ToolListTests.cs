@@ -210,6 +210,57 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.IsTrue(hasAnyInputDescription, "At least one input should have a description");
         }
 
+        // DEV-369: the cloud path of unity-mcp-cli `tools` reads the hints here, as the direct path reads MCP tools/list annotations.
+        [UnityTest]
+        public IEnumerator List_IncludeHints_ReturnsReadOnlyAndDestructiveHints()
+        {
+            yield return null;
+
+            var json = RunTool(Tool_Tool.ToolListId, @"{
+                ""includeHints"": true,
+                ""includeDescription"": true,
+                ""includeInputs"": ""InputsWithDescription""
+            }").Value!.ToolResultJson();
+
+            using var doc = JsonDocument.Parse(json);
+            var toolManager = UnityMcpPluginEditor.Instance.Tools!;
+            var checkedTools = 0;
+            foreach (var t in GetResultArray(doc).EnumerateArray())
+            {
+                var name = t.GetPropertyCI("name").GetString()!;
+                var tool = toolManager.GetAllTools().First(x => x.Name == name);
+                Assert.AreEqual(tool.ReadOnlyHint, HintOf(t, "readOnlyHint"), $"{name} readOnlyHint\n{json}");
+                Assert.AreEqual(tool.DestructiveHint, HintOf(t, "destructiveHint"), $"{name} destructiveHint\n{json}");
+                checkedTools++;
+            }
+            Assert.Greater(checkedTools, 0, json);
+
+            var listTool = GetResultArray(doc).EnumerateArray().First(t => t.GetPropertyCI("name").GetString() == Tool_Tool.ToolListId);
+            Assert.AreEqual(true, HintOf(listTool, "readOnlyHint"), json);
+            Assert.AreEqual(false, HintOf(listTool, "destructiveHint"), json);
+        }
+
+        // unity-mcp-cli before DEV-369 parses this text with strict patterns ("name|false" rows of a call without arguments,
+        // {Name:..,Visible:..,Description:..,Inputs:[..]} records of the cloud path): without includeHints it stays as it was.
+        [UnityTest]
+        public IEnumerator List_WithoutIncludeHints_TextIsUnchanged()
+        {
+            yield return null;
+
+            foreach (var args in new[] { "{}", @"{ ""includeDescription"": true, ""includeInputs"": ""InputsWithDescription"" }" })
+            {
+                var text = string.Join("\n", RunTool(Tool_Tool.ToolListId, args).Value!.Content.Where(c => c.Text != null).Select(c => c.Text));
+                StringAssert.DoesNotContain(",ReadOnlyHint:", text, args);
+                StringAssert.DoesNotContain("|ReadOnlyHint", text, args);
+                StringAssert.DoesNotContain("{$type:", text, args);
+                if (args == "{}") StringAssert.Contains("\nName|Visible\n", text);
+                else StringAssert.IsMatch(@"\n\{Name:unity-tool-list,Visible:true,Description:""", text);
+            }
+        }
+
+        static bool? HintOf(JsonElement tool, string name) =>
+            tool.TryGetPropertyCI(name, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetBoolean() : (bool?)null;
+
         [UnityTest]
         public IEnumerator List_RegexSearch_FiltersByToolName()
         {

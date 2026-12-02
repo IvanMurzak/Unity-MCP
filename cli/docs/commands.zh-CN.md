@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 包括每个工具的作用和输入，或详细显示单个工具（完整描述、输入、调用示例、
 其 JSON 输入 schema）。没有编辑器运行时会启动一个无界面编辑器，与 [`exec`](#exec) 相同。列表通过 MCP 读取
 （`tools/list`）并保存在项目中（已被 git 忽略），因此在编辑器关闭时 `--cached` 也能立即给出结果。
-隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。
+隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。每个工具会根据其 MCP 行为提示标记为 `[read-only]`、`[modifies]` 或 `[destructive]`（通过云端时仅有 `readOnlyHint` 和 `destructiveHint`）；隐藏的工具没有提示。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
