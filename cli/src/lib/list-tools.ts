@@ -13,13 +13,9 @@ import type { RunToolOptions, RunToolResult } from './types.js';
 
 export const TOOL_LIST_TOOL = 'unity-tool-list';
 
-/** The MCP behaviour hints a tool declares (`annotations` of `tools/list`); a hint it does not declare is absent. */
-export interface ToolAnnotations {
-  readOnlyHint?: boolean;
-  destructiveHint?: boolean;
-  idempotentHint?: boolean;
-  openWorldHint?: boolean;
-}
+/** The MCP behaviour hints of `tools/list` `annotations`. */
+/** The behaviour hints a tool declares; a hint it does not declare is absent. */
+export type ToolAnnotations = Partial<Record<(typeof HINT_KEYS)[number], boolean>>;
 
 export interface ToolInfo {
   name: string;
@@ -212,10 +208,8 @@ export async function listTools(options: ListToolsOptions): Promise<ListToolsRes
     return {
       kind: 'success',
       catalog: {
-        tools: tools.map((t): ToolInfo => {
-          const annotations = pickAnnotations(t.annotations);
-          return { name: t.name, description: t.description ?? '', inputSchema: t.inputSchema ?? {}, ...(annotations ? { annotations } : {}) };
-        }).sort((a, b) => a.name.localeCompare(b.name)),
+        tools: tools.map((t): ToolInfo => ({ name: t.name, description: t.description ?? '', inputSchema: t.inputSchema ?? {}, annotations: pickAnnotations(t.annotations) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
         hidden: hidden.filter(n => !tools.some(t => t.name === n)).sort(),
         readAt: new Date().toISOString(),
       },

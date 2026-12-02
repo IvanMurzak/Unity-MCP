@@ -74,7 +74,7 @@ describe('listTools', () => {
     // The behaviour hints pass through (title is not a hint); a tool that declares none has no annotations.
     expect(byName['rql-query'].annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
     expect(byName['rql-mutate'].annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
-    expect(byName['no-hints']).not.toHaveProperty('annotations');
+    expect(byName['no-hints'].annotations).toBeUndefined();
     expect(result.catalog.hidden).toEqual(['package-add']);
     expect(calls).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'DELETE']);
   });

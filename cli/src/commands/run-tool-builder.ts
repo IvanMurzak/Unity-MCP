@@ -272,7 +272,7 @@ export function handleFailure(failure: RunToolFailure, ctx: FailureContext): nev
 }
 
 /** Where the one-tool-per-action ids of versions before 1.0.0 (`gameobject-find`, `scene-open`, ...) went. */
-export const REMOVED_TOOLS_HINT = 'Tools of versions before 1.0.0 (gameobject-*, scene-*, assets-*, ...) were replaced by RQL: '
+const REMOVED_TOOLS_HINT = 'Tools of versions before 1.0.0 (gameobject-*, scene-*, assets-*, ...) were replaced by RQL: '
   + 'rql-query reads, rql-mutate changes, rql-schema describes (old id to RQL: '
   + 'https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/default-mcp-tools.md#-tools-removed-in-100-and-their-rql-equivalents).';
 
