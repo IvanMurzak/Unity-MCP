@@ -10,7 +10,6 @@
 
 #nullable enable
 using System;
-using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin.Common;
@@ -119,8 +118,10 @@ namespace com.IvanMurzak.Unity.MCP
 
         /// <summary>
         /// McpPlugin also logs every tool (and prompt) call that fails (RunTool: "Tool execution failed for '…'" and the other refusals
-        /// below), as an error line preceded by the exception itself. The agent already has that answer: like the response
-        /// echoes, neither entry is captured (an agent reading "errors after my change" found dozens of its own retries).
+        /// below), with the exception. The agent already has that answer: like the response echoes, it is not captured (an agent
+        /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
+        /// exception appended, so the console source also tells its Unity Console window row by text
+        /// (<see cref="IsLoggedToolFailureEcho"/>).
         /// </summary>
         internal static bool IsToolFailureEcho(string? message) =>
             message != null && ToolFailureEchoRegex.IsMatch(message);
@@ -156,39 +157,8 @@ namespace com.IvanMurzak.Unity.MCP
 
         static readonly char[] LineBreaks = { '\r', '\n' };
 
-        /// <summary>Most left-out entries remembered (oldest forgotten first).</summary>
-        internal const int MaxLeftOut = 1000;
-
-        // ConsoleKey of each entry left out without text that tells it apart (LogUncaptured: a failed call's exception): the
-        // Console window still shows them, so the console source skips them there too (the response echoes it tells by text). A count per key, plus the order to forget the oldest.
-        readonly Dictionary<string, int> _leftOut = new();
-        readonly Queue<string> _leftOutOrder = new();
-
-        void LeaveOut(string message)
-        {
-            var key = ConsoleKey(message);
-            lock (_leftOut)
-            {
-                _leftOut[key] = _leftOut.TryGetValue(key, out var count) ? count + 1 : 1;
-                _leftOutOrder.Enqueue(key);
-                if (_leftOutOrder.Count > MaxLeftOut)
-                {
-                    var oldest = _leftOutOrder.Dequeue();
-                    if (--_leftOut[oldest] == 0)
-                        _leftOut.Remove(oldest);
-                }
-            }
-        }
-
-        /// <summary>A copy of the left-out entries: <see cref="ConsoleKey"/> → how many were left out (since this collector started).</summary>
-        internal Dictionary<string, int> LeftOutSnapshot()
-        {
-            lock (_leftOut)
-                return new Dictionary<string, int>(_leftOut);
-        }
-
         // Debug.Log* raises logMessageReceivedThreaded synchronously on the logging thread: a flag set around the calls marks
-        // their entries (the exception entry carries no text that would identify it).
+        // their entries.
         [ThreadStatic] static bool notCaptured;
 
         /// <summary>Runs <paramref name="log"/> (Debug.Log* calls) without capturing what it logs (no closure: logging is hot).</summary>
@@ -205,10 +175,7 @@ namespace com.IvanMurzak.Unity.MCP
             try
             {
                 if (notCaptured)
-                {
-                    LeaveOut(message);
                     return;
-                }
 
                 // Strip rich text tags
                 var cleanMessage = StripRichText(message);

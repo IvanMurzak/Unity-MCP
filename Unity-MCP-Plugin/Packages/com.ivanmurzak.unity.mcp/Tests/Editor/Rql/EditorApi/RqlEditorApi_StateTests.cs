@@ -114,8 +114,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.DoesNotContain("McpToolManager", rows);
         }
 
-        // McpPlugin logs a failed tool call as the exception plus an error line ("Tool execution failed for '…'"): both stay
-        // out of the console source (the agent got that answer already); other plugin errors stay.
+        // McpPlugin logs a failed tool call with its exception ("Tool execution failed for '…'"), written as one entry: it stays
+        // out of the console source, also its Unity Console window row (the agent got that answer already); other plugin errors stay.
         [Test]
         public void ConsoleLeavesOutTheToolFailureEchoes()
         {
@@ -165,45 +165,45 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             Assert.AreEqual("0", Cell(rows, 0, 2));
         }
 
-        // A Console window row the collector holds is listed once; rows of the window's own come in order, at the time of
-        // the matched entry before them; the echoes are skipped; the newest entries are kept.
+        // A Console window row the collector holds is listed once; a row of the window's own comes in window order, at the
+        // time of the matched entry after it; the echoes are skipped; the newest entries are kept.
         [Test]
         public void ConsoleMergesTheWindowWithTheCapturedEntries()
         {
             var started = new System.DateTime(2026, 1, 1, 10, 0, 0);
+            var now = started.AddHours(1);
             var captured = new[]
             {
-                new LogEntry(LogType.Log, "first", started.AddMinutes(1)) { Sequence = 1 },
-                new LogEntry(LogType.Warning, "second\nmore lines", started.AddMinutes(2)) { Sequence = 2 },
+                new LogEntry(LogType.Error, "from yesterday", started.AddDays(-1)) { Sequence = 1 },
+                new LogEntry(LogType.Log, "first", started.AddMinutes(1)) { Sequence = 2 },
+                new LogEntry(LogType.Warning, "second\nmore lines", started.AddMinutes(2)) { Sequence = 3 },
             };
             var window = new[]
             {
-                new ConsoleWindowEntry(LogType.Error, "Assembly 'Broken' failed to load"),
-                new ConsoleWindowEntry(LogType.Log, "first"),
-                new ConsoleWindowEntry(LogType.Exception, "InvalidOperationException: boom"),
-                new ConsoleWindowEntry(LogType.Error, "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom"),
-                new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x"),
-                new ConsoleWindowEntry(LogType.Error, "after first"),
-                new ConsoleWindowEntry(LogType.Warning, "second\nmore lines"),
-                new ConsoleWindowEntry(LogType.Error, "after second"),
+                new ConsoleWindowEntry(LogType.Error, "Assembly 'Broken' failed to load", null),
+                new ConsoleWindowEntry(LogType.Error, "from yesterday", null), // the same text again in this session
+                new ConsoleWindowEntry(LogType.Log, "first", null),
+                new ConsoleWindowEntry(LogType.Error,
+                    "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x", null),
+                new ConsoleWindowEntry(LogType.Error, "after first", null),
+                new ConsoleWindowEntry(LogType.Warning, "second\nmore lines", null),
+                new ConsoleWindowEntry(LogType.Error, "after second", null),
             };
-            var leftOut = new System.Collections.Generic.Dictionary<string, int> { ["InvalidOperationException: boom"] = 1 };
 
-            var merged = RqlEditorApi.MergeConsole(captured, window, leftOut, 10, started);
+            var merged = RqlEditorApi.MergeConsole(captured, window, 10, started, now);
             CollectionAssert.AreEqual(
-                new[] { "Assembly 'Broken' failed to load", "first", "after first", "second\nmore lines", "after second" },
+                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first", "after first", "second\nmore lines", "after second" },
                 System.Linq.Enumerable.Select(merged, e => e.Message));
-            Assert.AreEqual(started, merged[0].Timestamp);
-            Assert.AreEqual(LogType.Error, merged[0].LogType);
-            Assert.AreEqual(0, merged[0].Sequence);
-            Assert.AreEqual(started.AddMinutes(1), merged[2].Timestamp);
+            Assert.AreEqual(1, merged[0].Sequence); // yesterday's captured entry
+            Assert.AreEqual(started.AddMinutes(1), merged[1].Timestamp);
+            Assert.AreEqual(LogType.Error, merged[1].LogType);
+            Assert.AreEqual(0, merged[1].Sequence);
+            Assert.AreEqual(0, merged[2].Sequence); // this session's row of the same text is its own row
             Assert.AreEqual(started.AddMinutes(2), merged[4].Timestamp);
+            Assert.AreEqual(now, merged[6].Timestamp);
 
-            // A second occurrence of a left-out line is a real entry; the limit keeps the newest.
-            var twice = new[] { window[2], window[2] };
-            var leftOutOnce = new System.Collections.Generic.Dictionary<string, int> { ["InvalidOperationException: boom"] = 1 };
-            Assert.AreEqual(1, RqlEditorApi.MergeConsole(System.Array.Empty<LogEntry>(), twice, leftOutOnce, 10, started).Count);
-            var newest = RqlEditorApi.MergeConsole(captured, window, new System.Collections.Generic.Dictionary<string, int>(), 2, started);
+            var newest = RqlEditorApi.MergeConsole(captured, window, 2, started, now);
             CollectionAssert.AreEqual(new[] { "second\nmore lines", "after second" }, System.Linq.Enumerable.Select(newest, e => e.Message));
         }
 

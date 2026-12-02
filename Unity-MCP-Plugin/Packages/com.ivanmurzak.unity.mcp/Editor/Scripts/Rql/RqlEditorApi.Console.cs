@@ -48,7 +48,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         /// across domain reloads); the Console window also holds what was logged before (assembly-load and compile errors).
         /// The plugin's echo of its own tool responses and failed tool calls is left out of both
         /// (<see cref="UnityLogCollector.IsToolResponseEcho"/>, <see cref="UnityLogCollector.IsToolFailureEcho"/>), so all of
-        /// them are real entries.
+        /// them are real entries. A row the collector does not hold has sequence 0: a <c>sequence &gt; N</c> read does not see it,
+        /// a <c>timestamp</c> filter does.
         /// </summary>
         public static IReadOnlyList<LogEntry> ConsoleEntries()
         {
@@ -59,50 +60,58 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
             if (window == null)
                 return captured; // no Console window API: the captured entries only (no rows were added to the limit)
             var editorStarted = DateTime.Now - TimeSpan.FromSeconds(EditorApplication.timeSinceStartup);
-            return MergeConsole(captured, window, logs?.LeftOutSnapshot() ?? new Dictionary<string, int>(), MaxLogEntries, editorStarted);
+            return MergeConsole(captured, window, MaxLogEntries, editorStarted, DateTime.Now);
         }
 
         /// <summary>
         /// Adds the Console window rows the collector does not hold to the captured entries; the newest <paramref name="max"/>
-        /// are returned, oldest first. A row matches a captured entry by <see cref="UnityLogCollector.ConsoleKey"/> (each entry
-        /// once). A row the collector left out on purpose (<paramref name="leftOut"/>, counted) or an echo line is skipped. A row
-        /// of its own has no time: it takes the time of the matched row before it (<paramref name="editorStarted"/> when none).
+        /// are returned, oldest first. Both lists are walked newest first: a row matches the newest captured entry with the same
+        /// <see cref="UnityLogCollector.ConsoleKey"/> that is older than the previous match and logged in this Editor session
+        /// (the Console window starts empty with the Editor). An echo row of the plugin's own is skipped. A row of its own (logged
+        /// before the plugin started, or while a domain reload had it stopped) has no time: it takes the time of the matched
+        /// entry after it (<paramref name="now"/> when none) and is listed before that entry.
         /// </summary>
         internal static List<LogEntry> MergeConsole(IReadOnlyList<LogEntry> captured, IReadOnlyList<ConsoleWindowEntry> window,
-            Dictionary<string, int> leftOut, int max, DateTime editorStarted)
+            int max, DateTime editorStarted, DateTime now)
         {
-            var unmatched = new Dictionary<string, Queue<DateTime>>();
-            foreach (var entry in captured)
+            // Per key, the indexes of the captured entries of this session, newest on top.
+            var byKey = new Dictionary<string, Stack<int>>();
+            for (var i = 0; i < captured.Count; i++)
             {
-                var key = UnityLogCollector.ConsoleKey(entry.Message);
-                if (!unmatched.TryGetValue(key, out var times))
-                    unmatched[key] = times = new Queue<DateTime>();
-                times.Enqueue(entry.Timestamp);
+                if (captured[i].Timestamp < editorStarted)
+                    continue;
+                var key = UnityLogCollector.ConsoleKey(captured[i].Message);
+                if (!byKey.TryGetValue(key, out var indexes))
+                    byKey[key] = indexes = new Stack<int>();
+                indexes.Push(i);
             }
 
-            var merged = new List<LogEntry>(captured);
-            var time = editorStarted;
-            foreach (var row in window)
+            var own = new List<LogEntry>();
+            var cursor = captured.Count; // a match must be older than this captured index
+            var time = now;
+            for (var r = window.Count - 1; r >= 0; r--)
             {
-                var key = UnityLogCollector.ConsoleKey(row.Message);
-                if (unmatched.TryGetValue(key, out var times) && times.Count > 0)
+                var row = window[r];
+                if (byKey.TryGetValue(UnityLogCollector.ConsoleKey(row.Message), out var indexes))
                 {
-                    var matched = times.Dequeue();
-                    if (matched > time) time = matched;
-                    continue;
-                }
-                if (leftOut.TryGetValue(key, out var count) && count > 0)
-                {
-                    leftOut[key] = count - 1;
-                    continue;
+                    while (indexes.Count > 0 && indexes.Peek() >= cursor)
+                        indexes.Pop(); // newer than an older row's match: cannot be matched any more
+                    if (indexes.Count > 0)
+                    {
+                        cursor = indexes.Pop();
+                        time = captured[cursor].Timestamp;
+                        continue;
+                    }
                 }
                 if (UnityLogCollector.IsToolResponseEcho(row.Message) || UnityLogCollector.IsLoggedToolFailureEcho(row.Message))
                     continue;
-                merged.Add(new LogEntry(row.LogType, row.Message, time, row.StackTrace));
+                own.Add(new LogEntry(row.LogType, row.Message, time, row.StackTrace));
             }
+            own.Reverse();
 
-            // OrderBy is stable: a row of its own stays after the captured entry whose time it took.
-            return merged.OrderBy(e => e.Timestamp).Skip(Math.Max(0, merged.Count - max)).ToList();
+            // OrderBy is stable: the rows of its own (first) stay before the captured entry whose time they took, in window order.
+            var merged = own.Concat(captured).OrderBy(e => e.Timestamp).ToList();
+            return merged.Count > max ? merged.GetRange(merged.Count - max, max) : merged;
         }
 
         /// <summary>The <c>shaders</c> source: every shader the Editor knows (built-in and project).</summary>
@@ -123,7 +132,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
     /// <summary>One row of the Unity Console window: message without rich text, the stack trace apart.</summary>
     internal readonly struct ConsoleWindowEntry
     {
-        public ConsoleWindowEntry(LogType logType, string message, string? stackTrace = null)
+        public ConsoleWindowEntry(LogType logType, string message, string? stackTrace)
         {
             LogType = logType;
             Message = message;
