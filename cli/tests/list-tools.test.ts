@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import {
-  describeInputs, listTools, mcpEndpoint, parseHiddenToolNames, parseMcpMessage, readToolCache, summary, writeToolCache,
+  behaviourLabel, describeInputs, listTools, mcpEndpoint, pickAnnotations, parseHiddenToolNames, parseMcpMessage, readToolCache, summary, writeToolCache,
 } from '../src/lib/list-tools.js';
 import { resolveEditorConnection } from '../src/utils/connection.js';
 import type { RunToolResult } from '../src/lib/types.js';
@@ -55,7 +55,10 @@ describe('listTools', () => {
       calls.push(body.method ?? String(init?.method));
       const headers = new Headers({ 'mcp-session-id': 's1' });
       if (body.method === 'tools/list') {
-        return new Response('event: message\ndata: {"result":{"tools":[{"name":"rql-query","description":"Read.","inputSchema":{"type":"object"}}]}}\n', { headers });
+        return new Response('event: message\ndata: {"result":{"tools":[{"name":"rql-query","description":"Read.","inputSchema":{"type":"object"},'
+          + '"annotations":{"title":"RQL / Query","readOnlyHint":true,"destructiveHint":false,"idempotentHint":true}},'
+          + '{"name":"rql-mutate","description":"Change.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":true}},'
+          + '{"name":"no-hints","description":"Plain.","inputSchema":{"type":"object"},"annotations":{"title":"No hints"}}]}}\n', { headers });
       }
       return new Response('{"result":{}}', { headers });
     });
@@ -66,7 +69,12 @@ describe('listTools', () => {
     const result = await listTools({ baseUrl: 'http://localhost:1', fetchImpl: fetchImpl as unknown as typeof fetch, invoke });
     expect(result.kind).toBe('success');
     if (result.kind !== 'success') return;
-    expect(result.catalog.tools.map(t => t.name)).toEqual(['rql-query']);
+    expect(result.catalog.tools.map(t => t.name)).toEqual(['no-hints', 'rql-mutate', 'rql-query']);
+    const byName = Object.fromEntries(result.catalog.tools.map(t => [t.name, t]));
+    // The behaviour hints pass through (title is not a hint); a tool that declares none has no annotations.
+    expect(byName['rql-query'].annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
+    expect(byName['rql-mutate'].annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
+    expect(byName['no-hints']).not.toHaveProperty('annotations');
     expect(result.catalog.hidden).toEqual(['package-add']);
     expect(calls).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'DELETE']);
   });
@@ -222,5 +230,22 @@ describe('resolveEditorConnection with a user editor open', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('behaviourLabel', () => {
+  it('names what a tool does to the project from its hints', () => {
+    expect(behaviourLabel({ readOnlyHint: true, destructiveHint: false })).toBe('read-only');
+    expect(behaviourLabel({ readOnlyHint: false, destructiveHint: true })).toBe('destructive');
+    expect(behaviourLabel({ destructiveHint: true })).toBe('destructive');
+    expect(behaviourLabel({ readOnlyHint: false, destructiveHint: false })).toBe('modifies');
+    expect(behaviourLabel({ idempotentHint: true })).toBeUndefined();
+    expect(behaviourLabel(undefined)).toBeUndefined();
+  });
+
+  it('keeps only boolean hints of an annotations object', () => {
+    expect(pickAnnotations({ title: 'T', readOnlyHint: true, openWorldHint: 'yes' })).toEqual({ readOnlyHint: true });
+    expect(pickAnnotations({ title: 'T' })).toBeUndefined();
+    expect(pickAnnotations(null)).toBeUndefined();
   });
 });
