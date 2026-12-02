@@ -123,6 +123,8 @@ export function parseToolRecords(text: string): Array<ToolInfo & { visible: bool
       return q;
     }
   };
+  // `true` / `false`; `null` (undeclared) and absent (an older plugin) are dropped by pickAnnotations.
+  const hint = (value: string | undefined): unknown => (value === undefined ? undefined : JSON.parse(value));
   const result: Array<ToolInfo & { visible: boolean }> = [];
   for (const line of text.split(/\r?\n/)) {
     const m = /^\{(?:\$type:[^,]+,)?Name:([\w.-]+),Visible:(true|false)(?:,Description:(?:null|"((?:[^"\\]|\\.)*)"))?(?:,Inputs:\[(.*)\])?(?:,ReadOnlyHint:(true|false|null))?(?:,DestructiveHint:(true|false|null))?\}\s*$/.exec(line.trim());
@@ -131,7 +133,6 @@ export function parseToolRecords(text: string): Array<ToolInfo & { visible: bool
     for (const input of (m[4] ?? '').matchAll(/\{Name:([\w.-]+),Description:(?:null|"((?:[^"\\]|\\.)*)")\}/g)) {
       properties[input[1]] = input[2] !== undefined ? { description: unquote(input[2]) } : {};
     }
-    const hint = (value: string | undefined): boolean | undefined => (value === 'true' ? true : value === 'false' ? false : undefined);
     result.push({
       name: m[1], visible: m[2] === 'true', description: m[3] !== undefined ? unquote(m[3]) : '', inputSchema: { type: 'object', properties },
       annotations: pickAnnotations({ readOnlyHint: hint(m[5]), destructiveHint: hint(m[6]) }),
