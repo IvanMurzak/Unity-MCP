@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 `tools` keeps each tool's MCP behaviour hints from `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`): the list marks a tool `[read-only]`, `[modifies]` or `[destructive]`, `tools <name>` prints the hints,
-and `--format json`, the saved `tools.json` and the library's `ToolInfo.annotations` carry them, so a harness can gate
-mutating tools without a hand-made list (DEV-361). Through the cloud (`unity-tool-list`) the hints are not available
+and `--format json` and the saved `tools.json` carry them (`annotations`), so a harness can gate mutating tools without
+a hand-made list (DEV-361). A tool that is not read-only and does not say `destructiveHint: false` counts as
+destructive, as in the MCP spec. Through the cloud (`unity-tool-list`) the hints are not available
 yet. `run-tool` of an unknown tool adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the
 old-id table.
 

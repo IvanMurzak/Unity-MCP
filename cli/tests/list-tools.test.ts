@@ -239,6 +239,10 @@ describe('behaviourLabel', () => {
     expect(behaviourLabel({ readOnlyHint: false, destructiveHint: true })).toBe('destructive');
     expect(behaviourLabel({ destructiveHint: true })).toBe('destructive');
     expect(behaviourLabel({ readOnlyHint: false, destructiveHint: false })).toBe('modifies');
+    expect(behaviourLabel({ destructiveHint: false })).toBe('modifies');
+    // The MCP defaults: not read-only and no destructiveHint means possibly destructive.
+    expect(behaviourLabel({ readOnlyHint: false })).toBe('destructive');
+    expect(behaviourLabel({ readOnlyHint: true, destructiveHint: true })).toBe('read-only');
     expect(behaviourLabel({ idempotentHint: true })).toBeUndefined();
     expect(behaviourLabel(undefined)).toBeUndefined();
   });

@@ -1,7 +1,7 @@
-// Library-safe `listTools`: the AI tools the project's Unity Editor offers, with their input schemas — read over the
-// MCP protocol itself (`tools/list` on the server's `/mcp` endpoint, with each tool's behaviour hints), plus the hidden tools (callable by name) from the
-// plugin's `unity-tool-list`. The result is cached in the project's session folder (`tools.json`, git-ignored) so an
-// agent can read it while the editor is closed. No console output, no `process.exit`.
+// Library-safe `listTools`: the AI tools the project's Unity Editor offers, with their input schemas and behaviour
+// hints — read over the MCP protocol itself (`tools/list` on the server's `/mcp` endpoint), plus the hidden tools
+// (callable by name) from the plugin's `unity-tool-list`. The result is cached in the project's session folder
+// (`tools.json`, git-ignored) so an agent can read it while the editor is closed. No console output, no `process.exit`.
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -13,8 +13,9 @@ import type { RunToolOptions, RunToolResult } from './types.js';
 
 export const TOOL_LIST_TOOL = 'unity-tool-list';
 
-/** The MCP behaviour hints of `tools/list` `annotations`. */
-/** The behaviour hints a tool declares; a hint it does not declare is absent. */
+const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
+
+/** The MCP behaviour hints a tool declares in `tools/list` `annotations`; a hint it does not declare is absent. */
 export type ToolAnnotations = Partial<Record<(typeof HINT_KEYS)[number], boolean>>;
 
 export interface ToolInfo {
@@ -25,8 +26,6 @@ export interface ToolInfo {
   /** Behaviour hints from MCP `tools/list`; absent when the tool declares none or the list came through the cloud. */
   annotations?: ToolAnnotations;
 }
-
-const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
 
 /** The boolean behaviour hints of a `tools/list` entry's `annotations`, or undefined when it has none. */
 export function pickAnnotations(annotations: unknown): ToolAnnotations | undefined {
@@ -41,13 +40,13 @@ export function pickAnnotations(annotations: unknown): ToolAnnotations | undefin
 
 /**
  * One word for what a tool does to the project, from its hints: `read-only`, `destructive` (may delete or overwrite),
- * `modifies` (changes the project, never destroys), or undefined when it declares neither.
+ * `modifies` (changes the project, never destroys), or undefined when it declares neither `readOnlyHint` nor
+ * `destructiveHint`. As in the MCP spec, a tool that is not read-only is destructive unless it says `destructiveHint: false`.
  */
 export function behaviourLabel(annotations: ToolAnnotations | undefined): string | undefined {
-  if (annotations?.readOnlyHint === true) return 'read-only';
-  if (annotations?.destructiveHint === true) return 'destructive';
-  if (annotations?.readOnlyHint === false || annotations?.destructiveHint === false) return 'modifies';
-  return undefined;
+  if (annotations?.readOnlyHint === undefined && annotations?.destructiveHint === undefined) return undefined;
+  if (annotations.readOnlyHint === true) return 'read-only';
+  return annotations.destructiveHint === false ? 'modifies' : 'destructive';
 }
 
 export interface ToolCatalog {
