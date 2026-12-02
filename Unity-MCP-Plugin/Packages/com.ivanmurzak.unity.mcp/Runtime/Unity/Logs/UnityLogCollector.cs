@@ -150,9 +150,8 @@ namespace com.IvanMurzak.Unity.MCP
         {
             if (string.IsNullOrEmpty(message))
                 return string.Empty;
-            var clean = StripRichText(message!);
-            var newline = clean.IndexOfAny(LineBreaks);
-            return (newline < 0 ? clean : clean.Substring(0, newline)).Trim();
+            var newline = message!.IndexOfAny(LineBreaks);
+            return StripRichText(newline < 0 ? message : message.Substring(0, newline)).Trim();
         }
 
         static readonly char[] LineBreaks = { '\r', '\n' };
@@ -160,8 +159,8 @@ namespace com.IvanMurzak.Unity.MCP
         /// <summary>Most left-out entries remembered (oldest forgotten first).</summary>
         internal const int MaxLeftOut = 1000;
 
-        // ConsoleKey of each entry left out on purpose (the echoes): the Console window still shows them, so the console source
-        // skips them there too. A count per key, plus the order to forget the oldest.
+        // ConsoleKey of each entry left out without text that tells it apart (LogUncaptured: a failed call's exception): the
+        // Console window still shows them, so the console source skips them there too (the response echoes it tells by text). A count per key, plus the order to forget the oldest.
         readonly Dictionary<string, int> _leftOut = new();
         readonly Queue<string> _leftOutOrder = new();
 
@@ -215,10 +214,7 @@ namespace com.IvanMurzak.Unity.MCP
                 var cleanMessage = StripRichText(message);
 
                 if (IsToolResponseEcho(cleanMessage))
-                {
-                    LeaveOut(cleanMessage);
                     return;
-                }
 
                 var logEntry = new LogEntry(
                     message: cleanMessage,

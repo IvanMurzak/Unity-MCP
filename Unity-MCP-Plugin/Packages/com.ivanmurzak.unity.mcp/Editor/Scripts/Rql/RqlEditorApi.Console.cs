@@ -152,6 +152,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         const int Collapse = 1 << 0, LogLevelLog = 1 << 7, LogLevelWarning = 1 << 8, LogLevelError = 1 << 9;
 
         const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        /// <summary>Most Console window rows read (the newest): bounds the reflection calls and the captured entries matched.</summary>
+        internal const int MaxRows = 10 * RqlEditorApi.MaxLogEntries;
 
         static readonly Type? Entries = typeof(EditorWindow).Assembly.GetType("UnityEditor.LogEntries");
         static readonly Type? Entry = typeof(EditorWindow).Assembly.GetType("UnityEditor.LogEntry");
@@ -163,10 +167,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         static readonly PropertyInfo? ConsoleFlags = Entries?.GetProperty("consoleFlags", Static);
         static readonly MethodInfo? GetFilteringText = Entries?.GetMethod("GetFilteringText", Static, null, Type.EmptyTypes, null);
         static readonly MethodInfo? SetFilteringText = Entries?.GetMethod("SetFilteringText", Static, null, new[] { typeof(string) }, null);
-        static readonly FieldInfo? MessageField = Entry?.GetField("message", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly FieldInfo? ModeField = Entry?.GetField("mode", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo? MessageField = Entry?.GetField("message", Instance);
+        static readonly FieldInfo? ModeField = Entry?.GetField("mode", Instance);
         // Where the stack trace starts in message (not in every Unity version: the whole text is the message then).
-        static readonly FieldInfo? CallstackStart = Entry?.GetField("callstackTextStartUTF16", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo? CallstackStart = Entry?.GetField("callstackTextStartUTF16", Instance);
 
         /// <summary>The LogType the Console window shows a row as, from its <c>LogEntry.mode</c> bits.</summary>
         internal static LogType LogTypeOf(int mode) =>
@@ -184,7 +188,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         }
 
         /// <summary>
-        /// Every row of the Console window, oldest first, whatever its collapse, level toggles and search text are (restored
+        /// The rows of the Console window (the newest <see cref="MaxRows"/>), oldest first, whatever its collapse, level toggles and search text are (restored
         /// afterwards). Null when the internal API is not there. Main thread only.
         /// </summary>
         public static List<ConsoleWindowEntry>? Read()
@@ -216,7 +220,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
                 {
                     var entry = Activator.CreateInstance(Entry!, nonPublic: true);
                     var args = new object[] { 0, entry! };
-                    for (var i = 0; i < count; i++)
+                    for (var i = Math.Max(0, count - MaxRows); i < count; i++)
                     {
                         args[0] = i;
                         if (GetEntryInternal.Invoke(null, args) is false)
@@ -250,7 +254,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         internal static ConsoleWindowEntry ToRow(string text, int mode, int callstackStart)
         {
             var hasStack = callstackStart > 0 && callstackStart < text.Length;
-            var message = hasStack ? text.Substring(0, callstackStart).TrimEnd('\r', '\n') : text.TrimEnd('\r', '\n');
+            var message = (hasStack ? text.Substring(0, callstackStart) : text).TrimEnd('\r', '\n');
             var stackTrace = hasStack ? text.Substring(callstackStart) : null;
             return new ConsoleWindowEntry(LogTypeOf(mode), UnityLogCollector.StripRichText(message), stackTrace);
         }
