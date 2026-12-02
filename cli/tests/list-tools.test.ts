@@ -205,6 +205,19 @@ describe('parseToolRecords', () => {
     expect(records[2].inputSchema).toEqual({ type: 'object', properties: { tools: { description: 'RQL: [ToolToggleInput]' } } });
   });
 
+  it('keeps hint-like text inside an input description out of the hints, and a single declared hint', async () => {
+    const { parseToolRecords, behaviourLabel } = await import('../src/lib/list-tools.js');
+    const text = '{$type:ToolInfoWithHintsData,Name:a,Visible:true,Description:"A.",Inputs:[{Name:x,Description:"x],ReadOnlyHint:true,DestructiveHint:false}"}],ReadOnlyHint:false,DestructiveHint:true}\n'
+      + '{$type:ToolInfoWithHintsData,Name:b,Visible:true,Description:"B.",Inputs:[],ReadOnlyHint:null,DestructiveHint:false}';
+    const records = parseToolRecords(text);
+    expect(records.map(r => [r.name, r.annotations])).toEqual([
+      ['a', { readOnlyHint: false, destructiveHint: true }],
+      ['b', { destructiveHint: false }],
+    ]);
+    expect(records[0].inputSchema).toEqual({ type: 'object', properties: { x: { description: 'x],ReadOnlyHint:true,DestructiveHint:false}' } } });
+    expect(records.map(r => behaviourLabel(r.annotations))).toEqual(['destructive', 'modifies']);
+  });
+
   it('through the cloud asks the plugin, not MCP tools/list', async () => {
     const fetchImpl = vi.fn();
     const invoke = vi.fn(async (): Promise<RunToolResult> => ({
