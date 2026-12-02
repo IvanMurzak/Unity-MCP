@@ -155,8 +155,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Core("in a class", c => Of(c, $"{{value: {c.L}}}", v => new EngineTypeBox<T> { value = v }, roundTrip: true));
             Core("in a struct", c => Of(c, $"{{first: {c.L}, second: {c.L}}}", v => new EngineTypePair<T> { first = v, second = v }, roundTrip: true));
 
-            Core("T[] empty", c => Of(c, "[]", v => new T[0], uses: c.Traits.Excluded));
-            Core("List<T> empty", c => Of(c, "[]", v => new List<T>(), uses: c.Traits.Excluded));
+            Core("T[] empty", c => Empty(c, Of(c, "[]", v => new T[0], uses: false)));
+            Core("List<T> empty", c => Empty(c, Of(c, "[]", v => new List<T>(), uses: false)));
             Core("T[]?", c => OfNullable(c, $"[{c.L}]", v => new[] { v }));
             Core("T[]? null", c => OfNullable<T[]>(c, "null", v => null));
             Core("List<T>?", c => OfNullable(c, $"[{c.L}]", v => new List<T> { v }));
@@ -248,6 +248,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             if (literal == "null" || (bare && c.Traits.Plain)) return new[] { literal };
             var texts = bare ? c.Traits.Forms.Prepend(literal).ToArray() : new[] { literal };
             return texts.Select(Text).Concat(texts.Where(IsJson)).ToArray();
+        }
+
+        // An empty list holds no T, so it is accepted, unless the host excludes T: a list of it is then excluded as well.
+        static EngineTypeShape Empty(Context c, EngineTypeShape shape)
+        {
+            if (c.Traits.Excluded) shape.Refuse = c.Traits.Refuse;
+            return shape;
         }
 
         static EngineTypeShape Result(EngineTypeShape shape, MethodInfo give)
