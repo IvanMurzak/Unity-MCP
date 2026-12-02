@@ -117,8 +117,15 @@ namespace com.IvanMurzak.Unity.MCP
             message != null && message.Contains("McpToolManager ") && message.Contains(" Response to AI:");
 
         /// <summary>
+        /// The text McpPlugin logs for an error response to a tool or prompt call ("Error Response to AI: …",
+        /// <c>ResponseCallTool.Log</c>), before the logger adds its prefix: the call failed, the agent got the error back.
+        /// </summary>
+        internal static bool IsErrorResponseEcho(string text) => text.StartsWith("Error Response to AI:", StringComparison.Ordinal);
+
+        /// <summary>
         /// McpPlugin also logs every tool (and prompt) call that fails (RunTool: "Tool execution failed for '…'" and the other refusals
-        /// below), with the exception. The agent already has that answer: like the response echoes, it is not captured (an agent
+        /// below), with the exception. Unless the exception is a fault of the plugin (<c>UnityLogger.IsPluginFault</c>, an error then,
+        /// captured), the agent already has that answer: like the response echoes, it is not captured (an agent
         /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
         /// exception appended, so the console source also tells its Unity Console window row by text
         /// (<see cref="IsLoggedToolFailureEcho"/>).

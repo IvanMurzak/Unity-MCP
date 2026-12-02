@@ -134,13 +134,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
         }
 
         // DEV-359: a failed tool call is the agent's mistake: the Unity Console shows it as a warning (the failure line with its
-        // exception, and the error reply echo), while an error of the plugin itself stays an error.
+        // exception, and the error reply echo), while an error of the plugin itself (a fault, such as a NullReferenceException in
+        // the tool) stays an error.
         [Test]
         public void FailedToolCallsAreLoggedAsWarnings()
         {
             var marker = System.Guid.NewGuid().ToString("N");
             var logged = new System.Collections.Generic.List<(string text, LogType type)>();
-            void Collect(string text, string stack, LogType type) { if (text.Contains(marker)) lock (logged) logged.Add((text, type)); }
+            // The fault's own exception entry (Debug.LogException) is left out: the lines are what the test checks.
+            void Collect(string text, string stack, LogType type) { if (type != LogType.Exception && text.Contains(marker)) lock (logged) logged.Add((text, type)); }
             LogAssert.ignoreFailingMessages = true;
             Application.logMessageReceivedThreaded += Collect;
             try
@@ -151,19 +153,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
                 Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"Parameter validation failed for tool 'RQL / Query': bad {marker}");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogCritical(logger, $"Error Response to AI:\nsomething failed {marker}");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"plugin error {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new System.Reflection.TargetInvocationException(new System.NullReferenceException($"npe {marker}")),
+                    $"Tool execution failed for 'C# / Execute': npe {marker}"); // a fault of the plugin
             }
             finally
             {
                 Application.logMessageReceivedThreaded -= Collect;
             }
 
-            Assert.AreEqual(4, logged.Count, string.Join("\n", logged));
+            Assert.AreEqual(5, logged.Count, string.Join("\n", logged));
             Assert.AreEqual(LogType.Warning, logged[0].type, logged[0].text);
             StringAssert.Contains("InvalidOperationException", logged[0].text); // one entry, the exception appended
             StringAssert.StartsWith("warn:", UnityLogCollector.StripRichText(logged[0].text));
             Assert.AreEqual(LogType.Warning, logged[1].type, logged[1].text);
             Assert.AreEqual(LogType.Warning, logged[2].type, logged[2].text);
             Assert.AreEqual(LogType.Error, logged[3].type, logged[3].text);
+            Assert.AreEqual(LogType.Error, logged[4].type, logged[4].text);
+
+            // The plugin's fault is a real error in the console source too; the agent's mistakes are not.
+            UnityMcpPluginEditor.Instance.LogCollector!.Save();
+            var rows = Table(Q($"console | where message contains \"{marker}\" | select logType message"));
+            StringAssert.Contains($"npe {marker}", rows);
+            StringAssert.Contains($"plugin error {marker}", rows);
+            StringAssert.DoesNotContain($"boom {marker}", rows);
+            StringAssert.DoesNotContain($"bad {marker}", rows);
         }
 
         // Calling a tool that does not exist is also the agent's mistake: a warning, no error in the Unity Console (an
