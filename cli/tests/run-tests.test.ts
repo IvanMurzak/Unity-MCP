@@ -140,9 +140,18 @@ describe('runTests', () => {
     expect(await runTests({ projectPath: dir, deps: { ...deps, findEditor: async () => null } })).toMatchObject({ kind: 'failure', reason: 'editor-not-found' });
   });
 
-  it('warns when no test matched the filter', async () => {
+  it('has the no-tests verdict, echoing the filter, when no test matched', async () => {
     const { deps } = fakeEditor({ report: '<test-run result="Passed" total="0" passed="0" failed="0"/>', code: 0 });
     const result = await runTests({ projectPath: dir, output: path.join(dir, 'r.xml'), filter: 'Nope', deps });
-    expect(result).toMatchObject({ kind: 'completed', verdict: 'passed', warnings: ['No test matched the filter.'] });
+    expect(result).toMatchObject({ kind: 'completed', verdict: 'no-tests' });
+    expect(result.kind === 'completed' && result.message).toBe(
+      'No tests ran, so nothing was verified: no EditMode tests with filter "Nope" matched. Check the filters and the mode.');
+  });
+
+  it('has the no-tests verdict when every test was skipped', async () => {
+    const { deps } = fakeEditor({ report: '<test-run result="Skipped" total="2" passed="0" failed="0" skipped="2"/>', code: 0 });
+    const result = await runTests({ projectPath: dir, output: path.join(dir, 'r.xml'), mode: 'PlayMode', deps });
+    expect(result).toMatchObject({ kind: 'completed', verdict: 'no-tests' });
+    expect(result.kind === 'completed' && result.message).toContain('all 2 PlayMode tests were skipped or ignored');
   });
 });

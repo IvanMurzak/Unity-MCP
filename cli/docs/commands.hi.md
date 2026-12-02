@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | नहीं | `text`, `json`, `ndjson` या `github` |
 | `-- <args>` | नहीं | अतिरिक्त एडिटर आर्ग्युमेंट; जिन्हें `test` प्रबंधित करता है (`-batchmode`, `-runTests`, `-quit`, ...) वे अस्वीकार किए जाते हैं |
 
-**एग्ज़िट कोड:** `0` सभी पास (शून्य टेस्ट वाला रन चेतावनी के साथ पास होता है), `8` टेस्ट विफल, `6` कोई निर्णय नहीं (कंपाइल
+**एग्ज़िट कोड:** `0` सभी पास, `8` टेस्ट विफल, `6` कोई निर्णय नहीं (`NO_TESTS_RAN`: कोई टेस्ट नहीं चला — कोई फ़िल्टर से मेल नहीं
+खाया या सभी स्किप हुए — इसलिए कुछ भी सत्यापित नहीं हुआ, और संदेश फ़िल्टर दोहराता है; कंपाइल
 एरर — `file(line,col): error CS...` के रूप में सूचीबद्ध — लाइसेंस समस्या, क्रैश, या प्रोजेक्ट **पहले से किसी
 एडिटर में खुला है**: दूसरा एडिटर इसे नहीं खोल सकता, इसलिए उस एडिटर पर `run-tool tests-run` का उपयोग करें), `14` टाइमआउट, `2` गलत
 आर्ग्युमेंट। Ctrl+C या रद्द किया गया CI जॉब भी एडिटर को रोक देता है।
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` एक स्थिर टोकन है (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); इसी से मिलान करें, कभी संदेश से नहीं।
 
 **सफल न होने वाली टूल कॉल** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) तीनों CLIs में एक ही एग्ज़िट कोड

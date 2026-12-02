@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | いいえ | `text`、`json`、`ndjson` または `github` |
 | `-- <args>` | いいえ | 追加のエディター引数。`test` が管理する引数 (`-batchmode`、`-runTests`、`-quit`、...) は拒否されます |
 
-**終了コード:** `0` すべて成功 (テストが 0 件の実行は警告付きで成功)、`8` テスト失敗、`6` 判定なし (コンパイル
+**終了コード:** `0` すべて成功、`8` テスト失敗、`6` 判定なし (`NO_TESTS_RAN`: テストが 1 件も実行されなかった — フィルターに一致
+するものがない、またはすべてスキップされた — ため何も検証されていない。メッセージはフィルターを示します。コンパイル
 エラー — `file(line,col): error CS...` として一覧表示 — ライセンスの問題、クラッシュ、またはプロジェクトが**すでにエディターで開かれている**:
 2 つ目のエディターでは開けないため、代わりにそのエディターに対して `run-tool tests-run` を使ってください)、`14` タイムアウト、`2` 不正な
 引数。Ctrl+C やキャンセルされた CI ジョブでもエディターは停止します。
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...)。メッセージではなく、これと照合してください。
 
 **成功しなかったツール呼び出し** (`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`) は、3 つの CLI すべてで同じ終了コード

@@ -161,11 +161,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
         /// <summary>
         /// Starts Unity's run, first recording the open scenes: Unity restores exactly these when its run is over
-        /// (see <see cref="CompleteTestRunAfterTeardown"/>).
+        /// (see <see cref="CompleteTestRunAfterTeardown"/>), and the run's selection (<paramref name="selection"/>, from
+        /// <see cref="DescribeSelection"/>), which an empty run's answer echoes.
         /// </summary>
-        static void ExecuteTestRun(Filter filter)
+        static void ExecuteTestRun(Filter filter, string selection)
         {
             SessionState.SetString(RunSceneSetupKey, OpenScenePaths());
+            TestResultCollector.RunSelection.Value = selection;
             var testRunnerApi = TestRunnerApi; // creates the collector if needed
             _resultCollector?.StartLogCapture();
             try
@@ -339,7 +341,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 Debug.Log($"[TestRunner] Resuming test run after recompilation. Mode: {testMode}, Filters: {filterParams}");
 
             // Started in this tick, before anything can reload the domain again; an empty run is answered as an error.
-            ExecuteTestRun(CreateTestFilter(testMode, filterParams));
+            ExecuteTestRun(CreateTestFilter(testMode, filterParams), DescribeSelection(testMode, filterParams));
         }
 
         /// <summary>
@@ -359,7 +361,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                     return;
                 }
 
-                ExecuteTestRun(filter);
+                ExecuteTestRun(filter, DescribeSelection(testMode, filterParams));
             }
             catch (Exception ex)
             {
@@ -437,6 +439,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             return $"'{name}' ({path})";
         }
 
+        /// <summary>The start of every answer to a run that executed no test: an empty run must never read as a pass.</summary>
+        internal const string NoTestsRanPrefix = "No tests ran, so nothing was verified";
+
+        /// <summary>The run's selection as an agent gave it, e.g. <c>EditMode tests, class 'PlayerTests'</c>.</summary>
+        internal static string DescribeSelection(TestMode testMode, TestFilterParameters filterParams)
+        {
+            var filters = new List<string>();
+            if (!string.IsNullOrEmpty(filterParams.TestAssembly)) filters.Add($"assembly '{filterParams.TestAssembly}'");
+            if (!string.IsNullOrEmpty(filterParams.TestNamespace)) filters.Add($"namespace '{filterParams.TestNamespace}'");
+            if (!string.IsNullOrEmpty(filterParams.TestClass)) filters.Add($"class '{filterParams.TestClass}'");
+            if (!string.IsNullOrEmpty(filterParams.TestMethod)) filters.Add($"method '{filterParams.TestMethod}'");
+            if (filterParams.HasGroups) filters.Add($"the 'query' selection ({filterParams.SelectedNames?.Count ?? 0} test(s))");
+            return filters.Count == 0 ? $"all {testMode} tests" : $"{testMode} tests, {string.Join(", ", filters)}";
+        }
+
         private static class Error
         {
             public static string InvalidTestMode(string testMode)
@@ -461,21 +478,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 "Cannot run tests: the Editor is in Play Mode (or a previous test run is still finishing). " +
                 "Exit Play Mode or wait a few seconds and try again.";
 
-            public static string NoTestsFound(TestFilterParameters filterParams)
+            public static string NoTestsFound(TestMode testMode, TestFilterParameters filterParams)
             {
-                var filters = new List<string>();
-
-                if (!string.IsNullOrEmpty(filterParams.TestAssembly)) filters.Add($"assembly '{filterParams.TestAssembly}'");
-                if (!string.IsNullOrEmpty(filterParams.TestNamespace)) filters.Add($"namespace '{filterParams.TestNamespace}'");
-                if (!string.IsNullOrEmpty(filterParams.TestClass)) filters.Add($"class '{filterParams.TestClass}'");
-                if (!string.IsNullOrEmpty(filterParams.TestMethod)) filters.Add($"method '{filterParams.TestMethod}'");
-                if (filterParams.HasGroups) filters.Add("the 'query' selection");
-
-                var filterText = filters.Count > 0
-                    ? $" matching {string.Join(", ", filters)}"
-                    : string.Empty;
-
-                return $"No tests found{filterText}. Please check that the specified assembly, namespace, class, and method names are correct and that your Unity project contains tests.";
+                var other = testMode == TestMode.EditMode ? TestMode.PlayMode : TestMode.EditMode;
+                return $"{NoTestsRanPrefix}: no test matches {DescribeSelection(testMode, filterParams)}. " +
+                    "Check the assembly, namespace, class and method names (testMethod is the case-sensitive full name " +
+                    $"'Namespace.FixtureName.TestName'), or try testMode '{other}'; rql-query `tests | select fullName mode` lists the tests.";
             }
         }
     }

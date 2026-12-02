@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with
+  "No tests ran, so nothing was verified" and names the mode and filters (filters that match no test, before the run;
+  a run whose every test was skipped or ignored, after it, with the skip reasons). A run of only skipped tests used to
+  answer with status `Unknown` and 0 failed.
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed (BREAKING)

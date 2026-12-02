@@ -558,7 +558,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` or `github` |
 | `-- <args>` | No | Extra editor arguments; the ones `test` manages (`-batchmode`, `-runTests`, `-quit`, ...) are rejected |
 
-**Exit codes:** `0` all passed (a run of zero tests passes with a warning), `8` tests failed, `6` no verdict (compile
+**Exit codes:** `0` all passed, `8` tests failed, `6` no verdict (`NO_TESTS_RAN`: no test ran — none matched the filters, or every
+one was skipped — so nothing was verified, and the message echoes the filters; compile
 errors — listed as `file(line,col): error CS...` — a license problem, a crash, or the project is **already open in an
 editor**: a second editor cannot open it, so use `run-tool tests-run` on that editor instead), `14` timeout, `2` bad
 arguments. Ctrl+C or a cancelled CI job also stops the editor.
@@ -855,7 +856,7 @@ same envelope as one line and streams progress lines (`{"type":"progress",...}`)
 ```
 
 `errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); match it, never the message.
 
 **A tool call that did not succeed** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) maps to the same exit code

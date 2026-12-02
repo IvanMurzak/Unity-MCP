@@ -6,7 +6,7 @@ import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
 import { toGitHubAnnotations, escapeAnnotationData, escapeAnnotationProperty, type TestReport } from '../utils/nunit-report.js';
-import { DEFAULT_TEST_TIMEOUT_SECONDS, MAX_TEST_TIMEOUT_SECONDS, runTests, type RunTestsResult, type TestMode } from '../lib/run-tests.js';
+import { DEFAULT_TEST_TIMEOUT_SECONDS, MAX_TEST_TIMEOUT_SECONDS, runTests, type RunTestsVerdict, type TestMode } from '../lib/run-tests.js';
 import { parsePositiveIntFlag } from './open.js';
 
 interface TestCliOptions {
@@ -33,10 +33,11 @@ function parseMode(raw: string): TestMode | undefined {
 }
 
 /** The report as a compact JSON payload: counts, failures, and where the files are. */
-function reportData(result: Extract<RunTestsResult, { kind: 'completed' }>) {
+function reportData(result: RunTestsVerdict, selection: Record<string, string>) {
   const { summary, tests } = result.report;
   return {
     verdict: result.verdict,
+    selection,
     summary,
     failures: tests.filter(t => t.outcome === 'failed').map(t => ({
       fullName: t.fullName, message: t.message ?? null, stackTrace: t.stackTrace ?? null,
@@ -48,10 +49,11 @@ function reportData(result: Extract<RunTestsResult, { kind: 'completed' }>) {
   };
 }
 
-function printSummary(report: TestReport): void {
+function printSummary(report: TestReport, verdict: RunTestsVerdict['verdict']): void {
   const { summary } = report;
   const line = `${summary.total} tests: ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped + summary.inconclusive} skipped (${summary.durationSeconds.toFixed(1)} s)`;
-  if (summary.failed > 0) ui.error(line);
+  if (verdict === 'failed') ui.error(line);
+  else if (verdict === 'no-tests') ui.warn(line);
   else ui.success(line);
   for (const t of report.tests.filter(c => c.outcome === 'failed')) {
     console.log(`  FAIL ${t.fullName}`);
@@ -76,7 +78,7 @@ export const testCommand = new Command('test')
   .option('--unity <version>', 'Unity Editor version to use (default: the project\'s)')
   .option('--editor-path <path>', 'Explicit path to the Unity Editor executable')
   .option('--format <format>', `${FORMAT_OPTION_DESCRIPTION}, or github (GitHub Actions annotations)`, 'text')
-  .addHelpText('after', '\nExit codes: 0 all passed, 8 tests failed, 6 no verdict (compile errors, license, crash, project open), 14 timeout, 2 bad arguments.')
+  .addHelpText('after', '\nExit codes: 0 all passed, 8 tests failed, 6 no verdict (no test ran: NO_TESTS_RAN; compile errors, license, crash, project open), 14 timeout, 2 bad arguments.')
   .action(async (positionalPath: string | undefined, editorArgs: string[], options: TestCliOptions) => {
     const format = parseFormat(options.format, ['github'] as const);
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
@@ -154,16 +156,26 @@ export const testCommand = new Command('test')
     }
 
     for (const warning of result.warnings) out.warn(warning);
-    const data = reportData(result);
+    const selection = {
+      mode,
+      ...(options.filter ? { filter: options.filter } : {}),
+      ...(options.category ? { category: options.category } : {}),
+      ...(options.assembly ? { assembly: options.assembly } : {}),
+    };
+    const data = reportData(result, selection);
     if (format === 'github') {
       for (const line of toGitHubAnnotations(result.report, projectPath)) console.log(line);
       for (const warning of result.warnings) console.log(`::warning title=Unity tests::${escapeAnnotationData(warning)}`);
-      printSummary(result.report);
+      printSummary(result.report, result.verdict);
     } else if (human) {
-      printSummary(result.report);
+      printSummary(result.report, result.verdict);
       ui.label('Report', result.paths.output);
       if (result.paths.junitOutput) ui.label('JUnit', result.paths.junitOutput);
       ui.label('Log', result.paths.logFile);
+    }
+    if (result.verdict === 'no-tests') {
+      if (format === 'github') console.log(`::error title=Unity tests::${escapeAnnotationData(result.message ?? '')}`);
+      out.fail(ExitCode.CommandFailed, { code: 'NO_TESTS_RAN', message: result.message ?? 'No tests ran.' }, data);
     }
     if (result.verdict === 'failed') {
       out.fail(ExitCode.TestsFailed, { code: 'TESTS_FAILED', message: `${result.report.summary.failed} test(s) failed.` }, data);

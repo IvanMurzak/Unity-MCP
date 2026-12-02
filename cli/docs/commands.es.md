@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` o `github` |
 | `-- <args>` | No | Argumentos adicionales del editor; los que gestiona `test` (`-batchmode`, `-runTests`, `-quit`, ...) se rechazan |
 
-**Códigos de salida:** `0` todo superado (una ejecución con cero pruebas se supera con un aviso), `8` pruebas fallidas, `6` sin veredicto (errores de
+**Códigos de salida:** `0` todo superado, `8` pruebas fallidas, `6` sin veredicto (`NO_TESTS_RAN`: no se ejecutó ninguna prueba —ninguna
+coincide con los filtros o todas se omitieron—, así que nada quedó verificado, y el mensaje repite los filtros; errores de
 compilación —listados como `file(line,col): error CS...`—, un problema de licencia, un fallo, o el proyecto **ya está abierto en un
 editor**: un segundo editor no puede abrirlo, así que usa `run-tool tests-run` en ese editor), `14` tiempo de espera agotado, `2` argumentos
 incorrectos. Ctrl+C o un job de CI cancelado también detienen el editor.
@@ -853,7 +854,7 @@ mismo sobre como una sola línea y emite líneas de progreso (`{"type":"progress
 ```
 
 `errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); compara con él, nunca con el mensaje.
 
 **Una llamada a herramienta que no tuvo éxito** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) se asigna al mismo código de salida

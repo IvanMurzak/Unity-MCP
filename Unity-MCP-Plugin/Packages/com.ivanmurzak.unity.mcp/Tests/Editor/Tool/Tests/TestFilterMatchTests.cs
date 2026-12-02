@@ -82,10 +82,31 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         [Test]
         public void EmptyRun_IsAnError()
         {
-            Assert.IsNotNull(TestResultCollector.EmptyRunError(0, TestStatus.Passed));
-            Assert.IsNotNull(TestResultCollector.EmptyRunError(0, TestStatus.Skipped));
-            Assert.IsNull(TestResultCollector.EmptyRunError(0, TestStatus.Failed), "a failed run keeps its own answer");
-            Assert.IsNull(TestResultCollector.EmptyRunError(1, TestStatus.Passed));
+            static TestSummaryData Summary(int passed, int failed, int skipped)
+                => new TestSummaryData { PassedTests = passed, FailedTests = failed, SkippedTests = skipped, TotalTests = passed + failed + skipped };
+            var none = new TestResultData[0];
+            const string selection = "EditMode tests, class 'Nope'";
+
+            var empty = TestResultCollector.EmptyRunError(Summary(0, 0, 0), TestStatus.Passed, selection, none);
+            StringAssert.StartsWith(Tool_Tests.NoTestsRanPrefix, empty);
+            StringAssert.Contains(selection, empty, "the answer echoes the filter");
+            Assert.IsNotNull(TestResultCollector.EmptyRunError(Summary(0, 0, 0), TestStatus.Skipped, selection, none));
+            Assert.IsNull(TestResultCollector.EmptyRunError(Summary(0, 0, 0), TestStatus.Failed, selection, none), "a failed run keeps its own answer");
+            Assert.IsNull(TestResultCollector.EmptyRunError(Summary(1, 0, 3), TestStatus.Passed, selection, none));
+            Assert.IsNull(TestResultCollector.EmptyRunError(Summary(0, 1, 0), TestStatus.Failed, selection, none));
+
+            var skipped = new[] { new TestResultData { Name = "Ns.Fixture.Ignored", Status = TestResultStatus.Skipped, Message = "not ready" } };
+            var allSkipped = TestResultCollector.EmptyRunError(Summary(0, 0, 1), TestStatus.Skipped, selection, skipped);
+            StringAssert.StartsWith(Tool_Tests.NoTestsRanPrefix, allSkipped, "a run whose every test was skipped verified nothing");
+            StringAssert.Contains("Ns.Fixture.Ignored: not ready", allSkipped);
+        }
+
+        [Test]
+        public void DescribeSelection_EchoesTheFilters()
+        {
+            Assert.AreEqual("all PlayMode tests", Tool_Tests.DescribeSelection(TestMode.PlayMode, new TestFilterParameters()));
+            Assert.AreEqual("EditMode tests, assembly 'A', method 'Ns.F.T'",
+                Tool_Tests.DescribeSelection(TestMode.EditMode, new TestFilterParameters(testAssembly: "A", testMethod: "Ns.F.T")));
         }
     }
 }
