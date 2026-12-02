@@ -133,6 +133,50 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.DoesNotContain("Parameter validation", rows);
         }
 
+        // DEV-359: a failed tool call is the agent's mistake: the Unity Console shows it as a warning (the failure line with its
+        // exception, and the error reply echo), while an error of the plugin itself stays an error.
+        [Test]
+        public void FailedToolCallsAreLoggedAsWarnings()
+        {
+            var marker = System.Guid.NewGuid().ToString("N");
+            var logged = new System.Collections.Generic.List<(string text, LogType type)>();
+            void Collect(string text, string stack, LogType type) { if (text.Contains(marker)) lock (logged) logged.Add((text, type)); }
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceivedThreaded += Collect;
+            try
+            {
+                var logger = new com.IvanMurzak.Unity.MCP.Utils.UnityLogger("com.IvanMurzak.McpPlugin.ToolRunnerCollection");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new System.InvalidOperationException($"boom {marker}"),
+                    $"Tool execution failed for 'C# / Execute': boom {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"Parameter validation failed for tool 'RQL / Query': bad {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogCritical(logger, $"Error Response to AI:\nsomething failed {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"plugin error {marker}");
+            }
+            finally
+            {
+                Application.logMessageReceivedThreaded -= Collect;
+            }
+
+            Assert.AreEqual(4, logged.Count, string.Join("\n", logged));
+            Assert.AreEqual(LogType.Warning, logged[0].type, logged[0].text);
+            StringAssert.Contains("InvalidOperationException", logged[0].text); // one entry, the exception appended
+            StringAssert.StartsWith("warn:", UnityLogCollector.StripRichText(logged[0].text));
+            Assert.AreEqual(LogType.Warning, logged[1].type, logged[1].text);
+            Assert.AreEqual(LogType.Warning, logged[2].type, logged[2].text);
+            Assert.AreEqual(LogType.Error, logged[3].type, logged[3].text);
+        }
+
+        // Calling a tool that does not exist is also the agent's mistake: a warning, no error in the Unity Console (an
+        // unexpected error would fail this test).
+        [Test]
+        public void AnUnknownToolCallIsLoggedAsAWarning()
+        {
+            var tool = "no-such-tool-" + System.Guid.NewGuid().ToString("N");
+            LogAssert.Expect(LogType.Warning, new Regex($"Tool with Name '{tool}' not found"));
+            var response = CallThroughMcpPlugin(tool, "{}");
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+        }
+
         // The echoes are never captured, so they cannot take the entry limit: a busy session that logged MaxLogEntries echoes
         // after a real entry still returns it.
         [Test]
@@ -292,8 +336,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             AssertFails(RqlUnity.Mutate(Query, maxTargets: RqlUnity.HardMaxTargets + 1), "invalid-value");
             Assert.IsTrue(go.activeSelf);
 
-            // The plugin logs every error reply it sends to the agent.
-            LogAssert.Expect(LogType.Error, new Regex("invalid-value: max_targets must be from 1"));
+            // The plugin logs every error reply it sends to the agent, as a warning (the agent's mistake, not an Editor error).
+            LogAssert.Expect(LogType.Warning, new Regex("invalid-value: max_targets must be from 1"));
             var zero = CallThroughMcpPlugin(Tool_Rql.MutateToolId, JsonSerializer.Serialize(new { query = Query, max_targets = 0 }));
             Assert.AreEqual(ResponseStatus.Error, zero.Value!.Status, Text(zero.Value));
             StringAssert.Contains("invalid-value", Text(zero.Value));

@@ -12,6 +12,12 @@
 - A failed tool call is logged as one Console entry with its exception appended (was: the exception, then the error
   line), so the `console` source tells it apart from real errors also after a domain reload.
 
+### Changed
+
+- **A failed tool or prompt call is logged as a Warning, not an Error,** in the Unity Console: the failure line (with
+  its exception) and the "Error Response to AI" echo, also for an unknown tool. A failed call is the agent's mistake,
+  and a "no console errors" check no longer fails on it. Errors of the plugin itself stay errors.
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed (BREAKING)

@@ -261,12 +261,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var originalLogLevel = UnityMcpPluginEditor.LogLevel;
             try
             {
-                // Ensure log level allows error logs so LogAssert.Expect works
-                if (originalLogLevel == LogLevel.None)
-                    UnityMcpPluginEditor.LogLevel = LogLevel.Error;
+                // Ensure log level allows the warnings (failed calls) so LogAssert.Expect works
+                if (originalLogLevel > LogLevel.Warning)
+                    UnityMcpPluginEditor.LogLevel = LogLevel.Warning;
 
-                LogAssert.Expect(LogType.Error, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // one entry, exception appended
-                LogAssert.Expect(LogType.Error, new Regex("Error Response to AI"));
+                LogAssert.Expect(LogType.Warning, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // the agent's mistake: a warning, one entry
+                LogAssert.Expect(LogType.Warning, new Regex("Error Response to AI"));
 
                 var jsonResult = RunToolRaw(Tool_Tool.ToolSetEnabledStateId, @"{
                     ""tools"": [],
@@ -289,12 +289,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var originalLogLevel = UnityMcpPluginEditor.LogLevel;
             try
             {
-                // Ensure log level allows error logs so LogAssert.Expect works
-                if (originalLogLevel == LogLevel.None)
-                    UnityMcpPluginEditor.LogLevel = LogLevel.Error;
+                // Ensure log level allows the warnings (failed calls) so LogAssert.Expect works
+                if (originalLogLevel > LogLevel.Warning)
+                    UnityMcpPluginEditor.LogLevel = LogLevel.Warning;
 
-                LogAssert.Expect(LogType.Error, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // one entry, exception appended
-                LogAssert.Expect(LogType.Error, new Regex("Error Response to AI"));
+                LogAssert.Expect(LogType.Warning, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // the agent's mistake: a warning, one entry
+                LogAssert.Expect(LogType.Warning, new Regex("Error Response to AI"));
 
                 var jsonResult = RunToolRaw(Tool_Tool.ToolSetEnabledStateId, @"{
                     ""tools"": null,

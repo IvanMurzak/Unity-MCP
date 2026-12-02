@@ -85,6 +85,16 @@ namespace com.IvanMurzak.Unity.MCP.Utils
 
             var text = formatter(state, exception);
 
+            // A failed tool (or prompt) call, an unknown tool included, is the agent's mistake: a warning, not an error, in the
+            // Unity Console (owner decision, DEV-359), so a "no console errors" check does not fail on the agent's own retries.
+            // Errors of the plugin itself stay errors.
+            var toolFailure = UnityLogCollector.IsToolFailureEcho(text);
+            if ((toolFailure || IsErrorResponseEcho(text)) && logLevel > LogLevelMicrosoft.Warning)
+            {
+                logLevel = LogLevelMicrosoft.Warning;
+                if (!IsEnabled(logLevel)) return;
+            }
+
             // Map LogLevel to short names
 #if UNITY_EDITOR
             string logLevelShort = logLevel switch
@@ -114,11 +124,17 @@ namespace com.IvanMurzak.Unity.MCP.Utils
 
             // A failed tool call: the agent has the answer already, the console source leaves it out. One entry with the
             // exception appended: a separate exception entry has no text that tells it apart in the Unity Console window.
-            if (UnityLogCollector.IsToolFailureEcho(text))
+            if (toolFailure)
                 UnityLogCollector.LogUncaptured(Write, logLevel, exception == null ? message : $"{message}\n{exception}", (Exception?)null);
             else
                 Write(logLevel, message, exception);
         }
+
+        /// <summary>
+        /// McpPlugin's echo of an error response to a tool or prompt call ("Error Response to AI: …", <c>ResponseCallTool.Log</c>):
+        /// the call failed, the agent got the error back.
+        /// </summary>
+        internal static bool IsErrorResponseEcho(string text) => text.StartsWith("Error Response to AI:", StringComparison.Ordinal);
 
         static void Write(LogLevelMicrosoft logLevel, string message, Exception? exception)
         {
