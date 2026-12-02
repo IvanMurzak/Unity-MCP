@@ -114,8 +114,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.DoesNotContain("McpToolManager", rows);
         }
 
-        // McpPlugin logs a failed tool call as the exception plus an error line ("Tool execution failed for '…'"): both stay
-        // out of the console source (the agent got that answer already); other plugin errors stay.
+        // McpPlugin logs a failed tool call with its exception ("Tool execution failed for '…'"), written as one entry: it stays
+        // out of the console source, also its Unity Console window row (the agent got that answer already); other plugin errors stay.
         [Test]
         public void ConsoleLeavesOutTheToolFailureEchoes()
         {
@@ -146,6 +146,82 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             var rows = Q($"console | where message contains \"{marker}\" | select message");
             Assert.AreEqual(1, rows.Rows!.Count, Table(rows));
             Assert.AreEqual($"real entry {marker}", Cell(rows));
+        }
+
+        // DEV-358: an entry the collector never captured (logged before the plugin started, such as an assembly-load error)
+        // is still in the Unity Console window, and so in the console source.
+        [Test]
+        public void ConsoleShowsTheConsoleWindowEntriesTheCollectorMissed()
+        {
+            var marker = System.Guid.NewGuid().ToString("N");
+            LogAssert.ignoreFailingMessages = true;
+            Debug.LogError($"logged before the plugin {marker}");
+            UnityMcpPluginEditor.Instance.LogCollector!.Clear(); // the collector no longer has it; the window still does
+            Assert.IsNotNull(UnityConsoleWindow.Read(), "UnityEditor.LogEntries is not readable");
+            var rows = Q($"console | where message contains \"{marker}\" | select logType message sequence");
+            Assert.AreEqual(1, rows.Rows!.Count, Table(rows));
+            Assert.That(Cell(rows, 0, 0), Is.EqualTo("Error").Or.EqualTo("0")); // LogType.Error, as name or number
+            Assert.AreEqual($"logged before the plugin {marker}", Cell(rows, 0, 1));
+            Assert.AreEqual("0", Cell(rows, 0, 2));
+        }
+
+        // A Console window row the collector holds is listed once; a row of the window's own comes in window order, at the
+        // time of the matched entry after it; the echoes are skipped; the newest entries are kept.
+        [Test]
+        public void ConsoleMergesTheWindowWithTheCapturedEntries()
+        {
+            var started = new System.DateTime(2026, 1, 1, 10, 0, 0);
+            var now = started.AddHours(1);
+            var captured = new[]
+            {
+                new LogEntry(LogType.Error, "from yesterday", started.AddDays(-1)) { Sequence = 1 },
+                new LogEntry(LogType.Log, "first", started.AddMinutes(1)) { Sequence = 2 },
+                new LogEntry(LogType.Warning, "second\nmore lines", started.AddMinutes(2)) { Sequence = 3 },
+            };
+            var window = new[]
+            {
+                new ConsoleWindowEntry(LogType.Error, "Assembly 'Broken' failed to load", null),
+                new ConsoleWindowEntry(LogType.Error, "from yesterday", null), // the same text again in this session
+                new ConsoleWindowEntry(LogType.Log, "first", null),
+                new ConsoleWindowEntry(LogType.Error,
+                    "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x", null),
+                new ConsoleWindowEntry(LogType.Error, "after first", null),
+                new ConsoleWindowEntry(LogType.Warning, "second\nmore lines", null),
+                new ConsoleWindowEntry(LogType.Error, "after second", null),
+            };
+
+            var merged = RqlEditorApi.MergeConsole(captured, window, 10, started, now);
+            CollectionAssert.AreEqual(
+                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first", "after first", "second\nmore lines", "after second" },
+                System.Linq.Enumerable.Select(merged, e => e.Message));
+            Assert.AreEqual(1, merged[0].Sequence); // yesterday's captured entry
+            Assert.AreEqual(started.AddMinutes(1), merged[1].Timestamp);
+            Assert.AreEqual(LogType.Error, merged[1].LogType);
+            Assert.AreEqual(0, merged[1].Sequence);
+            Assert.AreEqual(0, merged[2].Sequence); // this session's row of the same text is its own row
+            Assert.AreEqual(started.AddMinutes(2), merged[4].Timestamp);
+            Assert.AreEqual(now, merged[6].Timestamp);
+
+            var newest = RqlEditorApi.MergeConsole(captured, window, 2, started, now);
+            CollectionAssert.AreEqual(new[] { "second\nmore lines", "after second" }, System.Linq.Enumerable.Select(newest, e => e.Message));
+        }
+
+        // The Console window's mode bits map to the LogType it shows; the stack trace is split off the row text.
+        [Test]
+        public void ConsoleWindowRowsMapModeAndStackTrace()
+        {
+            Assert.AreEqual(LogType.Error, UnityConsoleWindow.LogTypeOf(1 << 11)); // ScriptCompileError
+            Assert.AreEqual(LogType.Error, UnityConsoleWindow.LogTypeOf(1 << 8));  // ScriptingError
+            Assert.AreEqual(LogType.Exception, UnityConsoleWindow.LogTypeOf((1 << 8) | (1 << 17)));
+            Assert.AreEqual(LogType.Assert, UnityConsoleWindow.LogTypeOf(1 << 21));
+            Assert.AreEqual(LogType.Warning, UnityConsoleWindow.LogTypeOf(1 << 12)); // ScriptCompileWarning
+            Assert.AreEqual(LogType.Log, UnityConsoleWindow.LogTypeOf(1 << 10));    // ScriptingLog
+
+            var row = UnityConsoleWindow.ToRow("<b>bold</b> text\nUnityEngine.Debug:Log (object)\n", 1 << 10, "<b>bold</b> text\n".Length);
+            Assert.AreEqual("bold text", row.Message);
+            Assert.AreEqual("UnityEngine.Debug:Log (object)\n", row.StackTrace);
+            Assert.AreEqual("Assets/A.cs(1,1): error CS1002", UnityConsoleWindow.ToRow("Assets/A.cs(1,1): error CS1002\n", 1 << 11, 0).Message);
         }
 
         // Tags and Layers: read the lists, add a layer / tag, and use the layer by name. The test project's TagManager is

@@ -112,9 +112,10 @@ namespace com.IvanMurzak.Unity.MCP.Utils
             var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {text}";
 #endif
 
-            // A failed tool call: the agent has the answer already, the console source leaves both entries out
+            // A failed tool call: the agent has the answer already, the console source leaves it out. One entry with the
+            // exception appended: a separate exception entry has no text that tells it apart in the Unity Console window.
             if (UnityLogCollector.IsToolFailureEcho(text))
-                UnityLogCollector.LogUncaptured(Write, logLevel, message, exception);
+                UnityLogCollector.LogUncaptured(Write, logLevel, exception == null ? message : $"{message}\n{exception}", (Exception?)null);
             else
                 Write(logLevel, message, exception);
         }

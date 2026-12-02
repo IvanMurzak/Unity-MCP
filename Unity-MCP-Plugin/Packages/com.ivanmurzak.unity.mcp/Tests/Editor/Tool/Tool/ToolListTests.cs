@@ -362,8 +362,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
                 if (originalLogLevel == LogLevel.None)
                     UnityMcpPluginEditor.LogLevel = LogLevel.Error;
 
-                LogAssert.Expect(LogType.Exception, new Regex("ArgumentException"));
-                LogAssert.Expect(LogType.Error, new Regex("Tool execution failed"));
+                LogAssert.Expect(LogType.Error, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // one entry, exception appended
                 LogAssert.Expect(LogType.Error, new Regex("Error Response to AI"));
 
                 var json = RunToolRaw(Tool_Tool.ToolListId, @"{
