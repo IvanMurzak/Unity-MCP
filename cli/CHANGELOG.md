@@ -20,9 +20,10 @@ verdict with a `message`; its completed result no longer has `warnings` (they on
 `openWorldHint`): the list marks a tool `[read-only]`, `[modifies]` or `[destructive]`, `tools <name>` prints the hints,
 and `--format json` and the saved `tools.json` carry them (`annotations`), so a harness can gate mutating tools without
 a hand-made list (DEV-361). A tool that is not read-only and does not say `destructiveHint: false` counts as
-destructive, as in the MCP spec. Through the cloud (`unity-tool-list`) the hints are not available
-yet. `run-tool` of an unknown tool adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the
-old-id table.
+destructive, as in the MCP spec. Through the cloud the list comes from the plugin's `unity-tool-list`, which now carries
+`readOnlyHint` and `destructiveHint` when asked with `includeHints` (DEV-369), so the cloud shows the same marks; a plugin
+before that change shows none there. Hidden tools are listed by name only, without hints. `run-tool` of an unknown tool
+adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the old-id table.
 
 ### Changed — `exec` and `compile` call `csharp-exec`
 
