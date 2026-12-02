@@ -17,7 +17,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_60",
+        "UNITY_MCP_DEPS_61",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
         "UNITY_MCP_CORE_MATCH"
     ],
@@ -29,7 +29,7 @@
         },
         {
             "name": "com.ivanmurzak.unity.mcp",
-            "expression": "[2.0.0]",
+            "expression": "[2.0.1]",
             "define": "UNITY_MCP_CORE_MATCH"
         }
     ],
