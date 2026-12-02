@@ -698,7 +698,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | لا | `text` أو `json` أو `ndjson` أو `github` |
 | `-- <args>` | لا | وسيطات إضافية للمحرر؛ وتُرفض الوسيطات التي يديرها `test` (`-batchmode`، `-runTests`، `-quit`، ...) |
 
-**رموز الخروج:** `0` نجح الكل (التشغيل بصفر اختبارات ينجح مع تحذير)، `8` فشلت اختبارات، `6` لا حكم (أخطاء
+**رموز الخروج:** `0` نجح الكل، `8` فشلت اختبارات، `6` لا حكم (`NO_TESTS_RAN`: لم يُشغَّل أي اختبار — لم يطابق أيٌّ المرشحات أو
+تُخطّيت كلها — فلم يُتحقق من شيء، وتكرر الرسالة المرشحات؛ أخطاء
 ترجمة — تُسرد بصيغة `file(line,col): error CS...` — أو مشكلة رخصة، أو انهيار، أو أن المشروع **مفتوح بالفعل في
 محرر**: لا يستطيع محرر ثانٍ فتحه، لذا استخدم `run-tool tests-run` على ذلك المحرر بدلًا من ذلك)، `14` انتهاء المهلة، `2` وسيطات
 خاطئة. كما يوقف Ctrl+C أو إلغاء مهمة CI المحرر.
@@ -1071,7 +1072,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 <div dir="rtl">
 
 ‏`errors[].code` رمز ثابت (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`،
-‏`BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`،
+‏`BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`،
 ‏`ERROR`، ...)؛ طابِقه هو، ولا تطابق الرسالة أبدًا.
 
 **استدعاء الأداة الذي لم ينجح** (`run-tool`، `run-system-tool`، `exec`، `rql`، `tools`) يُربط برمز الخروج نفسه

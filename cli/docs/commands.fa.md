@@ -670,7 +670,7 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | خیر | `text`، `json`، `ndjson` یا `github` |
 | `-- <args>` | خیر | آرگومان‌های اضافه ویرایشگر؛ آرگومان‌هایی که `test` مدیریت می‌کند (`-batchmode`، `-runTests`، `-quit`، ...) رد می‌شوند |
 
-**کدهای خروج:** `0` همه قبول شدند (اجرایی با صفر تست همراه با یک هشدار قبول می‌شود)، `8` تست‌ها رد شدند، `6` بدون حکم (خطاهای کامپایل — به‌صورت `file(line,col): error CS...` فهرست می‌شوند — مشکل لایسنس، crash، یا پروژه **از قبل در یک ویرایشگر باز است**: ویرایشگر دوم نمی‌تواند آن را باز کند، پس به‌جای آن از `run-tool tests-run` روی همان ویرایشگر استفاده کنید)، `14` مهلت تمام شد، `2` آرگومان‌های نادرست. Ctrl+C یا لغو یک job در CI هم ویرایشگر را متوقف می‌کند.
+**کدهای خروج:** `0` همه قبول شدند، `8` تست‌ها رد شدند، `6` بدون حکم (`NO_TESTS_RAN`: هیچ تستی اجرا نشد — هیچ‌کدام با فیلترها جور نبود یا همه رد (skip) شدند — پس چیزی بررسی نشد، و پیام فیلترها را تکرار می‌کند؛ خطاهای کامپایل — به‌صورت `file(line,col): error CS...` فهرست می‌شوند — مشکل لایسنس، crash، یا پروژه **از قبل در یک ویرایشگر باز است**: ویرایشگر دوم نمی‌تواند آن را باز کند، پس به‌جای آن از `run-tool tests-run` روی همان ویرایشگر استفاده کنید)، `14` مهلت تمام شد، `2` آرگومان‌های نادرست. Ctrl+C یا لغو یک job در CI هم ویرایشگر را متوقف می‌کند.
 
 ## `compile`
 
@@ -1013,7 +1013,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 
 <div dir="rtl">
 
-‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
+‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
 
 **فراخوانی ابزاری که موفق نبوده** (`run-tool`، `run-system-tool`، `exec`، `rql`، `tools`) در هر سه CLI به همان کد خروج و کد خطا نگاشت می‌شود (جدول در `@baizor/gamedev-cli-core` قرار دارد؛ `commands --format json` آن را به‌صورت `errorCodes` فهرست می‌کند). وقتی سرور MCP پاسخ داده باشد، وضعیت HTTP آن تعیین‌کننده است و خطای envelope آن را در خود دارد: `errors[{code, message, httpStatus}]`.
 

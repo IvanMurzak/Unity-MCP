@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | 否 | `text`、`json`、`ndjson` 或 `github` |
 | `-- <args>` | 否 | 额外的编辑器参数；由 `test` 管理的参数（`-batchmode`、`-runTests`、`-quit`、...）会被拒绝 |
 
-**退出码：** `0` 全部通过（运行零个测试也算通过，但会给出警告），`8` 有测试失败，`6` 没有结论（编译
+**退出码：** `0` 全部通过，`8` 有测试失败，`6` 没有结论（`NO_TESTS_RAN`：没有运行任何测试——没有测试匹配筛选条件，或全部被
+跳过——因此什么都没有验证，消息会回显筛选条件；编译
 错误——以 `file(line,col): error CS...` 形式列出——许可证问题、崩溃，或项目**已在某个
 编辑器中打开**：第二个编辑器无法打开它，因此请改为在该编辑器上使用 `run-tool tests-run`），`14` 超时，`2` 参数
 错误。按 Ctrl+C 或取消 CI 作业也会停止编辑器。
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 
 **未成功的工具调用**（`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`）在三个 CLI 中都映射到相同的退出码
