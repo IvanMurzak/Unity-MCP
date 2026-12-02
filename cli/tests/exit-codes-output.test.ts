@@ -7,7 +7,7 @@ import { CLI_PATH } from './helpers/cli.js';
 import { closedPort } from './helpers/closed-port.js';
 import { formatEnvelope } from '../src/utils/output.js';
 import { EXIT_CODE_DESCRIPTIONS, ExitCode } from '../src/utils/exit-codes.js';
-import { canStartEditor, classifyToolFailure } from '../src/commands/run-tool-builder.js';
+import { canStartEditor, classifyToolFailure, failureHint } from '../src/commands/run-tool-builder.js';
 import { listDialogsScript, listEditorDialogs, parseDialogList, pressDialogScript, pressEditorDialogButton } from '../src/utils/editor-dialogs.js';
 import type { RunToolFailure } from '../src/lib/types.js';
 
@@ -47,6 +47,16 @@ describe('exit codes', () => {
     expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 503, data: { error: 'No engine plugin is connected to this session, so the request was not sent.' } })))
       .toEqual({ exitCode: 7, code: 'UNREACHABLE', httpStatus: 503 });
     expect(classifyToolFailure(failure({ reason: 'unknown' }))).toEqual({ exitCode: 1, code: 'ERROR' });
+  });
+});
+
+describe('failureHint', () => {
+  it('an unknown tool points to the tool list and to RQL, which replaced the tools of versions before 1.0.0', () => {
+    const hint = failureHint(failure({ reason: 'http-error', httpStatus: 404, data: { error: "Tool with Name 'gameobject-find' not found." } }), 'gameobject-find');
+    expect(hint).toContain('No tool named "gameobject-find"');
+    expect(hint).toContain('unity-mcp-cli tools');
+    expect(hint).toMatch(/rql-query reads, rql-mutate changes/);
+    expect(hint).toContain('docs/default-mcp-tools.md#-tools-removed-in-100-and-their-rql-equivalents');
   });
 });
 

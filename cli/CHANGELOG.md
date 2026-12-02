@@ -14,6 +14,16 @@ or every one was skipped) now exits `6` with the error code `NO_TESTS_RAN` and v
 `data.selection` echo the mode and filters; it used to exit `0` with a warning. The library's `runTests` returns that
 verdict with a `message`; its completed result no longer has `warnings` (they only ever carried the zero-test warning).
 
+### Added — `tools` shows whether a tool reads or changes the project
+
+`tools` keeps each tool's MCP behaviour hints from `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+`openWorldHint`): the list marks a tool `[read-only]`, `[modifies]` or `[destructive]`, `tools <name>` prints the hints,
+and `--format json` and the saved `tools.json` carry them (`annotations`), so a harness can gate mutating tools without
+a hand-made list (DEV-361). A tool that is not read-only and does not say `destructiveHint: false` counts as
+destructive, as in the MCP spec. Through the cloud (`unity-tool-list`) the hints are not available
+yet. `run-tool` of an unknown tool adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the
+old-id table.
+
 ### Changed — `exec` and `compile` call `csharp-exec`
 
 The plugin renamed `script-execute` to `csharp-exec` (DEV-314). `exec`, `compile` and the library's `execCode` /
