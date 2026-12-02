@@ -96,20 +96,16 @@ export interface RunTestsPaths {
   logFile: string;
 }
 
-export interface RunTestsVerdict {
+/**
+ * A run with a report. `verdict`: `failed` when a test failed; `no-tests` when no test ran (none matched, or every one
+ * was skipped or ignored), so nothing was verified, and `message` says why with the filters echoed; `passed` otherwise.
+ */
+export type RunTestsVerdict = {
   kind: 'completed';
-  /**
-   * `failed` when a test failed; `no-tests` when no test ran (none matched, or every one was skipped or ignored), so
-   * nothing was verified (`message` says why and echoes the filters); `passed` otherwise.
-   */
-  verdict: 'passed' | 'failed' | 'no-tests';
-  /** With `no-tests`: why nothing was verified, with the filters echoed. */
-  message?: string;
   report: TestReport;
   paths: RunTestsPaths;
   editorExitCode: number | null;
-  warnings: string[];
-}
+} & ({ verdict: 'passed' | 'failed' } | { verdict: 'no-tests'; message: string });
 
 export interface RunTestsFailure {
   kind: 'failure';
@@ -308,16 +304,11 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
     fs.writeFileSync(paths.junitOutput, toJUnitXml(report, `${path.basename(projectPath)} ${options.mode ?? 'EditMode'}`));
   }
   const { summary } = report;
-  const noTests = summary.failed === 0 && summary.passed === 0 ? noTestsMessage(options, summary.total) : undefined;
-  return {
-    kind: 'completed',
-    verdict: summary.failed > 0 ? 'failed' : noTests ? 'no-tests' : 'passed',
-    ...(noTests ? { message: noTests } : {}),
-    report,
-    paths,
-    editorExitCode: outcome.code,
-    warnings: [],
-  };
+  const completed = { kind: 'completed', report, paths, editorExitCode: outcome.code } as const;
+  if (summary.failed === 0 && summary.passed === 0) {
+    return { ...completed, verdict: 'no-tests', message: noTestsMessage(options, summary.total) };
+  }
+  return { ...completed, verdict: summary.failed > 0 ? 'failed' : 'passed' };
 }
 
 /** Why a run verified nothing, with the selection echoed so the caller can correct it. */
@@ -333,4 +324,3 @@ export function noTestsMessage(options: Pick<RunTestsOptions, 'mode' | 'filter' 
     ? `No tests ran, so nothing was verified: no ${selection} matched. Check the filters and the mode.`
     : `No tests ran, so nothing was verified: the project has no ${selection} (is the test assembly listed in "testables" when it lives in a package?).`;
 }
-

@@ -42,11 +42,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             !string.IsNullOrEmpty(TestMethod) ||
             HasGroups;
 
-        public override string ToString()
+        /// <summary>The given filters as an agent wrote them, e.g. <c>assembly 'A', class 'PlayerTests'</c>; empty without any.</summary>
+        public string DescribeFilters()
         {
-            if (!HasAnyFilter)
-                return "Test filter: all tests";
-
             var filters = new List<string>();
             if (!string.IsNullOrEmpty(TestAssembly)) filters.Add($"assembly '{TestAssembly}'");
             if (!string.IsNullOrEmpty(TestNamespace)) filters.Add($"namespace '{TestNamespace}'");
@@ -54,8 +52,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             if (!string.IsNullOrEmpty(TestMethod)) filters.Add($"method '{TestMethod}'");
             if (SelectedNames != null) filters.Add($"{SelectedNames.Count} test(s) selected by RQL");
             else if (HasGroups) filters.Add("tests selected by RQL");
-
-            return $"Test filter: {string.Join(", ", filters)}";
+            return string.Join(", ", filters);
         }
+
+        public override string ToString()
+            => HasAnyFilter ? $"Test filter: {DescribeFilters()}" : "Test filter: all tests";
     }
 }

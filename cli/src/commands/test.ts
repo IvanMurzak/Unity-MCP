@@ -155,7 +155,6 @@ export const testCommand = new Command('test')
       }
     }
 
-    for (const warning of result.warnings) out.warn(warning);
     const selection = {
       mode,
       ...(options.filter ? { filter: options.filter } : {}),
@@ -165,7 +164,6 @@ export const testCommand = new Command('test')
     const data = reportData(result, selection);
     if (format === 'github') {
       for (const line of toGitHubAnnotations(result.report, projectPath)) console.log(line);
-      for (const warning of result.warnings) console.log(`::warning title=Unity tests::${escapeAnnotationData(warning)}`);
       printSummary(result.report, result.verdict);
     } else if (human) {
       printSummary(result.report, result.verdict);
@@ -174,8 +172,8 @@ export const testCommand = new Command('test')
       ui.label('Log', result.paths.logFile);
     }
     if (result.verdict === 'no-tests') {
-      if (format === 'github') console.log(`::error title=Unity tests::${escapeAnnotationData(result.message ?? '')}`);
-      out.fail(ExitCode.CommandFailed, { code: 'NO_TESTS_RAN', message: result.message ?? 'No tests ran.' }, data);
+      if (format === 'github') console.log(`::error title=Unity tests::${escapeAnnotationData(result.message)}`);
+      out.fail(ExitCode.CommandFailed, { code: 'NO_TESTS_RAN', message: result.message }, data);
     }
     if (result.verdict === 'failed') {
       out.fail(ExitCode.TestsFailed, { code: 'TESTS_FAILED', message: `${result.report.summary.failed} test(s) failed.` }, data);

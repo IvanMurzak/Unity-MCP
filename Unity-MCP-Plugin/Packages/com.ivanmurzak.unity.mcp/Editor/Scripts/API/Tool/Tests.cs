@@ -444,15 +444,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
         /// <summary>The run's selection as an agent gave it, e.g. <c>EditMode tests, class 'PlayerTests'</c>.</summary>
         internal static string DescribeSelection(TestMode testMode, TestFilterParameters filterParams)
-        {
-            var filters = new List<string>();
-            if (!string.IsNullOrEmpty(filterParams.TestAssembly)) filters.Add($"assembly '{filterParams.TestAssembly}'");
-            if (!string.IsNullOrEmpty(filterParams.TestNamespace)) filters.Add($"namespace '{filterParams.TestNamespace}'");
-            if (!string.IsNullOrEmpty(filterParams.TestClass)) filters.Add($"class '{filterParams.TestClass}'");
-            if (!string.IsNullOrEmpty(filterParams.TestMethod)) filters.Add($"method '{filterParams.TestMethod}'");
-            if (filterParams.HasGroups) filters.Add($"the 'query' selection ({filterParams.SelectedNames?.Count ?? 0} test(s))");
-            return filters.Count == 0 ? $"all {testMode} tests" : $"{testMode} tests, {string.Join(", ", filters)}";
-        }
+            => filterParams.HasAnyFilter ? $"{testMode} tests, {filterParams.DescribeFilters()}" : $"all {testMode} tests";
 
         private static class Error
         {

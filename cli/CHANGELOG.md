@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A run that executed no test (none matched `--filter` / `--category` / `--assembly`, the project has none for the mode,
 or every one was skipped) now exits `6` with the error code `NO_TESTS_RAN` and verdict `no-tests`, and the message and
 `data.selection` echo the mode and filters; it used to exit `0` with a warning. The library's `runTests` returns that
-verdict with a `message`.
+verdict with a `message`; its completed result no longer has `warnings` (they only ever carried the zero-test warning).
 
 ### Changed — `exec` and `compile` call `csharp-exec`
 
