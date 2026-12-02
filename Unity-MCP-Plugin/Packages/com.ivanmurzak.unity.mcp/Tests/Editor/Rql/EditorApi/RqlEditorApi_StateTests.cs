@@ -148,6 +148,82 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             Assert.AreEqual($"real entry {marker}", Cell(rows));
         }
 
+        // DEV-358: an entry the collector never captured (logged before the plugin started, such as an assembly-load error)
+        // is still in the Unity Console window, and so in the console source.
+        [Test]
+        public void ConsoleShowsTheConsoleWindowEntriesTheCollectorMissed()
+        {
+            var marker = System.Guid.NewGuid().ToString("N");
+            LogAssert.ignoreFailingMessages = true;
+            Debug.LogError($"logged before the plugin {marker}");
+            UnityMcpPluginEditor.Instance.LogCollector!.Clear(); // the collector no longer has it; the window still does
+            Assert.IsNotNull(UnityConsoleWindow.Read(), "UnityEditor.LogEntries is not readable");
+            var rows = Q($"console | where message contains \"{marker}\" | select logType message sequence");
+            Assert.AreEqual(1, rows.Rows!.Count, Table(rows));
+            Assert.That(Cell(rows, 0, 0), Is.EqualTo("Error").Or.EqualTo("0")); // LogType.Error, as name or number
+            Assert.AreEqual($"logged before the plugin {marker}", Cell(rows, 0, 1));
+            Assert.AreEqual("0", Cell(rows, 0, 2));
+        }
+
+        // A Console window row the collector holds is listed once; rows of the window's own come in order, at the time of
+        // the matched entry before them; the echoes are skipped; the newest entries are kept.
+        [Test]
+        public void ConsoleMergesTheWindowWithTheCapturedEntries()
+        {
+            var started = new System.DateTime(2026, 1, 1, 10, 0, 0);
+            var captured = new[]
+            {
+                new LogEntry(LogType.Log, "first", started.AddMinutes(1)) { Sequence = 1 },
+                new LogEntry(LogType.Warning, "second\nmore lines", started.AddMinutes(2)) { Sequence = 2 },
+            };
+            var window = new[]
+            {
+                new ConsoleWindowEntry(LogType.Error, "Assembly 'Broken' failed to load"),
+                new ConsoleWindowEntry(LogType.Log, "first"),
+                new ConsoleWindowEntry(LogType.Exception, "InvalidOperationException: boom"),
+                new ConsoleWindowEntry(LogType.Error, "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom"),
+                new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x"),
+                new ConsoleWindowEntry(LogType.Error, "after first"),
+                new ConsoleWindowEntry(LogType.Warning, "second\nmore lines"),
+                new ConsoleWindowEntry(LogType.Error, "after second"),
+            };
+            var leftOut = new System.Collections.Generic.Dictionary<string, int> { ["InvalidOperationException: boom"] = 1 };
+
+            var merged = RqlEditorApi.MergeConsole(captured, window, leftOut, 10, started);
+            CollectionAssert.AreEqual(
+                new[] { "Assembly 'Broken' failed to load", "first", "after first", "second\nmore lines", "after second" },
+                System.Linq.Enumerable.Select(merged, e => e.Message));
+            Assert.AreEqual(started, merged[0].Timestamp);
+            Assert.AreEqual(LogType.Error, merged[0].LogType);
+            Assert.AreEqual(0, merged[0].Sequence);
+            Assert.AreEqual(started.AddMinutes(1), merged[2].Timestamp);
+            Assert.AreEqual(started.AddMinutes(2), merged[4].Timestamp);
+
+            // A second occurrence of a left-out line is a real entry; the limit keeps the newest.
+            var twice = new[] { window[2], window[2] };
+            var leftOutOnce = new System.Collections.Generic.Dictionary<string, int> { ["InvalidOperationException: boom"] = 1 };
+            Assert.AreEqual(1, RqlEditorApi.MergeConsole(System.Array.Empty<LogEntry>(), twice, leftOutOnce, 10, started).Count);
+            var newest = RqlEditorApi.MergeConsole(captured, window, new System.Collections.Generic.Dictionary<string, int>(), 2, started);
+            CollectionAssert.AreEqual(new[] { "second\nmore lines", "after second" }, System.Linq.Enumerable.Select(newest, e => e.Message));
+        }
+
+        // The Console window's mode bits map to the LogType it shows; the stack trace is split off the row text.
+        [Test]
+        public void ConsoleWindowRowsMapModeAndStackTrace()
+        {
+            Assert.AreEqual(LogType.Error, UnityConsoleWindow.LogTypeOf(1 << 11)); // ScriptCompileError
+            Assert.AreEqual(LogType.Error, UnityConsoleWindow.LogTypeOf(1 << 8));  // ScriptingError
+            Assert.AreEqual(LogType.Exception, UnityConsoleWindow.LogTypeOf((1 << 8) | (1 << 17)));
+            Assert.AreEqual(LogType.Assert, UnityConsoleWindow.LogTypeOf(1 << 21));
+            Assert.AreEqual(LogType.Warning, UnityConsoleWindow.LogTypeOf(1 << 12)); // ScriptCompileWarning
+            Assert.AreEqual(LogType.Log, UnityConsoleWindow.LogTypeOf(1 << 10));    // ScriptingLog
+
+            var row = UnityConsoleWindow.ToRow("<b>bold</b> text\nUnityEngine.Debug:Log (object)\n", 1 << 10, "<b>bold</b> text\n".Length);
+            Assert.AreEqual("bold text", row.Message);
+            Assert.AreEqual("UnityEngine.Debug:Log (object)\n", row.StackTrace);
+            Assert.AreEqual("Assets/A.cs(1,1): error CS1002", UnityConsoleWindow.ToRow("Assets/A.cs(1,1): error CS1002\n", 1 << 11, 0).Message);
+        }
+
         // Tags and Layers: read the lists, add a layer / tag, and use the layer by name. The test project's TagManager is
         // restored afterwards.
         [Test]

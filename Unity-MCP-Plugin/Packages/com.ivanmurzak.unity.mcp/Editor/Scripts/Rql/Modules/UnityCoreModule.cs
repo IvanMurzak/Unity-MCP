@@ -42,7 +42,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Modules
                    "iterations …), time (fixedDeltaTime, timeScale …), quality (levels, currentLevel, vSyncCount, shadows …), player " +
                    "(productName, companyName, bundleVersion, colorSpace …), build (scenes in the build), e.g. settings | select physics.gravity time.fixedDeltaTime", typeof(RqlProjectSettings))
                .AddSource("prefab", RqlEditorApi.OpenPrefabRoot, "root GameObject of the prefab open in prefab editing mode (none otherwise)", typeof(GameObject))
-               .AddSource("console", RqlEditorApi.ConsoleEntries, $"captured Editor log entries, oldest first (last {RqlEditorApi.MaxLogEntries}): logType message timestamp stackTrace sequence", typeof(List<LogEntry>))
+               .AddSource("console", RqlEditorApi.ConsoleEntries, $"what the Unity Console window shows (also entries logged before the plugin started) plus the captured Editor log, oldest first (last {RqlEditorApi.MaxLogEntries}): logType message timestamp stackTrace sequence (0: a Console window row the plugin did not capture)", typeof(List<LogEntry>))
                .AddSource("shaders", RqlEditorApi.Shaders, "every shader the Editor knows (built-in and project): name supported hasErrors", typeof(UnityEditor.ShaderInfo[]))
                .AddSource("componentTypes", RqlEditorApi.ComponentTypes, "component types that can be added (name fullName namespace)", typeof(List<RqlComponentType>))
                .AddSource("tests", RqlTests.All,

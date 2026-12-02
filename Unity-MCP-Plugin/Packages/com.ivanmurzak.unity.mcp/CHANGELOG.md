@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The RQL `console` source shows what the Unity Console window shows.** It read only the entries the plugin captured
+  after it started, so errors logged before (assembly-load errors, for example) were missing and a "no console errors"
+  check passed falsely. It now merges the Console window's rows (`UnityEditor.LogEntries`) with the captured log; the
+  plugin's echoes of its own tool calls stay out. `editor | call ClearConsole()` clears the Console window too.
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed (BREAKING)
