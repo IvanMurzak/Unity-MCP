@@ -188,6 +188,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             LogAssert.Expect(LogType.Warning, new Regex($"Tool with Name '{tool}' not found"));
             var response = CallThroughMcpPlugin(tool, "{}");
             Assert.AreEqual(ResponseStatus.Error, response.Status);
+            StringAssert.DoesNotContain(tool, Table(Q($"console | where message contains \"{tool}\" | select message"))); // nor in the console source
         }
 
         // The echoes are never captured, so they cannot take the entry limit: a busy session that logged MaxLogEntries echoes
@@ -241,7 +242,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
                 new ConsoleWindowEntry(LogType.Error, "from yesterday", null), // the same text again in this session
                 new ConsoleWindowEntry(LogType.Log, "first", null),
                 new ConsoleWindowEntry(LogType.Error,
-                    "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                    "warn: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                new ConsoleWindowEntry(LogType.Error, "fail: [10:01:31:0000] [AI] ToolRunnerCollection Tool execution failed for 'Y': npe", null), // a plugin fault
                 new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x", null),
                 new ConsoleWindowEntry(LogType.Error, "after first", null),
                 new ConsoleWindowEntry(LogType.Warning, "second\nmore lines", null),
@@ -250,15 +252,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
 
             var merged = RqlEditorApi.MergeConsole(captured, window, 10, started, now);
             CollectionAssert.AreEqual(
-                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first", "after first", "second\nmore lines", "after second" },
+                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first",
+                    "fail: [10:01:31:0000] [AI] ToolRunnerCollection Tool execution failed for 'Y': npe", "after first", "second\nmore lines", "after second" },
                 System.Linq.Enumerable.Select(merged, e => e.Message));
             Assert.AreEqual(1, merged[0].Sequence); // yesterday's captured entry
             Assert.AreEqual(started.AddMinutes(1), merged[1].Timestamp);
             Assert.AreEqual(LogType.Error, merged[1].LogType);
             Assert.AreEqual(0, merged[1].Sequence);
             Assert.AreEqual(0, merged[2].Sequence); // this session's row of the same text is its own row
-            Assert.AreEqual(started.AddMinutes(2), merged[4].Timestamp);
-            Assert.AreEqual(now, merged[6].Timestamp);
+            Assert.AreEqual(started.AddMinutes(2), merged[5].Timestamp);
+            Assert.AreEqual(now, merged[7].Timestamp);
 
             var newest = RqlEditorApi.MergeConsole(captured, window, 2, started, now);
             CollectionAssert.AreEqual(new[] { "second\nmore lines", "after second" }, System.Linq.Enumerable.Select(newest, e => e.Message));

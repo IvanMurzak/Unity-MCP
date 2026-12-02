@@ -124,7 +124,7 @@ namespace com.IvanMurzak.Unity.MCP
 
         /// <summary>
         /// McpPlugin also logs every tool (and prompt) call that fails (RunTool: "Tool execution failed for '…'" and the other refusals
-        /// below), with the exception. Unless the exception is a fault of the plugin (<c>UnityLogger.IsPluginFault</c>, an error then,
+        /// below, McpToolManager: "Error: Tool with Name '…' not found." for an unknown tool), with the exception. Unless the exception is a fault of the plugin (<c>UnityLogger.IsPluginFault</c>, an error then,
         /// captured), the agent already has that answer: like the response echoes, it is not captured (an agent
         /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
         /// exception appended, so the console source also tells its Unity Console window row by text
@@ -134,18 +134,19 @@ namespace com.IvanMurzak.Unity.MCP
             message != null && ToolFailureEchoRegex.IsMatch(message);
 
         const string ToolFailurePrefixes =
-            @"(Tool execution failed for '|Prompt execution failed for '|Parameter validation failed for (tool|prompt) '|JSON parameter parsing failed for (tool|prompt) '|Parameter count mismatch for (tool|prompt) ')";
+            @"(Error: Tool with Name '|Tool execution failed for '|Prompt execution failed for '|Parameter validation failed for (tool|prompt) '|JSON parameter parsing failed for (tool|prompt) '|Parameter count mismatch for (tool|prompt) ')";
 
         static readonly Regex ToolFailureEchoRegex = new Regex("^" + ToolFailurePrefixes, RegexOptions.Compiled);
 
         /// <summary>
-        /// <see cref="IsToolFailureEcho"/> on the line <c>UnityLogger</c> wrote ("fail: [time] [AI] Category Tool execution failed for '…"),
-        /// rich text stripped: how the echo reads in the Unity Console window.
+        /// <see cref="IsToolFailureEcho"/> on the line <c>UnityLogger</c> wrote ("warn: [time] [AI] Category Tool execution failed for '…"),
+        /// rich text stripped: how the echo reads in the Unity Console window. Only a warning: a fault of the plugin with the same
+        /// text stays an error ("fail:"), and a real one.
         /// </summary>
         internal static bool IsLoggedToolFailureEcho(string? cleanMessage) =>
             cleanMessage != null && LoggedToolFailureEchoRegex.IsMatch(cleanMessage);
 
-        static readonly Regex LoggedToolFailureEchoRegex = new Regex(@"^\w+: \[[^\]]*\] \[AI\] \S+ " + ToolFailurePrefixes, RegexOptions.Compiled);
+        static readonly Regex LoggedToolFailureEchoRegex = new Regex(@"^warn: \[[^\]]*\] \[AI\] \S+ " + ToolFailurePrefixes, RegexOptions.Compiled);
 
         /// <summary>The message without Unity rich-text tags (what the collector stores).</summary>
         internal static string StripRichText(string message) => RichTextRegex.Replace(message, string.Empty);

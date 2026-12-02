@@ -16,7 +16,9 @@
 
 - **A failed tool or prompt call is logged as a Warning, not an Error,** in the Unity Console: the failure line (with
   its exception) and the "Error Response to AI" echo, also for an unknown tool. A failed call is the agent's mistake,
-  and a "no console errors" check no longer fails on it. Errors of the plugin itself stay errors.
+  and a "no console errors" check no longer fails on it. A fault of the plugin itself stays an error: other plugin
+  errors, and a failed call whose exception is one McpPlugin counts as its own fault (`NullReferenceException`,
+  `TypeLoadException` …). Not yet told apart: a result that fails to serialize after the tool succeeded (a Warning).
 
 ## [2.0.0] - 2026-12-01
 
