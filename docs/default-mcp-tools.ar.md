@@ -17,7 +17,7 @@
 | **RQL / Mutate** | `rql-mutate` | ظاهرة | تغيير بيانات المحرر أو استدعاء عمليات المحرر، مثلًا `editor \| call CreateGameObject({name: "Ground", primitive: "Plane"})`. |
 | **RQL / Schema** | `rql-schema` | ظاهرة | وصف المصادر والأنواع والأعضاء والاستدعاءات؛ ويطبع `rql-schema "guide:<topic>"` دليلًا. |
 
-مصادر RQL: `scenes`، و`roots`، و`objects` (كل GameObject في المشاهد المحمّلة)، و`selection`، و`prefab` (الـ prefab المفتوح في وضع prefab)، و`editor` (إنشاء GameObjects والمواد والمجلدات والمشاهد؛ وفتح المشاهد والـ prefabs وحفظها؛ ونسخ الأصول ونقلها وحذفها؛ وتنفيذ عناصر القوائم)، و`settings`، و`console` (إدخالات سجل المحرر الملتقطة)، و`shaders`، و`componentTypes`، و`tests`، و`testResults`، و`profiler`، و`lighting`، و`assetStore` (حزم Asset Store المملوكة والمنزّلة مع الاستيراد؛ ويفتح `SignIn()` نافذة تسجيل الدخول في Unity للمستخدم عندما يكون المحرر غير مسجّل الدخول). يُشار إلى الأصول بمسارها عبر `unity.asset("Assets/…")`.
+مصادر RQL: `scenes`، و`roots`، و`objects` (كل GameObject في المشاهد المحمّلة)، و`selection`، و`prefab` (الـ prefab المفتوح في وضع prefab)، و`editor` (إنشاء GameObjects والمواد والمجلدات والمشاهد؛ وفتح المشاهد والـ prefabs وحفظها؛ ونسخ الأصول ونقلها وحذفها؛ وتنفيذ عناصر القوائم)، و`settings`، و`console` (ما تعرضه نافذة Console في Unity، بما في ذلك الأخطاء المسجّلة قبل بدء الإضافة، مع سجل المحرر الملتقط)، و`shaders`، و`componentTypes`، و`tests`، و`testResults`، و`profiler`، و`lighting`، و`assetStore` (حزم Asset Store المملوكة والمنزّلة مع الاستيراد؛ ويفتح `SignIn()` نافذة تسجيل الدخول في Unity للمستخدم عندما يكون المحرر غير مسجّل الدخول). يُشار إلى الأصول بمسارها عبر `unity.asset("Assets/…")`.
 
 ## 📸 لقطات الشاشة
 | الأداة | المعرّف | افتراضيًا | الوصف |

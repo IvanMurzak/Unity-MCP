@@ -15,7 +15,7 @@ Unity-MCP は、Unity Editor とランタイム向けの少数のツールを AI
 | **RQL / Mutate** | `rql-mutate` | 表示 | Editor のデータを変更したり Editor の操作を呼び出したりします。例: `editor \| call CreateGameObject({name: "Ground", primitive: "Plane"})`。 |
 | **RQL / Schema** | `rql-schema` | 表示 | ソース、型、メンバー、呼び出しを説明します。`rql-schema "guide:<topic>"` はガイドを表示します。 |
 
-RQL のソース: `scenes`、`roots`、`objects` (読み込まれたシーン内のすべての GameObject)、`selection`、`prefab` (プレハブモードで開いているプレハブ)、`editor` (GameObject、マテリアル、フォルダー、シーンの作成、シーンとプレハブを開く/保存する、アセットのコピー/移動/削除、メニュー項目の実行)、`settings`、`console` (取得された Editor のログエントリ)、`shaders`、`componentTypes`、`tests`、`testResults`、`profiler`、`lighting`、`assetStore` (所有済みおよびダウンロード済みの Asset Store パッケージとそのインポート。Editor がサインアウトしているときは `SignIn()` でユーザー向けに Unity のサインインを開きます)。アセットは `unity.asset("Assets/…")` でパスによって指定します。
+RQL のソース: `scenes`、`roots`、`objects` (読み込まれたシーン内のすべての GameObject)、`selection`、`prefab` (プレハブモードで開いているプレハブ)、`editor` (GameObject、マテリアル、フォルダー、シーンの作成、シーンとプレハブを開く/保存する、アセットのコピー/移動/削除、メニュー項目の実行)、`settings`、`console` (Unity の Console ウィンドウに表示される内容。プラグインの起動前に記録されたエラーも含み、取得された Editor のログと統合)、`shaders`、`componentTypes`、`tests`、`testResults`、`profiler`、`lighting`、`assetStore` (所有済みおよびダウンロード済みの Asset Store パッケージとそのインポート。Editor がサインアウトしているときは `SignIn()` でユーザー向けに Unity のサインインを開きます)。アセットは `unity.asset("Assets/…")` でパスによって指定します。
 
 ## 📸 スクリーンショット
 | ツール | ID | デフォルト | 説明 |
