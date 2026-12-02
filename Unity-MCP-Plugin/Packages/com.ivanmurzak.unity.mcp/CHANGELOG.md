@@ -208,7 +208,9 @@
 
 ## [1.14.3] - 2026-11-24
 
-- Maintenance release (no user-visible changes).
+### Changed
+
+- McpPlugin 8.25.5; the plugin downloads GameDev-MCP-Server 9.6.4.
 
 ## [1.14.2] - 2026-11-24
 
@@ -345,6 +347,7 @@
 
 ### Changed
 
+- McpPlugin 8.22.1 and ReflectorNet 5.5.2 (gate `UNITY_MCP_DEPS_43`); the plugin downloads GameDev-MCP-Server 9.5.0.
 - `package-list`, `package-search`, `package-add` and `package-remove` are shown by default, also in existing projects
   (other saved visibility choices are kept). (#1165)
 - `unity-mcp-cli` classifies a failed tool call with the table shared by the three engine CLIs, so exit codes and error
@@ -424,6 +427,7 @@
 
 ### Changed
 
+- McpPlugin 8.19.0 (gate `UNITY_MCP_DEPS_37`); the plugin downloads GameDev-MCP-Server 9.4.0.
 - The Editor uses the AI Game Dev logo; the main window is titled "AI Game Dev" and opens from `Window/AI Game Dev` (Ctrl+Alt+A kept), and the Scene view toolbar button is icon-only. (#1130)
 
 ### Fixed
@@ -620,7 +624,7 @@
 
 ### Changed
 
-- Generated skills reference standalone `unity-cli` and `ai-game-dev-app` guides and carry global skill metadata; McpPlugin 8.13.0 and server 9.2.16. (#1063)
+- Generated skills reference standalone `unity-cli` and `ai-game-dev-app` guides and carry global skill metadata; McpPlugin 8.13.1 and server 9.2.17. (#1063)
 
 ### Fixed
 
@@ -649,12 +653,11 @@
 
 ### Changed
 
-- **McpPlugin 8.11.0 -> 8.11.1** (`com.IvanMurzak.McpPlugin` / `.Common`), **ReflectorNet 5.4.2 -> 5.5.0**, local
-  MCP server pin (`McpServerManager.ServerVersion`) **9.2.14**. ReflectorNet 5.5.0's default `MainThread`
+- **McpPlugin 8.11.0 -> 8.12.0** (`com.IvanMurzak.McpPlugin` / `.Common`), **ReflectorNet 5.4.2 -> 5.5.0**, local
+  MCP server pin (`McpServerManager.ServerVersion`) **9.2.15**. ReflectorNet 5.5.0's default `MainThread`
   recognizes the main thread by its `SynchronizationContext` instead of managed thread id 1 (Unity 7 CoreCLR on
   Windows runs the main thread with id 2); the plugin keeps its own `UnityMainThread`, so editor behavior does not
-  change. McpPlugin 8.11.1 and GameDev-MCP-Server 9.2.14 are rebuilds on it. The NuGet gate generation moves to
-  `UNITY_MCP_DEPS_14`. (#1054)
+  change. The NuGet gate generation moves to `UNITY_MCP_DEPS_15`. (#1054)
 
 ### Fixed
 
@@ -662,7 +665,7 @@
   (model and texture imports, Entities SubScene baking) ran the plugin's startup and connected to the same
   server; with no-auth, which keeps one plugin connection, a worker could replace the Editor's connection.
   Workers now skip the plugin startup and the server manager; headless CLI/CI editors are unaffected. (#1057)
-- The plugin starts on CoreCLR editors (Unity 7000.0.0a7): the Editor no longer hangs on package import on Windows, and McpPlugin no longer fails to load `Microsoft.Bcl.AsyncInterfaces`. (#1042, #1052)
+- The plugin starts on CoreCLR editors (Unity 7000.0.0a7): the Editor no longer hangs on package import on Windows, and McpPlugin no longer fails to load `Microsoft.Bcl.AsyncInterfaces`. (#1052)
 
 ## [1.3.0] - 2026-10-20
 
@@ -981,7 +984,6 @@
 ### Added
 
 - Persian (Farsi) translation of the README. (#812)
-- An opt-in, localhost-only HTTP bridge (enabled with `UNITY_MCP_DEV_CONTROL=1`, off by default) that lets a terminal or AI agent read and drive the AI Game Developer window for development and testing. (#828)
 
 ### Changed
 
@@ -1086,7 +1088,7 @@
 
 ### Changed
 
-- Tool input schemas use the new type names of ReflectorNet 5.2.0 in `$defs` (for example `System.String-1` instead of `System.String[]`, `List(T)` instead of `List<T>`), and the bundled skills were regenerated to match.
+- Tool input schemas use the new type names of ReflectorNet 5.2.0 in `$defs` (for example `System.String-1` instead of `System.String[]`, `List(T)` instead of `List<T>`), and generated skills pick up the new names.
 
 ## [0.75.3] - 2026-05-24
 
@@ -1096,7 +1098,6 @@
 
 ### Changed
 
-- The `unity-skill-create` and `unity-skill-generate` skills now teach the new `[AiToolType]` and `[AiTool]` attribute names.
 - Each GitHub Release now includes a `com.ivanmurzak.unity.mcp` package tarball signed with Unity's UPM signing. (#776, #778)
 
 ## [0.75.1] - 2026-05-22
@@ -1188,10 +1189,6 @@
 - Maintenance release (no user-visible changes).
 
 ## [0.69.0] - 2026-05-03
-
-### Added
-
-- `screenshot-isolated` skill describing the tool's options.
 
 ### Fixed
 
@@ -1324,7 +1321,6 @@
 
 - A SceneView toolbar overlay with a button that opens the AI Game Developer window. (#616)
 - The cloud server URL can be overridden with the `UNITY_MCP_CLOUD_URL` environment variable or a command-line argument. (#626)
-- Added a `tool-list` skill document for AI agents.
 
 ## [0.62.0] - 2026-03-27
 
@@ -1608,7 +1604,7 @@
 ### Added
 
 - Unity AI configurator, with setup steps for stdio and HTTP transport (#477).
-- Added a Rider configurator for the Junie AI agent, which connects over stdio (#478).
+- Added a Rider configurator for the Junie AI agent, which connects over stdio (#470, #478).
 
 ## [0.46.5] - 2026-02-15
 
@@ -1620,7 +1616,7 @@
 
 ### Changed
 
-- `tests-run` now waits for an ongoing script compilation before running tests, returns the first compilation errors if compilation fails, and refuses to run while in Play mode (#468).
+- `tests-run` now waits for an ongoing script compilation before running tests and returns the first compilation errors if compilation fails (#468).
 - Simplified the custom AI agent panel and Docker commands in the Editor window (#474).
 
 ### Fixed
@@ -1671,7 +1667,7 @@
 ### Changed
 
 - Deleting the MCP server binaries now stops a running server first and reports the result in a notification popup. (#442)
-- The Claude Code configurator writes the project `.mcp.json` file and warns when Claude Code runs in a terminal environment. (#442)
+- The Claude Code configurator writes the project `.mcp.json` file and warns against using Claude Code as an IDE extension (it recommends running it in a terminal). (#442)
 
 ## [0.44.0] - 2026-01-31
 
@@ -1945,7 +1941,6 @@
 - Asset tools (`assets-copy`, `assets-delete`, `assets-createfolder`, `assets-find`) return structured results with separate lists of successes and errors instead of plain text. (#355, #357)
 - After asset operations such as copy, create folder, delete and material creation, the Project and Hierarchy windows repaint right away so the Editor shows the change. (#355)
 - Tool titles and descriptions were rewritten for clarity, and `gameobject-find` and the scene tools return structured GameObject and scene data.
-- The plugin is now tested on Unity 2022.3.62f3, 2023.2.22f1 and 6000.3.1f1.
 
 ### Fixed
 
@@ -2086,7 +2081,7 @@
 
 ### Added
 
-- The plugin can be started at runtime in a built game through a new `AiBridge` entry point, so an AI can drive a running game (see the README's runtime usage and AI chess bot example). (#272)
+- The plugin can be started at runtime in a built game by calling `UnityMcpPlugin.BuildAndStart()`, so an AI can drive a running game (see the README's runtime usage and AI chess bot example). (#272)
 - `link.xml` files from all packages are merged before a build so that IL2CPP code stripping keeps the types the plugin needs. (#272)
 
 ### Changed
@@ -2263,7 +2258,7 @@
 
 ### Added
 
-- New MCP tool `TestRunner_Run` runs Unity EditMode and PlayMode tests with filters by assembly, namespace, class or method and returns a summary of the results. For reliable PlayMode runs, set Enter Play Mode Settings to skip the domain reload. (#157)
+- New MCP tool `TestRunner_Run` runs Unity EditMode and PlayMode tests with filters by assembly, namespace, class or method and returns a summary of the results. For reliable PlayMode runs, set Enter Play Mode Settings to skip the domain reload. (#153, #157)
 - The AI Connector window has a timeout setting for MCP client requests. (#157)
 
 ### Fixed
@@ -2291,7 +2286,7 @@
 
 ### Added
 
-- New menu item `Window/AI Connector (Unity-MCP)` opens the AI Connector window, and the window opens automatically the first time the plugin loads. (#132)
+- The AI Connector window opens automatically the first time the plugin loads. (#132)
 - The plugin installs the .NET SDK automatically when it is missing before building the MCP server, and the `Tools/AI Connector (Unity-MCP)/DotNet` menu can check the installed version or install it.
 
 ### Fixed
@@ -2473,7 +2468,7 @@
 
 ### Fixed
 
-- Fixed MCP server compilation on Unity 6000.x.
+- Fixed locating the MCP server source in the Unity package cache (a follow-up to 0.2.3).
 
 ## [0.2.3] - 2025-04-19
 
@@ -2499,14 +2494,14 @@
 
 ### Changed (BREAKING)
 
-- `GameObject_FindByName` and `GameObject_FindByPath` are replaced by a single `GameObject_Find` tool; `GameObject_Add_Component` is renamed to `GameObject_AddComponent`; `Scene_GetHierarchyRoot` is renamed to `Scene_GetHierarchy`. (#49)
+- `GameObject_FindByName` and `GameObject_FindByPath` are replaced by a single `GameObject_Find` tool; `GameObject_Add_Component` is renamed to `GameObject_AddComponent`; `Scene_GetHierarchyRoot` is renamed to `Scene_GetHierarchy`. (#46, #49)
 
 ### Added
 
 - `GameObject_ModifyComponent` tool to change component field and property values and to enable or disable components. (#49)
 - `GameObject_DestroyComponents` tool. (#49)
 - `GameObject_AddComponent` and `GameObject_GetComponents` accept several ways to identify the GameObject; `GameObject_Find` also returns a preview of its components. (#49)
-- `GameObject_Create` and `Assets_Prefab_Instantiate` accept position, rotation and scale. (#47)
+- `GameObject_Create` and `Assets_Prefab_Instantiate` accept position, rotation and scale. (#46)
 
 ## [0.1.0] - 2025-04-15
 
