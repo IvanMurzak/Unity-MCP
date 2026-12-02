@@ -305,6 +305,9 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   }
   const { summary } = report;
   const completed = { kind: 'completed', report, paths, editorExitCode: outcome.code } as const;
+  // A run Unity marked Failed (an aborted run, a failing [OneTimeSetUp]) is a failure even with no failed test.
+  const runFailed = summary.result.toLowerCase().startsWith('failed');
+  if (runFailed && summary.failed === 0) return { ...completed, verdict: 'failed' };
   if (summary.failed === 0 && summary.passed === 0) {
     return { ...completed, verdict: 'no-tests', message: noTestsMessage(options, summary.total) };
   }

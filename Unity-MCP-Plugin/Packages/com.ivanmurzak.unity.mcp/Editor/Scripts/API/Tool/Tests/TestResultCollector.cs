@@ -247,9 +247,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             var reasons = results
                 .Where(r => r.Status == TestResultStatus.Skipped)
                 .Take(maxReasons)
-                .Select(r => string.IsNullOrEmpty(r.Message) ? r.Name : $"{r.Name}: {r.Message}");
-            return $"{Tool_Tests.NoTestsRanPrefix}: all {summary.SkippedTests} test(s) of {selection} were skipped or ignored.\n- " +
-                string.Join("\n- ", reasons);
+                .Select(r => "\n- " + (string.IsNullOrEmpty(r.Message) ? r.Name : $"{r.Name}: {r.Message}"));
+            return $"{Tool_Tests.NoTestsRanPrefix}: all {summary.SkippedTests} test(s) of {selection} were skipped or ignored." +
+                string.Concat(reasons);
         }
 
         /// <summary><paramref name="message"/> plus the last errors logged during the run: Unity's message alone names no cause.</summary>

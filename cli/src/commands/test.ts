@@ -176,7 +176,7 @@ export const testCommand = new Command('test')
       out.fail(ExitCode.CommandFailed, { code: 'NO_TESTS_RAN', message: result.message }, data);
     }
     if (result.verdict === 'failed') {
-      out.fail(ExitCode.TestsFailed, { code: 'TESTS_FAILED', message: `${result.report.summary.failed} test(s) failed.` }, data);
+      out.fail(ExitCode.TestsFailed, { code: 'TESTS_FAILED', message: result.report.summary.failed > 0 ? `${result.report.summary.failed} test(s) failed.` : `The run failed (${result.report.summary.result}) although no test failed; see the report.` }, data);
     }
     out.succeed(data);
   });

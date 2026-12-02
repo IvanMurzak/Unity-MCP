@@ -144,14 +144,19 @@ describe('runTests', () => {
     const { deps } = fakeEditor({ report: '<test-run result="Passed" total="0" passed="0" failed="0"/>', code: 0 });
     const result = await runTests({ projectPath: dir, output: path.join(dir, 'r.xml'), filter: 'Nope', deps });
     expect(result).toMatchObject({ kind: 'completed', verdict: 'no-tests' });
-    expect(result.kind === 'completed' && result.message).toBe(
+    expect(result.kind === 'completed' && result.verdict === 'no-tests' && result.message).toBe(
       'No tests ran, so nothing was verified: no EditMode tests with filter "Nope" matched. Check the filters and the mode.');
+  });
+
+  it('fails a run Unity marked Failed although no test failed', async () => {
+    const { deps } = fakeEditor({ report: '<test-run result="Failed(Child)" total="0" passed="0" failed="0"/>', code: 0 });
+    expect(await runTests({ projectPath: dir, output: path.join(dir, 'r.xml'), deps })).toMatchObject({ kind: 'completed', verdict: 'failed' });
   });
 
   it('has the no-tests verdict when every test was skipped', async () => {
     const { deps } = fakeEditor({ report: '<test-run result="Skipped" total="2" passed="0" failed="0" skipped="2"/>', code: 0 });
     const result = await runTests({ projectPath: dir, output: path.join(dir, 'r.xml'), mode: 'PlayMode', deps });
     expect(result).toMatchObject({ kind: 'completed', verdict: 'no-tests' });
-    expect(result.kind === 'completed' && result.message).toContain('all 2 PlayMode tests were skipped or ignored');
+    expect(result.kind === 'completed' && result.verdict === 'no-tests' && result.message).toContain('all 2 PlayMode tests were skipped or ignored');
   });
 });
