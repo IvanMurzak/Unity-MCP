@@ -133,6 +133,64 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.DoesNotContain("Parameter validation", rows);
         }
 
+        // DEV-359: a failed tool call is the agent's mistake: the Unity Console shows it as a warning (the failure line with its
+        // exception, and the error reply echo), while an error of the plugin itself (a fault, such as a NullReferenceException in
+        // the tool) stays an error.
+        [Test]
+        public void FailedToolCallsAreLoggedAsWarnings()
+        {
+            var marker = System.Guid.NewGuid().ToString("N");
+            var logged = new System.Collections.Generic.List<(string text, LogType type)>();
+            // The fault's own exception entry (Debug.LogException) is left out: the lines are what the test checks.
+            void Collect(string text, string stack, LogType type) { if (type != LogType.Exception && text.Contains(marker)) lock (logged) logged.Add((text, type)); }
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceivedThreaded += Collect;
+            try
+            {
+                var logger = new com.IvanMurzak.Unity.MCP.Utils.UnityLogger("com.IvanMurzak.McpPlugin.ToolRunnerCollection");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new System.InvalidOperationException($"boom {marker}"),
+                    $"Tool execution failed for 'C# / Execute': boom {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"Parameter validation failed for tool 'RQL / Query': bad {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogCritical(logger, $"Error Response to AI:\nsomething failed {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"plugin error {marker}");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new System.Reflection.TargetInvocationException(new System.NullReferenceException($"npe {marker}")),
+                    $"Tool execution failed for 'C# / Execute': npe {marker}"); // a fault of the plugin
+            }
+            finally
+            {
+                Application.logMessageReceivedThreaded -= Collect;
+            }
+
+            Assert.AreEqual(5, logged.Count, string.Join("\n", logged));
+            Assert.AreEqual(LogType.Warning, logged[0].type, logged[0].text);
+            StringAssert.Contains("InvalidOperationException", logged[0].text); // one entry, the exception appended
+            StringAssert.StartsWith("warn:", UnityLogCollector.StripRichText(logged[0].text));
+            Assert.AreEqual(LogType.Warning, logged[1].type, logged[1].text);
+            Assert.AreEqual(LogType.Warning, logged[2].type, logged[2].text);
+            Assert.AreEqual(LogType.Error, logged[3].type, logged[3].text);
+            Assert.AreEqual(LogType.Error, logged[4].type, logged[4].text);
+
+            // The plugin's fault is a real error in the console source too; the agent's mistakes are not.
+            UnityMcpPluginEditor.Instance.LogCollector!.Save();
+            var rows = Table(Q($"console | where message contains \"{marker}\" | select logType message"));
+            StringAssert.Contains($"npe {marker}", rows);
+            StringAssert.Contains($"plugin error {marker}", rows);
+            StringAssert.DoesNotContain($"boom {marker}", rows);
+            StringAssert.DoesNotContain($"bad {marker}", rows);
+        }
+
+        // Calling a tool that does not exist is also the agent's mistake: a warning, no error in the Unity Console (an
+        // unexpected error would fail this test).
+        [Test]
+        public void AnUnknownToolCallIsLoggedAsAWarning()
+        {
+            var tool = "no-such-tool-" + System.Guid.NewGuid().ToString("N");
+            LogAssert.Expect(LogType.Warning, new Regex($"Tool with Name '{tool}' not found"));
+            var response = CallThroughMcpPlugin(tool, "{}");
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+            StringAssert.DoesNotContain(tool, Table(Q($"console | where message contains \"{tool}\" | select message"))); // nor in the console source
+        }
+
         // The echoes are never captured, so they cannot take the entry limit: a busy session that logged MaxLogEntries echoes
         // after a real entry still returns it.
         [Test]
@@ -184,7 +242,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
                 new ConsoleWindowEntry(LogType.Error, "from yesterday", null), // the same text again in this session
                 new ConsoleWindowEntry(LogType.Log, "first", null),
                 new ConsoleWindowEntry(LogType.Error,
-                    "fail: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                    "warn: [10:01:30:0000] [AI] ToolRunnerCollection Tool execution failed for 'X': boom\nSystem.InvalidOperationException: boom", null),
+                new ConsoleWindowEntry(LogType.Error, "fail: [10:01:31:0000] [AI] ToolRunnerCollection Tool execution failed for 'Y': npe", null), // a plugin fault
                 new ConsoleWindowEntry(LogType.Log, "fail: [AI] McpToolManager Error Response to AI: x", null),
                 new ConsoleWindowEntry(LogType.Error, "after first", null),
                 new ConsoleWindowEntry(LogType.Warning, "second\nmore lines", null),
@@ -193,15 +252,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
 
             var merged = RqlEditorApi.MergeConsole(captured, window, 10, started, now);
             CollectionAssert.AreEqual(
-                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first", "after first", "second\nmore lines", "after second" },
+                new[] { "from yesterday", "Assembly 'Broken' failed to load", "from yesterday", "first",
+                    "fail: [10:01:31:0000] [AI] ToolRunnerCollection Tool execution failed for 'Y': npe", "after first", "second\nmore lines", "after second" },
                 System.Linq.Enumerable.Select(merged, e => e.Message));
             Assert.AreEqual(1, merged[0].Sequence); // yesterday's captured entry
             Assert.AreEqual(started.AddMinutes(1), merged[1].Timestamp);
             Assert.AreEqual(LogType.Error, merged[1].LogType);
             Assert.AreEqual(0, merged[1].Sequence);
             Assert.AreEqual(0, merged[2].Sequence); // this session's row of the same text is its own row
-            Assert.AreEqual(started.AddMinutes(2), merged[4].Timestamp);
-            Assert.AreEqual(now, merged[6].Timestamp);
+            Assert.AreEqual(started.AddMinutes(2), merged[5].Timestamp);
+            Assert.AreEqual(now, merged[7].Timestamp);
 
             var newest = RqlEditorApi.MergeConsole(captured, window, 2, started, now);
             CollectionAssert.AreEqual(new[] { "second\nmore lines", "after second" }, System.Linq.Enumerable.Select(newest, e => e.Message));
@@ -292,8 +352,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             AssertFails(RqlUnity.Mutate(Query, maxTargets: RqlUnity.HardMaxTargets + 1), "invalid-value");
             Assert.IsTrue(go.activeSelf);
 
-            // The plugin logs every error reply it sends to the agent.
-            LogAssert.Expect(LogType.Error, new Regex("invalid-value: max_targets must be from 1"));
+            // The plugin logs every error reply it sends to the agent, as a warning (the agent's mistake, not an Editor error).
+            LogAssert.Expect(LogType.Warning, new Regex("invalid-value: max_targets must be from 1"));
             var zero = CallThroughMcpPlugin(Tool_Rql.MutateToolId, JsonSerializer.Serialize(new { query = Query, max_targets = 0 }));
             Assert.AreEqual(ResponseStatus.Error, zero.Value!.Status, Text(zero.Value));
             StringAssert.Contains("invalid-value", Text(zero.Value));

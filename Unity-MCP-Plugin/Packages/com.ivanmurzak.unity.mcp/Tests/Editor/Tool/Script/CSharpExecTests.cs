@@ -561,8 +561,8 @@ public class Script
     }
 }";
 
-            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex(@"Tool execution failed[\s\S]*Compilation failed")); // one entry, exception appended
-            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("Error Response to AI"));
+            LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex(@"Tool execution failed[\s\S]*Compilation failed")); // the agent's mistake: a warning, one entry
+            LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("Error Response to AI"));
 
             new CallToolExecutor(
                 toolMethod: typeof(Tool_Script).GetMethod(nameof(Tool_Script.Execute)),
