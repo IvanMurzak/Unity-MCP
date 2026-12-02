@@ -252,7 +252,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
                 var text = string.Join("\n", RunTool(Tool_Tool.ToolListId, args).Value!.Content.Where(c => c.Text != null).Select(c => c.Text));
                 StringAssert.DoesNotContain(",ReadOnlyHint:", text, args);
                 StringAssert.DoesNotContain("|ReadOnlyHint", text, args);
-                StringAssert.DoesNotContain("{$type:", text, args);
+                StringAssert.DoesNotContain(nameof(AIGD.ToolInfoWithHintsData), text, args);
                 if (args == "{}") StringAssert.Contains("\nName|Visible\n", text);
                 else StringAssert.IsMatch(@"\n\{Name:unity-tool-list,Visible:true,Description:""", text);
             }
