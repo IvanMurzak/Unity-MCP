@@ -94,6 +94,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
         public bool Plain;
         /// <summary>No argument of the type is accepted: the literal is refused with a text holding this.</summary>
         public string? Refuse;
+        /// <summary>The host excludes the type (RQL ExcludeTypes): a list of it is excluded as well, even an empty one.</summary>
+        public bool Excluded;
         /// <summary>The value as a map key; null = it cannot be one.</summary>
         public string? Key;
         /// <summary>More forms of the bare argument (unity.find by name and path).</summary>
@@ -153,8 +155,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Core("in a class", c => Of(c, $"{{value: {c.L}}}", v => new EngineTypeBox<T> { value = v }, roundTrip: true));
             Core("in a struct", c => Of(c, $"{{first: {c.L}, second: {c.L}}}", v => new EngineTypePair<T> { first = v, second = v }, roundTrip: true));
 
-            Core("T[] empty", c => Of(c, "[]", v => new T[0], uses: false));
-            Core("List<T> empty", c => Of(c, "[]", v => new List<T>(), uses: false));
+            Core("T[] empty", c => Of(c, "[]", v => new T[0], uses: c.Traits.Excluded));
+            Core("List<T> empty", c => Of(c, "[]", v => new List<T>(), uses: c.Traits.Excluded));
             Core("T[]?", c => OfNullable(c, $"[{c.L}]", v => new[] { v }));
             Core("T[]? null", c => OfNullable<T[]>(c, "null", v => null));
             Core("List<T>?", c => OfNullable(c, $"[{c.L}]", v => new List<T> { v }));

@@ -156,9 +156,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             };
 
         static void Val<T>(string literal, T value, string? texts = null, string? name = null, string? refuse = null, Func<T>? give = null,
-            Func<T, object?>? view = null, string? key = null, bool plain = false, bool wide = false, Func<T>? made = null) where T : struct
+            Func<T, object?>? view = null, string? key = null, bool plain = false, bool wide = false, Func<T>? made = null, bool excluded = false) where T : struct
         {
             var traits = Traits(literal, made ?? (() => value), texts, name, refuse, give, view, key, plain);
+            traits.Excluded = excluded;
             Add(new EngineTypeStructRow<T>(traits), traits, wide);
         }
 
@@ -234,7 +235,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Val("{duration: 5}", default(ParticleSystem.MainModule), name: "ParticleSystem.MainModule", texts: "duration:5", refuse: "MainModule", give: () => Particles.main, view: v => null);
             Val("{enabled: true}", default(ParticleSystem.EmissionModule), name: "ParticleSystem.EmissionModule", texts: "rateOverTime", refuse: "EmissionModule", give: () => Particles.emission, view: v => null);
             Val("{radius: 5}", default(ParticleSystem.ShapeModule), name: "ParticleSystem.ShapeModule", texts: "shapeType:Cone", refuse: "ShapeModule", give: () => Particles.shape, view: v => null);
-            Val("[1, 2]", default(global::Unity.Collections.NativeArray<int>), name: "NativeArray<int>", texts: "33", refuse: "", give: () => _native, view: v => null);
+            Val("[1, 2]", default(global::Unity.Collections.NativeArray<int>), name: "NativeArray<int>", texts: "33", refuse: "", give: () => _native, view: v => null, excluded: true);
 #if UNITY_6000_5_OR_NEWER
             Val("12345", com.IvanMurzak.Unity.MCP.Runtime.Utils.EntityIdUtils.FromNumber(12345), EntityId.ToULong(com.IvanMurzak.Unity.MCP.Runtime.Utils.EntityIdUtils.FromNumber(12345)).ToString());
 #endif
@@ -331,7 +332,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Only("{}", "the constructor threw", () => new ThrowingCtor(33), "33");
             Only("{V: 1}", "PrivateCtor", () => PrivateCtor.Make(33), "33");
             Ref("{Number: 33}", () => new NativeHandle { Number = 33 }, "33", view: v => (v.Number, v.Handle));
-            Val("5", default(IntPtr), texts: "33", refuse: "IntPtr", give: () => new IntPtr(33), view: v => null);
+            Val("5", default(IntPtr), texts: "33", refuse: "IntPtr", give: () => new IntPtr(33), view: v => null, excluded: true);
             Ref("{Label: \"a\", Next: {Label: \"b\"}}", () => new Node { Label = "a", Next = new Node { Label = "b" } }, "a && b", view: v => (v.Label, v.Next?.Label));
             Ref("{Label: \"a\"}", () => new Node { Label = "a" }, "first && second", name: "Node (cycle)", give: Node.Cycle, view: v => (v.Label, v.Next?.Label));
             Ref("{Size: 33}", () => new Pile { Size = 33 }, "33", view: v => v.Size);
