@@ -2313,50 +2313,50 @@ Int64: object member	4c3c161a6a22
 Int64: params T[]	e7298c944b56
 Int64: property	83dbc432fcad
 Int64: struct in a struct	25aecc5b929b
-IntPtr: (int, T)	fa71a057dbed
-IntPtr: Dictionary<T, string>	cd78866efdc7
-IntPtr: Dictionary<string, List<T>>	c5a8add94d2b
-IntPtr: Dictionary<string, T>	e194acefc521
-IntPtr: HashSet<T>	775610d2f7dc
-IntPtr: IEnumerable<T>	775610d2f7dc
-IntPtr: IReadOnlyList<T>	c73c16c50409
-IntPtr: KeyValuePair<string, T>	7d59f3bf6eb4
-IntPtr: List<List<T>>	30d6a255e3a7
-IntPtr: List<T>	775610d2f7dc
-IntPtr: List<T> empty	5932674258ff
-IntPtr: List<T>?	9f658b4b9152
+IntPtr: (int, T)	4a19ace94a99
+IntPtr: Dictionary<T, string>	0f646907a3a6
+IntPtr: Dictionary<string, List<T>>	9f4eef824175
+IntPtr: Dictionary<string, T>	a7fa9e44b664
+IntPtr: HashSet<T>	804bc0872729
+IntPtr: IEnumerable<T>	22b22418ae9b
+IntPtr: IReadOnlyList<T>	8aed50d1fe57
+IntPtr: KeyValuePair<string, T>	01a087260f61
+IntPtr: List<List<T>>	d138f6cc92ba
+IntPtr: List<T>	24cdadc431c5
+IntPtr: List<T> empty	9a9b1d57999a
+IntPtr: List<T>?	41505331957b
 IntPtr: List<T>? null	a206a1f42ca6
-IntPtr: List<T?>	d40326e28ba9
+IntPtr: List<T?>	0a733e6b5e8f
 IntPtr: T omitted default	b133b5ddd4c7
-IntPtr: T?	948f134ea899
+IntPtr: T?	42c2e9e99122
 IntPtr: T? null	f954dc527a67
 IntPtr: T? omitted	d039101593a5
-IntPtr: T?[]	bc9fba13a7c7
-IntPtr: T[,]	943df2d0a1e1
-IntPtr: T[]	c73c16c50409
-IntPtr: T[] empty	5932674258ff
-IntPtr: T[]?	9f658b4b9152
+IntPtr: T?[]	85b3c9b5c975
+IntPtr: T[,]	fc096212c71b
+IntPtr: T[]	8e66b4db58ed
+IntPtr: T[] empty	40e14cb26ce4
+IntPtr: T[]?	a8932623efd6
 IntPtr: T[]? null	a206a1f42ca6
 IntPtr: T[]? omitted	641a51528ebe
-IntPtr: T[][]	30d6a255e3a7
+IntPtr: T[][]	f9a48005ba18
 IntPtr: Task<List<T>>	8509183d3701
-IntPtr: Tuple<int, T>	0f0fa79b04b2
+IntPtr: Tuple<int, T>	56e506966d64
 IntPtr: T|Give	33
-IntPtr: T|arg {"value": "5"}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
-IntPtr: T|arg {"value": 5}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
+IntPtr: T|arg {"value": "5"}	Parameter validation failed for tool 'Take': 'value': IntPtr is excluded by the host; use an asset path ("Assets/…") or unity.asset("Assets/…") for an existing asset, or ref("Type#id"). Expected IntPtr {}
+IntPtr: T|arg {"value": 5}	Parameter validation failed for tool 'Take': 'value': IntPtr is excluded by the host; use an asset path ("Assets/…") or unity.asset("Assets/…") for an existing asset, or ref("Type#id"). Expected IntPtr {}
 IntPtr: T|schema	§\nIntPtr {}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: IntPtr"}},"required":["value"]}
 IntPtr: ValueTask<T>	100384b319d0
-IntPtr: Wrapper<List<Wrapper<T>>>	62c3fdfc9fba
-IntPtr: class in a class in a class	681c6686448a
-IntPtr: constructor parameter	fe9d9c07c478
-IntPtr: in a class	9aa1a692e98a
-IntPtr: in a struct	1fa589189791
-IntPtr: init property	5456a891de12
-IntPtr: interface member	8fb11fa64083
+IntPtr: Wrapper<List<Wrapper<T>>>	c4584e9fea4c
+IntPtr: class in a class in a class	d7620bf4a5b7
+IntPtr: constructor parameter	1843e0075a74
+IntPtr: in a class	d5c46293bcc9
+IntPtr: in a struct	ca44f43b89b3
+IntPtr: init property	b542320a1caf
+IntPtr: interface member	b03054599256
 IntPtr: object member	57667e5760b4
-IntPtr: params T[]	3ec773404251
-IntPtr: property	5d68ff00c6ec
-IntPtr: struct in a struct	b9f96e987910
+IntPtr: params T[]	608c61297d1e
+IntPtr: property	fc605d2b62c4
+IntPtr: struct in a struct	1d800a413a3a
 KeyValuePair<int, string>: (int, T)	8756366dc9d8
 KeyValuePair<int, string>: Dictionary<T, string>	fafb9913073f
 KeyValuePair<int, string>: Dictionary<string, List<T>>	8ef5d0ef8660
@@ -2848,50 +2848,50 @@ MinMaxGradient: object member	91754d9025ec
 MinMaxGradient: params T[]	72b9b66312bb
 MinMaxGradient: property	828b6a2b6e98
 MinMaxGradient: struct in a struct	85ab2de970d1
-NativeArray<int>: (int, T)	3b7538084f2a
-NativeArray<int>: Dictionary<T, string>	237e4b46c4b1
-NativeArray<int>: Dictionary<string, List<T>>	1732c856f083
-NativeArray<int>: Dictionary<string, T>	474a31e2da69
-NativeArray<int>: HashSet<T>	911282488e67
-NativeArray<int>: IEnumerable<T>	911282488e67
-NativeArray<int>: IReadOnlyList<T>	89ccd9e26c38
-NativeArray<int>: KeyValuePair<string, T>	ced13e4fc92c
-NativeArray<int>: List<List<T>>	ae0a931edad1
-NativeArray<int>: List<T>	911282488e67
-NativeArray<int>: List<T> empty	5169230adec9
-NativeArray<int>: List<T>?	81cb78f11b81
+NativeArray<int>: (int, T)	0ac582b2efab
+NativeArray<int>: Dictionary<T, string>	9819958ee111
+NativeArray<int>: Dictionary<string, List<T>>	2d40803c0f79
+NativeArray<int>: Dictionary<string, T>	cd9a82aaa03a
+NativeArray<int>: HashSet<T>	0cd49181d123
+NativeArray<int>: IEnumerable<T>	56c284148af5
+NativeArray<int>: IReadOnlyList<T>	7e106cbe06d4
+NativeArray<int>: KeyValuePair<string, T>	70d82854c449
+NativeArray<int>: List<List<T>>	23d210409e3d
+NativeArray<int>: List<T>	b7c23e4b1326
+NativeArray<int>: List<T> empty	21244dd7cfe6
+NativeArray<int>: List<T>?	4bde3f656f4b
 NativeArray<int>: List<T>? null	5aaa6cef056c
-NativeArray<int>: List<T?>	dbe873bd09da
+NativeArray<int>: List<T?>	60f65ebfded1
 NativeArray<int>: T omitted default	945e4f9555f3
-NativeArray<int>: T?	3a41e39ab7ee
+NativeArray<int>: T?	1cdcd2722789
 NativeArray<int>: T? null	ddf0d3ce536a
 NativeArray<int>: T? omitted	d8717b85b1fa
-NativeArray<int>: T?[]	ae46d6b9c37c
-NativeArray<int>: T[,]	649ed7f975e8
-NativeArray<int>: T[]	89ccd9e26c38
-NativeArray<int>: T[] empty	5169230adec9
-NativeArray<int>: T[]?	81cb78f11b81
+NativeArray<int>: T?[]	01ee97ea8dc9
+NativeArray<int>: T[,]	344800057850
+NativeArray<int>: T[]	096a2f647bde
+NativeArray<int>: T[] empty	34b1584f9494
+NativeArray<int>: T[]?	e7a56a9d925b
 NativeArray<int>: T[]? null	5aaa6cef056c
 NativeArray<int>: T[]? omitted	3e171b9ce81c
-NativeArray<int>: T[][]	ae0a931edad1
+NativeArray<int>: T[][]	ecc77f633757
 NativeArray<int>: Task<List<T>>	26a5bf5415be
-NativeArray<int>: Tuple<int, T>	1121602eb3d5
+NativeArray<int>: Tuple<int, T>	3bc642520ad8
 NativeArray<int>: T|Give	2 results\n33\n44
-NativeArray<int>: T|arg {"value": "[1, 2]"}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
-NativeArray<int>: T|arg {"value": [1, 2]}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
+NativeArray<int>: T|arg {"value": "[1, 2]"}	Parameter validation failed for tool 'Take': 'value': NativeArray<int> is excluded by the host; use an asset path ("Assets/…") or unity.asset("Assets/…") for an existing asset, or ref("Type#id"). Expected [int]
+NativeArray<int>: T|arg {"value": [1, 2]}	Parameter validation failed for tool 'Take': 'value': NativeArray<int> is excluded by the host; use an asset path ("Assets/…") or unity.asset("Assets/…") for an existing asset, or ref("Type#id"). Expected [int]
 NativeArray<int>: T|schema	\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: [int]"}},"required":["value"]}
 NativeArray<int>: ValueTask<T>	3e1de94c7bb0
-NativeArray<int>: Wrapper<List<Wrapper<T>>>	18ee94664bfb
-NativeArray<int>: class in a class in a class	2485db1ad7d0
-NativeArray<int>: constructor parameter	8ec8e24ee65c
-NativeArray<int>: in a class	fc3c913040d8
-NativeArray<int>: in a struct	ae9199e9f5b9
-NativeArray<int>: init property	c0c89ba09f8e
-NativeArray<int>: interface member	eedb64822768
+NativeArray<int>: Wrapper<List<Wrapper<T>>>	9c6596836e17
+NativeArray<int>: class in a class in a class	c41f9e82d922
+NativeArray<int>: constructor parameter	2d9c8a167962
+NativeArray<int>: in a class	7979dbccc8c4
+NativeArray<int>: in a struct	af4ac5382312
+NativeArray<int>: init property	7b3184a2fa84
+NativeArray<int>: interface member	14e6fe7917fb
 NativeArray<int>: object member	8aa65daf9b0f
-NativeArray<int>: params T[]	8f73549a626a
-NativeArray<int>: property	3887074d0de9
-NativeArray<int>: struct in a struct	3ef6488f0a78
+NativeArray<int>: params T[]	37c8c79b1108
+NativeArray<int>: property	912d9a521696
+NativeArray<int>: struct in a struct	1906199ae61d
 NativeHandle: (int, T)	913746c5a360
 NativeHandle: Dictionary<T, string>	476f0010928c
 NativeHandle: Dictionary<string, List<T>>	78e6cdd407b5
@@ -6040,4 +6040,4 @@ tools/list|script-update-or-create	Script / Update or Create\nUpdates or creates
 tools/list|tests-run	Tests / Run\nExecute Unity tests and return detailed results. Supports filtering by test mode, assembly, namespace, class, and method. Recommended to use 'EditMode' for faster iteration during development. Precondition: every open scene MUST be saved (no unsaved changes). If any open scene is dirty, this tool throws an InvalidOperationException listing the dirty scenes; save them and retry.\n{"type":"object","properties":{"testMode":{"type":"string","enum":["EditMode","PlayMode"],"description":"Test mode to run. Options: \\u0027EditMode\\u0027, \\u0027PlayMode\\u0027. Default: \\u0027EditMode\\u0027"}…2717 923a4d7dcf94
 tools/list|tool-set-enabled-state	Tool / Set Enabled State (deprecated: tool-set-visibility)\nDEPRECATED, use tool-set-visibility. Show (Enabled=true) or hide (Enabled=false) MCP tools by name; a hidden tool is left out of tools/list but still runs when called by name.\n\n§\nToolToggleInput {Name string (Name of the MCP tool to show or hide.), Enabled bool (Whether the tool is listed to MCP clients (true) or hidden from tools/list (false). A hidden tool still runs when called by name.)}\n{"type":"object","properties":{"tools":{"type":"string","description":"Array of tools with their desired visibility (Enabled = visible). RQL: [Too…741 4875e96c6968
 tools/list|tool-set-visibility	Tool / Set Visibility\nShow or hide MCP tools by name. A hidden tool is left out of tools/list but still runs when called by name.\n\n§\nToolVisibilityInput {Name string (Name of the MCP tool to show or hide.), Visible bool (Whether the tool is listed to MCP clients (true) or hidden from tools/list (false). A hidden tool still runs when called by name.)}\n{"type":"object","properties":{"tools":{"type":"string","description":"Array of tools with their desired visibility. RQL: [ToolVisibilityInput]"},"includeLogs":{"type":"boolean","description":"Include operation logs in the result. Default: false"}…624 c3c27d37b736
-tools/list|unity-tool-list	Tool / List\nList all Unity-MCP tools registered in the connected Unity Editor instance, hidden ones included (each with Visible). Hidden tools (Visible false) are not offered to MCP clients; ask the user to show one in the MCP Tools window (Window > AI Game Dev, Tools > Open) or with unity-mcp-cli configure --enable-tools <name>, instead of changing visibility yourself. Optionally filter by regex across tool names, descriptions, and arguments.\n{"type":"object","properties":{"regexSearch":{"type":"string","description":"Regex pattern to filter tools. Matches against tool name, description, and …901 17c08dd88e1e
+tools/list|unity-tool-list	Tool / List\nList all Unity-MCP tools registered in the connected Unity Editor instance, hidden ones included (each with Visible). Hidden tools (Visible false) are not offered to MCP clients; ask the user to show one in the MCP Tools window (Window > AI Game Dev, Tools > Open) or with unity-mcp-cli configure --enable-tools <name>, instead of changing visibility yourself. Optionally filter by regex across tool names, descriptions, and arguments.\n{"type":"object","properties":{"regexSearch":{"type":"string","description":"Regex pattern to filter tools. Matches against tool name, description, and …1058 1ba4681b4e62

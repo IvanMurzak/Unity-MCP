@@ -2268,50 +2268,50 @@ Int64: object member	4c3c161a6a22
 Int64: params T[]	e7298c944b56
 Int64: property	83dbc432fcad
 Int64: struct in a struct	25aecc5b929b
-IntPtr: (int, T)	fa71a057dbed
-IntPtr: Dictionary<T, string>	cd78866efdc7
-IntPtr: Dictionary<string, List<T>>	c5a8add94d2b
-IntPtr: Dictionary<string, T>	e194acefc521
-IntPtr: HashSet<T>	775610d2f7dc
-IntPtr: IEnumerable<T>	775610d2f7dc
-IntPtr: IReadOnlyList<T>	c73c16c50409
-IntPtr: KeyValuePair<string, T>	7d59f3bf6eb4
-IntPtr: List<List<T>>	30d6a255e3a7
-IntPtr: List<T>	775610d2f7dc
-IntPtr: List<T> empty	5932674258ff
-IntPtr: List<T>?	9f658b4b9152
+IntPtr: (int, T)	1d9f487b47d6
+IntPtr: Dictionary<T, string>	290927bdf5f4
+IntPtr: Dictionary<string, List<T>>	e9562740ff5a
+IntPtr: Dictionary<string, T>	b49195957ce5
+IntPtr: HashSet<T>	7d2a6fb08d09
+IntPtr: IEnumerable<T>	47f3cb962b19
+IntPtr: IReadOnlyList<T>	d4984e3c0f55
+IntPtr: KeyValuePair<string, T>	9b79f04bfd72
+IntPtr: List<List<T>>	d0c539f6bb7c
+IntPtr: List<T>	99ec10ace005
+IntPtr: List<T> empty	ed10b80771b9
+IntPtr: List<T>?	b3e261da94b0
 IntPtr: List<T>? null	a206a1f42ca6
-IntPtr: List<T?>	d40326e28ba9
+IntPtr: List<T?>	95ddbb0dc20f
 IntPtr: T omitted default	b133b5ddd4c7
-IntPtr: T?	948f134ea899
+IntPtr: T?	f4fa9edd2fb5
 IntPtr: T? null	f954dc527a67
 IntPtr: T? omitted	d039101593a5
-IntPtr: T?[]	bc9fba13a7c7
-IntPtr: T[,]	943df2d0a1e1
-IntPtr: T[]	c73c16c50409
-IntPtr: T[] empty	5932674258ff
-IntPtr: T[]?	9f658b4b9152
+IntPtr: T?[]	127c9ca5078c
+IntPtr: T[,]	76611761237f
+IntPtr: T[]	3af5d8094f94
+IntPtr: T[] empty	8763cb4033b1
+IntPtr: T[]?	ce29e1149d68
 IntPtr: T[]? null	a206a1f42ca6
 IntPtr: T[]? omitted	641a51528ebe
-IntPtr: T[][]	30d6a255e3a7
+IntPtr: T[][]	61b3667f68dd
 IntPtr: Task<List<T>>	8509183d3701
-IntPtr: Tuple<int, T>	0f0fa79b04b2
+IntPtr: Tuple<int, T>	3a4af71fdc4e
 IntPtr: T|Give	33
-IntPtr: T|arg {"value": "5"}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
-IntPtr: T|arg {"value": 5}	Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
+IntPtr: T|arg {"value": "5"}	Parameter validation failed for tool 'Take': 'value': IntPtr is excluded by the host; use ref("Type#id") for an existing object. Expected IntPtr {}
+IntPtr: T|arg {"value": 5}	Parameter validation failed for tool 'Take': 'value': IntPtr is excluded by the host; use ref("Type#id") for an existing object. Expected IntPtr {}
 IntPtr: T|schema	§\nIntPtr {}\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: IntPtr"}},"required":["value"]}
 IntPtr: ValueTask<T>	100384b319d0
-IntPtr: Wrapper<List<Wrapper<T>>>	62c3fdfc9fba
-IntPtr: class in a class in a class	681c6686448a
-IntPtr: constructor parameter	fe9d9c07c478
-IntPtr: in a class	9aa1a692e98a
-IntPtr: in a struct	1fa589189791
-IntPtr: init property	5456a891de12
-IntPtr: interface member	8fb11fa64083
+IntPtr: Wrapper<List<Wrapper<T>>>	f97d111ce97f
+IntPtr: class in a class in a class	cf7b9c9c527a
+IntPtr: constructor parameter	b7ddfd25023e
+IntPtr: in a class	cbe8d766ded3
+IntPtr: in a struct	5513b38f9ca9
+IntPtr: init property	1f497b897cd9
+IntPtr: interface member	968a2fc65487
 IntPtr: object member	57667e5760b4
-IntPtr: params T[]	3ec773404251
-IntPtr: property	5d68ff00c6ec
-IntPtr: struct in a struct	b9f96e987910
+IntPtr: params T[]	f624e02341ca
+IntPtr: property	912fa4470d1c
+IntPtr: struct in a struct	df21d2fd9a12
 KeyValuePair<int, string>: (int, T)	8756366dc9d8
 KeyValuePair<int, string>: Dictionary<T, string>	fafb9913073f
 KeyValuePair<int, string>: Dictionary<string, List<T>>	8ef5d0ef8660
@@ -2803,50 +2803,50 @@ MinMaxGradient: object member	91754d9025ec
 MinMaxGradient: params T[]	72b9b66312bb
 MinMaxGradient: property	828b6a2b6e98
 MinMaxGradient: struct in a struct	85ab2de970d1
-NativeArray<int>: (int, T)	3b7538084f2a
-NativeArray<int>: Dictionary<T, string>	237e4b46c4b1
-NativeArray<int>: Dictionary<string, List<T>>	1732c856f083
-NativeArray<int>: Dictionary<string, T>	474a31e2da69
-NativeArray<int>: HashSet<T>	911282488e67
-NativeArray<int>: IEnumerable<T>	911282488e67
-NativeArray<int>: IReadOnlyList<T>	89ccd9e26c38
-NativeArray<int>: KeyValuePair<string, T>	ced13e4fc92c
-NativeArray<int>: List<List<T>>	ae0a931edad1
-NativeArray<int>: List<T>	911282488e67
-NativeArray<int>: List<T> empty	5169230adec9
-NativeArray<int>: List<T>?	81cb78f11b81
+NativeArray<int>: (int, T)	051afc53e13f
+NativeArray<int>: Dictionary<T, string>	bc3dce1cb479
+NativeArray<int>: Dictionary<string, List<T>>	daf78e7726ec
+NativeArray<int>: Dictionary<string, T>	5c1ba1176bc2
+NativeArray<int>: HashSet<T>	077c19fcf296
+NativeArray<int>: IEnumerable<T>	a3de2a45f33e
+NativeArray<int>: IReadOnlyList<T>	e0a9ac7bad9d
+NativeArray<int>: KeyValuePair<string, T>	6096ac44eb2a
+NativeArray<int>: List<List<T>>	7b8ffacde8db
+NativeArray<int>: List<T>	539183eb7096
+NativeArray<int>: List<T> empty	86c6fff43b28
+NativeArray<int>: List<T>?	bb4ca3a378bf
 NativeArray<int>: List<T>? null	5aaa6cef056c
-NativeArray<int>: List<T?>	dbe873bd09da
+NativeArray<int>: List<T?>	0741722a3fb3
 NativeArray<int>: T omitted default	945e4f9555f3
-NativeArray<int>: T?	3a41e39ab7ee
+NativeArray<int>: T?	b4188ea81fa6
 NativeArray<int>: T? null	ddf0d3ce536a
 NativeArray<int>: T? omitted	d8717b85b1fa
-NativeArray<int>: T?[]	ae46d6b9c37c
-NativeArray<int>: T[,]	649ed7f975e8
-NativeArray<int>: T[]	89ccd9e26c38
-NativeArray<int>: T[] empty	5169230adec9
-NativeArray<int>: T[]?	81cb78f11b81
+NativeArray<int>: T?[]	57d5285432fd
+NativeArray<int>: T[,]	e01ab12efc83
+NativeArray<int>: T[]	65d7d06a29e1
+NativeArray<int>: T[] empty	d094e9c767f3
+NativeArray<int>: T[]?	dedcafc62109
 NativeArray<int>: T[]? null	5aaa6cef056c
 NativeArray<int>: T[]? omitted	3e171b9ce81c
-NativeArray<int>: T[][]	ae0a931edad1
+NativeArray<int>: T[][]	2774823044ae
 NativeArray<int>: Task<List<T>>	26a5bf5415be
-NativeArray<int>: Tuple<int, T>	1121602eb3d5
+NativeArray<int>: Tuple<int, T>	68201674fc8a
 NativeArray<int>: T|Give	2 results\n33\n44
-NativeArray<int>: T|arg {"value": "[1, 2]"}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
-NativeArray<int>: T|arg {"value": [1, 2]}	Parameter validation failed for tool 'Take': 'value': collection has no Add. Expected [int]
+NativeArray<int>: T|arg {"value": "[1, 2]"}	Parameter validation failed for tool 'Take': 'value': NativeArray<int> is excluded by the host; use ref("Type#id") for an existing object. Expected [int]
+NativeArray<int>: T|arg {"value": [1, 2]}	Parameter validation failed for tool 'Take': 'value': NativeArray<int> is excluded by the host; use ref("Type#id") for an existing object. Expected [int]
 NativeArray<int>: T|schema	\n{"type":"object","properties":{"value":{"type":"string","description":"RQL: [int]"}},"required":["value"]}
 NativeArray<int>: ValueTask<T>	3e1de94c7bb0
-NativeArray<int>: Wrapper<List<Wrapper<T>>>	18ee94664bfb
-NativeArray<int>: class in a class in a class	2485db1ad7d0
-NativeArray<int>: constructor parameter	8ec8e24ee65c
-NativeArray<int>: in a class	fc3c913040d8
-NativeArray<int>: in a struct	ae9199e9f5b9
-NativeArray<int>: init property	c0c89ba09f8e
-NativeArray<int>: interface member	eedb64822768
+NativeArray<int>: Wrapper<List<Wrapper<T>>>	aae98bcf9b07
+NativeArray<int>: class in a class in a class	e9b97aecccea
+NativeArray<int>: constructor parameter	23c37286f7c8
+NativeArray<int>: in a class	efca8fc11ef6
+NativeArray<int>: in a struct	7134d2e10adc
+NativeArray<int>: init property	1f5c4d7ea1bd
+NativeArray<int>: interface member	f0b735ce625e
 NativeArray<int>: object member	8aa65daf9b0f
-NativeArray<int>: params T[]	8f73549a626a
-NativeArray<int>: property	3887074d0de9
-NativeArray<int>: struct in a struct	3ef6488f0a78
+NativeArray<int>: params T[]	5fc4cdcd4008
+NativeArray<int>: property	5c38e739b999
+NativeArray<int>: struct in a struct	d9d53967f8e1
 NativeHandle: (int, T)	913746c5a360
 NativeHandle: Dictionary<T, string>	476f0010928c
 NativeHandle: Dictionary<string, List<T>>	78e6cdd407b5
