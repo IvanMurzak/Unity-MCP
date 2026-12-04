@@ -10,9 +10,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -32,16 +30,10 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
     {
         static readonly IReadOnlyDictionary<string, JsonElement> NoArgs = new Dictionary<string, JsonElement>();
 
-        static string ReadDoc(string page)
-        {
-            static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
-            return File.ReadAllText(Path.Combine(Here(), "..", "..", "..", "docs", page)).Replace("\r", "");
-        }
-
         /// <summary>The removed-tools table of a docs page: each old id with its "Now" cell (markdown, `\|` read as `|`).</summary>
         static Dictionary<string, string> DocTable(string page)
         {
-            var doc = ReadDoc(page);
+            var doc = DocsExampleCodeTests.Read("docs", page);
             var section = doc.Substring(doc.IndexOf("\n## 🔁 ", StringComparison.Ordinal));
             var table = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var line in section.Split('\n').Where(l => l.StartsWith("| `", StringComparison.Ordinal)))

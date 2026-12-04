@@ -19,7 +19,8 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
     /// <summary>The example of docs/custom-tools*.md is the code that the package's tests compile and run (DocsExampleTests).</summary>
     public class DocsExampleCodeTests
     {
-        static string Read(params string[] path)
+        /// <summary>A repository file, LF line ends.</summary>
+        internal static string Read(params string[] path)
         {
             static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
             return File.ReadAllText(Path.Combine(new[] { Here(), "..", "..", ".." }.Concat(path).ToArray())).Replace("\r", "");
