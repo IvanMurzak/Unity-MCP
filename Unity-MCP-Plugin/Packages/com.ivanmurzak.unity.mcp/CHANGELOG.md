@@ -11,6 +11,7 @@
 
 ### Changed
 
+- McpPlugin 9.1.0 (NuGet gate `UNITY_MCP_DEPS_62`; RQL stays 0.6.1).
 - `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with
   "No tests ran, so nothing was verified" and names the mode and filters (filters that match no test, before the run;
   a run whose every test was skipped or ignored, after it, with the skip reasons). A run of only skipped tests used to
