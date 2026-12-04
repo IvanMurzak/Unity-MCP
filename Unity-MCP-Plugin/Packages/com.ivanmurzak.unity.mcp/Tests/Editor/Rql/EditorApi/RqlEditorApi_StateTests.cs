@@ -206,6 +206,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.DoesNotContain(tool, Table(Q($"console | where message contains \"{tool}\" | select message"))); // nor in the console source
         }
 
+        // DEV-372: a tool removed in 1.0.0 answers what to use instead (registered on McpPlugin, RemovedTools), logged as a
+        // warning and left out of the console source like any unknown tool.
+        [Test]
+        public void ARemovedToolCallAnswersWhatToUseInstead()
+        {
+            LogAssert.Expect(LogType.Warning, new Regex("Tool 'gameobject-find' was removed; use "));
+            var response = CallThroughMcpPlugin("gameobject-find", "{}");
+            Assert.AreEqual(ResponseStatus.Error, response.Status);
+            Assert.AreEqual(ResponseErrorKind.NotFound, response.ErrorKind);
+            Assert.AreEqual($"Tool 'gameobject-find' was removed; use {Runtime.Utils.RemovedTools.Replacements["gameobject-find"]} instead.", response.Message);
+            StringAssert.DoesNotContain("was removed", Table(Q("console | where message contains \"gameobject-find\" | select message")));
+        }
+
         // The echoes are never captured, so they cannot take the entry limit: a busy session that logged MaxLogEntries echoes
         // after a real entry still returns it.
         [Test]

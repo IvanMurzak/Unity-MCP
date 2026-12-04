@@ -112,6 +112,9 @@
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\API\SystemTool\Ping.cs" Link="Source\Tool_Ping.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Skills\Skill_InitialSetup.cs" Link="Source\Skill_Guides.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Utils\UnitySkillFileGenerator.cs" Link="Source\UnitySkillFileGenerator.cs" />
+    <!-- The tools removed in 1.0.0 and what to use instead (DEV-372): pure BCL; RemovedToolsTests registers it on the real
+         McpPluginBuilder and checks it against docs/default-mcp-tools.md. -->
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Runtime\Utils\RemovedTools.cs" Link="Source\RemovedTools.cs" />
   </ItemGroup>
 
 </Project>

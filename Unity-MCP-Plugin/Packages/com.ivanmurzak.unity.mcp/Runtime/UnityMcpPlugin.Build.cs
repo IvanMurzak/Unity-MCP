@@ -144,7 +144,9 @@ namespace com.IvanMurzak.Unity.MCP
                 .WithPromptsFromAssembly(assemblies)
                 .WithResourcesFromAssembly(assemblies)
                 // No IReflectorModule discovery: RQL carries the tools' values.
-                .WithSkillsFromAssembly(assemblies);
+                .WithSkillsFromAssembly(assemblies)
+                // A call of a tool removed before 1.0.0 answers what to use instead (DEV-372).
+                .WithRemovedTools(RemovedTools.Replacements);
 
             configure?.Invoke(mcpPluginBuilder);
 

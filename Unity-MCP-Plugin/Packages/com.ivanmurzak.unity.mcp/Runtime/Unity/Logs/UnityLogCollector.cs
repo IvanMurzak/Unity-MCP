@@ -118,7 +118,8 @@ namespace com.IvanMurzak.Unity.MCP
 
         /// <summary>
         /// McpPlugin also logs every tool (and prompt) call that fails (RunTool: "Tool execution failed for '…'" and the other refusals
-        /// below, McpToolManager: "Error: Tool with Name '…' not found." for an unknown tool), with the exception, at the level of its
+        /// below, McpToolManager: "Error: Tool with Name '…' not found." for an unknown tool, "Error: Tool '…' was removed; use …" for a
+        /// removed one), with the exception, at the level of its
         /// <c>ResponseErrorKind</c>. Logged as a Warning (the request caused it; an Error is a fault of the plugin, captured), the agent
         /// already has that answer: like the response echoes, it is not captured (an agent
         /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
@@ -129,7 +130,7 @@ namespace com.IvanMurzak.Unity.MCP
             message != null && ToolFailureEchoRegex.IsMatch(message);
 
         const string ToolFailurePrefixes =
-            @"(Error: Tool with Name '|Tool execution failed for '|Prompt execution failed for '|Parameter validation failed for (tool|prompt) '|JSON parameter parsing failed for (tool|prompt) '|Parameter count mismatch for (tool|prompt) ')";
+            @"(Error: Tool with Name '|Error: Tool '[^']*' was removed; use |Tool execution failed for '|Prompt execution failed for '|Parameter validation failed for (tool|prompt) '|JSON parameter parsing failed for (tool|prompt) '|Parameter count mismatch for (tool|prompt) ')";
 
         static readonly Regex ToolFailureEchoRegex = new Regex("^" + ToolFailurePrefixes, RegexOptions.Compiled);
 
