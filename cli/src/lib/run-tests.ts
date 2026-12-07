@@ -223,6 +223,9 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   fs.rmSync(output, { force: true });
   // Nor may an earlier run's log explain a run that never wrote one.
   fs.rmSync(logFile, { force: true });
+  // CI collectors must not publish an earlier success if this run cannot
+  // produce a report (compile errors, launch failure or timeout).
+  if (paths.junitOutput) fs.rmSync(paths.junitOutput, { force: true });
 
   const args = buildTestArgs(projectPath, options, paths);
   options.onStatus?.(`Starting Unity in batch mode (${options.mode ?? 'EditMode'} tests)...`);
