@@ -152,11 +152,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
                 Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, new System.InvalidOperationException($"boom {marker}"),
                     $"Tool execution failed for 'C# / Execute': boom {marker}");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, $"Parameter validation failed for tool 'RQL / Query': bad {marker}");
-                Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, $"Error Response to AI:\nsomething failed {marker}");
+                // McpToolManager logs the reply echo; the console source leaves it out by its text, at either level.
+                var manager = new com.IvanMurzak.Unity.MCP.Utils.UnityLogger("com.IvanMurzak.McpPlugin.McpToolManager");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(manager, $"Error Response to AI:\nsomething failed {marker}");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"plugin error {marker}");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new System.Reflection.TargetInvocationException(new System.NullReferenceException($"npe {marker}")),
                     $"Tool execution failed for 'C# / Execute': npe {marker}"); // a fault of the plugin (Internal)
-                Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, $"Error Response to AI:\ninternal {marker}"); // its echo
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(manager, $"Error Response to AI:\ninternal {marker}"); // its echo
             }
             finally
             {
@@ -180,6 +182,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             StringAssert.Contains($"plugin error {marker}", rows);
             StringAssert.DoesNotContain($"boom {marker}", rows);
             StringAssert.DoesNotContain($"bad {marker}", rows);
+            StringAssert.DoesNotContain($"something failed {marker}", rows);
+            StringAssert.DoesNotContain($"internal {marker}", rows);
         }
 
         // A value the tool refuses (here an RQL query of a source that does not exist) is the agent's mistake: McpPlugin answers it

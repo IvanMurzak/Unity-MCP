@@ -34,7 +34,9 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
         static Dictionary<string, string> DocTable(string page)
         {
             var doc = DocsExampleCodeTests.Read("docs", page);
-            var section = doc.Substring(doc.IndexOf("\n## 🔁 ", StringComparison.Ordinal));
+            var section = doc.Substring(doc.IndexOf("\n## 🔁 ", StringComparison.Ordinal) + 1);
+            var next = section.IndexOf("\n## ", StringComparison.Ordinal);
+            if (next >= 0) section = section.Substring(0, next); // only this section's table
             var table = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var line in section.Split('\n').Where(l => l.StartsWith("| `", StringComparison.Ordinal)))
             {

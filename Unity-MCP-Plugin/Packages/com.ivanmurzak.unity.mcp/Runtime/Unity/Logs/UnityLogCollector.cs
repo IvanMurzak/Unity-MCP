@@ -124,7 +124,8 @@ namespace com.IvanMurzak.Unity.MCP
         /// already has that answer: like the response echoes, it is not captured (an agent
         /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
         /// exception appended, so the console source also tells its Unity Console window row by text
-        /// (<see cref="IsLoggedToolFailureEcho"/>).
+        /// (<see cref="IsLoggedToolFailureEcho"/>). McpPlugin 9.1.0 logs "Prompt execution failed" as an Error (a prompt that
+        /// throws is Internal), so today it is captured; the prefix stays for the day it is logged by its kind.
         /// </summary>
         internal static bool IsToolFailureEcho(string? message) =>
             message != null && ToolFailureEchoRegex.IsMatch(message);
