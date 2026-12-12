@@ -59,6 +59,51 @@ describe('buildTestArgs / findReservedArg', () => {
 });
 
 describe('runTests', () => {
+  it.each(['compile-error', 'timeout', 'spawn-error'] as const)('removes the previous JUnit report when the new run ends with %s', async failure => {
+    const junit = path.join(dir, 'junit.xml');
+    const output = path.join(dir, 'r.xml');
+    const first = fakeEditor({ report: PASSING, code: 0 });
+    expect(await runTests({ projectPath: dir, output, junitOutput: junit, deps: first.deps }))
+      .toMatchObject({ kind: 'completed', verdict: 'passed' });
+    expect(fs.existsSync(junit)).toBe(true);
+    const next = fakeEditor(failure === 'timeout' ? {} : { code: 1, log: 'Assets/Broken.cs(1,1): error CS1002: ; expected' });
+    let absentAtSpawn = false;
+    const spawn = next.deps.spawn!;
+    const result = await runTests({
+      projectPath: dir, output, junitOutput: junit, timeoutSeconds: 0.05,
+      deps: { ...next.deps, spawn: (command, args) => {
+        absentAtSpawn = !fs.existsSync(junit);
+        if (failure === 'spawn-error') throw new Error('editor launch failed');
+        return spawn(command, args);
+      } },
+    });
+    expect(result).toMatchObject({ kind: 'failure', reason: failure === 'timeout' ? 'timeout' : 'no-verdict' });
+    expect(absentAtSpawn).toBe(true);
+    expect(fs.existsSync(junit)).toBe(false);
+  });
+
+  it('replaces a previous successful JUnit report with the current failed tests', async () => {
+    const junit = path.join(dir, 'junit.xml');
+    const output = path.join(dir, 'r.xml');
+    await runTests({ projectPath: dir, output, junitOutput: junit, deps: fakeEditor({ report: PASSING, code: 0 }).deps });
+    expect(await runTests({ projectPath: dir, output, junitOutput: junit, deps: fakeEditor({ report: FAILING, code: 0 }).deps }))
+      .toMatchObject({ kind: 'completed', verdict: 'failed' });
+    const report = fs.readFileSync(junit, 'utf8');
+    expect(report).toContain('failures="1"');
+    expect(report).toContain('boom');
+    expect(report).not.toContain('name="Two"');
+  });
+
+  it('leaves previous JUnit output alone when an open project prevents a new run', async () => {
+    const junit = path.join(dir, 'junit.xml');
+    fs.writeFileSync(junit, 'previous report');
+    const { deps, spawned } = fakeEditor({ code: 0 });
+    expect(await runTests({ projectPath: dir, junitOutput: junit, deps: { ...deps, findOpenEditor: () => 99 } }))
+      .toMatchObject({ kind: 'failure', reason: 'project-open' });
+    expect(spawned).toHaveLength(0);
+    expect(fs.readFileSync(junit, 'utf8')).toBe('previous report');
+  });
+
   it('passes when the report has no failure, and writes JUnit', async () => {
     const { deps, spawned } = fakeEditor({ report: PASSING, code: 0 });
     const junit = path.join(dir, 'junit.xml');
