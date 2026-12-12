@@ -1,19 +1,19 @@
 {
   "packages": {
     "com.IvanMurzak.McpPlugin": {
-      "version": "9.0.1",
+      "version": "9.1.0",
       "dlls": [
         "McpPlugin.dll"
       ]
     },
     "com.IvanMurzak.McpPlugin.Common": {
-      "version": "9.0.1",
+      "version": "9.1.0",
       "dlls": [
         "McpPlugin.Common.dll"
       ]
     },
     "com.IvanMurzak.McpPlugin.Rql": {
-      "version": "9.0.1",
+      "version": "9.1.0",
       "dlls": [
         "McpPlugin.Rql.dll"
       ]

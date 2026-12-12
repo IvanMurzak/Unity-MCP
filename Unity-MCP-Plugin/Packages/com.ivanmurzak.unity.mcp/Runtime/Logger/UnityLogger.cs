@@ -85,16 +85,9 @@ namespace com.IvanMurzak.Unity.MCP.Utils
 
             var text = formatter(state, exception);
 
-            // A failed tool (or prompt) call, an unknown tool included, is the agent's mistake: a warning, not an error, in the
-            // Unity Console (owner decision, DEV-359), so a "no console errors" check does not fail on the agent's own retries.
-            // A fault of the plugin itself stays an error. McpPlugin picks one level for both today: the follow-up is to choose
-            // it there by ResponseErrorKind (Internal = error), then this text match goes.
-            var toolFailure = UnityLogCollector.IsToolFailureEcho(text) && !IsPluginFault(exception);
-            if (logLevel > LogLevelMicrosoft.Warning && (toolFailure || UnityLogCollector.IsErrorResponseEcho(text)))
-            {
-                logLevel = LogLevelMicrosoft.Warning;
-                if (!IsEnabled(logLevel)) return;
-            }
+            // McpPlugin logs a failed tool (or prompt) call at the level of its ResponseErrorKind: a Warning when the request caused
+            // it (the agent's mistake, owner decision DEV-359), an Error when the fault is the plugin's own (Internal).
+            var toolFailure = logLevel == LogLevelMicrosoft.Warning && UnityLogCollector.IsToolFailureEcho(text);
 
             // Map LogLevel to short names
 #if UNITY_EDITOR
@@ -123,28 +116,13 @@ namespace com.IvanMurzak.Unity.MCP.Utils
             var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {text}";
 #endif
 
-            // A failed tool call (not a plugin fault): the agent has the answer already, the console source leaves it out. One
-            // entry with the exception appended: a separate exception entry has no text that tells it apart in the Console window.
+            // A failed tool call the request caused (not a plugin fault): the agent has the answer already, the console source leaves
+            // it out. One entry with the exception appended: a separate exception entry has no text that tells it apart in the Console
+            // window.
             if (toolFailure)
                 UnityLogCollector.LogUncaptured(Write, logLevel, exception == null ? message : $"{message}\n{exception}", (Exception?)null);
             else
                 Write(logLevel, message, exception);
-        }
-
-        /// <summary>
-        /// A failed call's exception that is a fault of the plugin, not of what the agent sent: the same list as McpPlugin's
-        /// <c>RunTool.IsFrameworkFault</c> (internal there), which answers these as <c>ResponseErrorKind.Internal</c>.
-        /// </summary>
-        internal static bool IsPluginFault(Exception? exception)
-        {
-            var ex = exception;
-            while (ex is System.Reflection.TargetInvocationException { InnerException: not null }
-                || ex is AggregateException { InnerExceptions: { Count: 1 } })
-                ex = ex is AggregateException aggregate ? aggregate.InnerExceptions[0] : ex!.InnerException;
-            return ex is NullReferenceException or IndexOutOfRangeException or InvalidCastException or NotImplementedException
-                or ObjectDisposedException or OutOfMemoryException or TypeLoadException or MissingMemberException
-                or TypeInitializationException or System.IO.FileLoadException or BadImageFormatException or InvalidProgramException
-                or TimeoutException or OperationCanceledException;
         }
 
         static void Write(LogLevelMicrosoft logLevel, string message, Exception? exception)

@@ -46,7 +46,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         /// The <c>console</c> source: what the Unity Console window shows, merged with the captured Editor log entries, oldest
         /// first. The collector holds entries since the plugin started (with timestamps, stack traces and sequence numbers, kept
         /// across domain reloads); the Console window also holds what was logged before (assembly-load and compile errors).
-        /// The plugin's echo of its own tool responses and failed tool calls is left out of both
+        /// The plugin's echo of its own tool responses and of the failed tool calls the request caused (logged as a Warning; a
+        /// fault of the plugin is an Error and stays) is left out of both
         /// (<see cref="UnityLogCollector.IsToolResponseEcho"/>, <see cref="UnityLogCollector.IsToolFailureEcho"/>), so all of
         /// them are real entries. A row the collector does not hold has sequence 0: a <c>sequence &gt; N</c> read does not see it,
         /// a <c>timestamp</c> filter does.

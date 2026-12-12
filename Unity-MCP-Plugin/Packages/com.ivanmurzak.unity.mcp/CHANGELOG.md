@@ -4,6 +4,9 @@
 
 ### Added
 
+- A call of a tool removed in 1.0.0 (`gameobject-find`, `scene-open` …) answers what to use instead, for MCP and HTTP
+  callers alike: "Tool 'gameobject-find' was removed; use `rql-query`: … instead." (still not found). The table is the
+  one in `docs/default-mcp-tools.md` (DEV-372).
 - `unity-tool-list`: `includeHints: true` lists each tool as `ToolInfoWithHintsData`, a `ToolInfoData` with the tool's
   MCP behaviour hints `ReadOnlyHint` and `DestructiveHint` (null when the tool does not declare one), so
   `unity-mcp-cli tools` shows them also through the cloud (DEV-369). Without it the answer is unchanged, so an older
@@ -11,6 +14,7 @@
 
 ### Changed
 
+- McpPlugin 9.1.0 (NuGet gate `UNITY_MCP_DEPS_62`; RQL stays 0.6.1).
 - `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with
   "No tests ran, so nothing was verified" and names the mode and filters (filters that match no test, before the run;
   a run whose every test was skipped or ignored, after it, with the skip reasons). A run of only skipped tests used to
@@ -31,8 +35,9 @@
 - **A failed tool or prompt call is logged as a Warning, not an Error,** in the Unity Console: the failure line (with
   its exception) and the "Error Response to AI" echo, also for an unknown tool. A failed call is the agent's mistake,
   and a "no console errors" check no longer fails on it. A fault of the plugin itself stays an error: other plugin
-  errors, and a failed call whose exception is one McpPlugin counts as its own fault (`NullReferenceException`,
-  `TypeLoadException` …). Not yet told apart: a result that fails to serialize after the tool succeeded (a Warning).
+  errors, and a failed call McpPlugin answers as `Internal` (an exception it counts as its own fault, such as
+  `NullReferenceException` or `TypeLoadException`, a prompt that throws, a result that fails to serialize after the
+  tool succeeded). The level is McpPlugin's, by the call's `ResponseErrorKind` (DEV-373).
 
 ## [2.0.1] - 2026-12-01
 

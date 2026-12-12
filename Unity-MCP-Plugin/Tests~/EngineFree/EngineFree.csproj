@@ -37,7 +37,7 @@
          if they drift from NuGetConfig.Packages, so a missed bump cannot silently leave this suite
          testing yesterday's DLLs. McpPlugin is what makes this project a NuGet-mode consumer of the
          framework, which is also what lets a workspace-source override chain reach it. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.1.0" />
   </ItemGroup>
 
   <!-- Pin-parity plumbing (see NuGetPinGateTests): export the DECLARED pins as assembly metadata, so
@@ -112,6 +112,9 @@
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\API\SystemTool\Ping.cs" Link="Source\Tool_Ping.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Skills\Skill_InitialSetup.cs" Link="Source\Skill_Guides.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Utils\UnitySkillFileGenerator.cs" Link="Source\UnitySkillFileGenerator.cs" />
+    <!-- The tools removed in 1.0.0 and what to use instead (DEV-372): pure BCL; RemovedToolsTests registers it on the real
+         McpPluginBuilder and checks it against docs/default-mcp-tools.md. -->
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Runtime\Utils\RemovedTools.cs" Link="Source\RemovedTools.cs" />
   </ItemGroup>
 
 </Project>
