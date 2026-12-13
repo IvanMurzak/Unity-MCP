@@ -229,6 +229,17 @@ jobs:
       testMode: "editmode"
     secrets: inherit
 
+  test-unity-6000-7-0f1-editmode:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "editmode"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
+    secrets: inherit
+
   test-unity-7000-0-0a11-editmode:
     needs: resolve
     uses: ./.github/workflows/test_unity_plugin.yml
@@ -280,6 +291,17 @@ jobs:
       projectPath: "./Unity-Tests/6000.6.7f1"
       unityVersion: "6000.6.7f1"
       testMode: "playmode"
+    secrets: inherit
+
+  test-unity-6000-7-0f1-playmode:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "playmode"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
     secrets: inherit
 
   test-unity-7000-0-0a11-playmode:
@@ -335,6 +357,17 @@ jobs:
       testMode: "standalone"
     secrets: inherit
 
+  test-unity-6000-7-0f1-standalone:
+    needs: resolve
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "standalone"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
+    secrets: inherit
+
   test-unity-7000-0-0a11-standalone:
     needs: resolve
     uses: ./.github/workflows/test_unity_plugin.yml
@@ -360,16 +393,19 @@ jobs:
       - test-unity-6000-0-85f1-editmode
       - test-unity-6000-3-27f1-editmode
       - test-unity-6000-6-7f1-editmode
+      - test-unity-6000-7-0f1-editmode
       - test-unity-7000-0-0a11-editmode
       - test-unity-2022-3-62f3-playmode
       - test-unity-6000-0-85f1-playmode
       - test-unity-6000-3-27f1-playmode
       - test-unity-6000-6-7f1-playmode
+      - test-unity-6000-7-0f1-playmode
       - test-unity-7000-0-0a11-playmode
       - test-unity-2022-3-62f3-standalone
       - test-unity-6000-0-85f1-standalone
       - test-unity-6000-3-27f1-standalone
       - test-unity-6000-6-7f1-standalone
+      - test-unity-6000-7-0f1-standalone
       - test-unity-7000-0-0a11-standalone
     if: always() && needs.resolve.outputs.head != ''
     runs-on: ubuntu-latest

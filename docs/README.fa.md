@@ -28,7 +28,7 @@
 
 ‏**AI Game Developer** (Unity-MCP) عامل هوش مصنوعی شما را به Unity وصل می‌کند. Claude Code، Codex، Cursor، GitHub Copilot، Gemini یا هر کلاینت [MCP](https://modelcontextprotocol.io/) دیگری می‌تواند در **ویرایشگر Unity** صحنه‌ها، پریفب‌ها، دارایی‌ها و کد C# را بخواند و تغییر دهد، تست اجرا کند و اسکرین‌شات بگیرد، و **درون بازیِ کامپایل‌شده** ابزارهایی را که خودتان نوشته‌اید فراخوانی کند. این پروژه به صورت یک پکیج رایگان Unity (`com.ivanmurzak.unity.mcp`)، یک ابزار خط فرمان (`unity-mcp-cli`) و افزونه‌های اختیاری ارائه می‌شود.
 
-**وضعیت:** [آخرین نسخه](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و [فهرست تغییرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). پلاگین و `unity-mcp-cli` نسخه مشترکی دارند. روی **Windows، macOS و Linux** آزمایش شده و پشتیبانی می‌شود. به Unity **2022.3** یا جدیدتر نیاز دارد؛ CI تست‌های EditMode، PlayMode و بیلد مستقل (standalone) را روی Unity 2022.3، 6000.0، 6000.3 و 6000.6 اجرا می‌کند.
+**وضعیت:** [آخرین نسخه](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و [فهرست تغییرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). پلاگین و `unity-mcp-cli` نسخه مشترکی دارند. روی **Windows، macOS و Linux** آزمایش شده و پشتیبانی می‌شود. به Unity **2022.3** یا جدیدتر نیاز دارد؛ CI تست‌های EditMode، PlayMode و بیلد مستقل (standalone) را روی Unity 2022.3، 6000.0، 6000.3، 6000.6 و 6000.7 اجرا می‌کند.
 
 ## چگونه کار می‌کند
 

@@ -26,7 +26,7 @@
 
 **AI Game Developer** (Unity-MCP) आपके AI एजेंट को Unity से जोड़ता है। Claude Code, Codex, Cursor, GitHub Copilot, Gemini या कोई भी दूसरा [MCP](https://modelcontextprotocol.io/) क्लाइंट **Unity Editor** में सीन, प्रीफ़ैब, एसेट और C# कोड पढ़ और बदल सकता है, टेस्ट चला सकता है और स्क्रीनशॉट ले सकता है, और **आपके कंपाइल किए गए गेम के अंदर** आपके लिखे टूल कॉल कर सकता है। यह एक मुफ़्त Unity पैकेज (`com.ivanmurzak.unity.mcp`), एक कमांड-लाइन टूल (`unity-mcp-cli`) और वैकल्पिक एक्सटेंशन के रूप में आता है।
 
-**स्थिति:** [नवीनतम रिलीज़](https://github.com/IvanMurzak/Unity-MCP/releases/latest) और [चेंजलॉग](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)। प्लगइन और `unity-mcp-cli` का वर्ज़न एक ही होता है। **Windows, macOS और Linux** पर टेस्ट किया गया और समर्थित। Unity **2022.3** या नया चाहिए; CI Unity 2022.3, 6000.0, 6000.3 और 6000.6 पर EditMode, PlayMode और स्टैंडअलोन-बिल्ड टेस्ट चलाता है।
+**स्थिति:** [नवीनतम रिलीज़](https://github.com/IvanMurzak/Unity-MCP/releases/latest) और [चेंजलॉग](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)। प्लगइन और `unity-mcp-cli` का वर्ज़न एक ही होता है। **Windows, macOS और Linux** पर टेस्ट किया गया और समर्थित। Unity **2022.3** या नया चाहिए; CI Unity 2022.3, 6000.0, 6000.3, 6000.6 और 6000.7 पर EditMode, PlayMode और स्टैंडअलोन-बिल्ड टेस्ट चलाता है।
 
 ## यह कैसे काम करता है
 

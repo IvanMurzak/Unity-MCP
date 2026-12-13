@@ -47,6 +47,7 @@ Unity-MCP/
     ├── 6000.0.85f1/                                  separate project/Library
     ├── 6000.3.27f1/                                   separate project/Library
     ├── 6000.6.7f1/                                   separate project/Library
+    ├── 6000.7.0f1/                                   separate project/Library
     └── 7000.0.0a11/                                  separate project/Library
 ```
 
