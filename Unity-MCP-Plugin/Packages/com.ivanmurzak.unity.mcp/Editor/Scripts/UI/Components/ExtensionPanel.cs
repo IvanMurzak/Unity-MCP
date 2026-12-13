@@ -321,7 +321,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 return false;
             }
 
-            EnsureScopedRegistry(manifest);
+            if (!EnsureScopedRegistry(manifest))
+                return false;
 
             var dependencies = manifest["dependencies"]?.AsObject();
             if (dependencies == null)
@@ -364,7 +365,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             }
         }
 
-        private static void EnsureScopedRegistry(JsonObject manifest)
+        private static bool EnsureScopedRegistry(JsonObject manifest)
         {
             var registries = manifest["scopedRegistries"]?.AsArray();
             if (registries == null)
@@ -373,11 +374,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 manifest["scopedRegistries"] = registries;
             }
 
+            // Registry names are display labels; the URL determines where UPM fetches packages.
             JsonObject? openUpmEntry = null;
             foreach (var entry in registries)
             {
                 if (entry?.AsObject() is JsonObject obj
-                    && obj["name"]?.GetValue<string>() == RegistryName)
+                    && string.Equals(obj["url"]?.GetValue<string>()?.TrimEnd('/'), RegistryUrl, System.StringComparison.OrdinalIgnoreCase))
                 {
                     openUpmEntry = obj;
                     break;
@@ -386,6 +388,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             if (openUpmEntry == null)
             {
+                if (registries.Any(entry => entry?["name"]?.GetValue<string>() == RegistryName))
+                {
+                    Debug.LogError($"Scoped registry '{RegistryName}' points to a different URL. Configure {RegistryUrl} before installing OpenUPM packages.");
+                    return false;
+                }
                 openUpmEntry = new JsonObject
                 {
                     ["name"] = RegistryName,
@@ -412,6 +419,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 if (!existingScopes.Contains(scope))
                     scopes.Add(scope);
             }
+            return true;
         }
 
         private static string BuildTooltip(ExtensionData data)
