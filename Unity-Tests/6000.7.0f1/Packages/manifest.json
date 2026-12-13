@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "com.ivanmurzak.unity.mcp": "file:./../../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp",
-    "com.unity.collab-proxy": "2.12.4",
     "com.unity.ide.rider": "3.0.38",
     "com.unity.ide.visualstudio": "2.0.27",
     "com.unity.inputsystem": "1.19.0",
