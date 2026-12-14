@@ -545,7 +545,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # اجرای تست
 
-تست‌ها سه حالت را در چهار نسخه Unity (2022.3، 6000.0، 6000.3، 6000.6) و دو سیستم‌عامل (Windows، Ubuntu) پوشش می‌دهند — در مجموع 24 ترکیب.
+تست‌ها سه حالت را در پنج نسخه Unity (2022.3، 6000.0، 6000.3، 6000.6، 6000.7) و دو سیستم‌عامل (Windows، Ubuntu) پوشش می‌دهند — در مجموع 30 ترکیب.
 
 ## اجرای محلی
 
@@ -650,7 +650,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **بررسی نسخه** - نسخه را از [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) استخراج می‌کند. یک اجرای واقعی اگر روی `main` نباشد یا تگ انتشار از قبل وجود داشته باشد شکست می‌خورد؛ یک اجرای آزمایشی (dry run) هشدار می‌دهد و ادامه می‌دهد
 2. **build نصب‌کننده Unity** - نصب‌کننده بسته Unity (`AI-Game-Dev-Installer.unitypackage`) را تست و export می‌کند
 3. **تست پلاگین Unity** - تست‌های جامع را روی این موارد اجرا می‌کند:
-   - 5 نسخه Unity: `2022.3.62f3`، `6000.0.85f1`، `6000.3.27f1`، `6000.6.7f1`، `7000.0.0a11`
+   - 6 نسخه Unity: `2022.3.62f3`، `6000.0.85f1`، `6000.3.27f1`، `6000.6.7f1`، `6000.7.0f1`، `7000.0.0a11`
    - 3 حالت تست: `editmode`، `playmode`، `standalone`
    - 2 سیستم‌عامل: `windows-latest`، `ubuntu-latest`
    - مجموع: **18 ترکیب ماتریس تست**

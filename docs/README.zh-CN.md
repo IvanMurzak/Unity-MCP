@@ -26,7 +26,7 @@
 
 **AI Game Developer**(Unity-MCP)把你的 AI 智能体连接到 Unity。Claude Code、Codex、Cursor、GitHub Copilot、Gemini 或任何其他 [MCP](https://modelcontextprotocol.io/) 客户端都可以在 **Unity 编辑器**中读取和修改场景、预制体、资源和 C# 代码,运行测试并截图,还能在**编译后的游戏内**调用你编写的工具。它以免费的 Unity 包(`com.ivanmurzak.unity.mcp`)、命令行工具(`unity-mcp-cli`)和可选扩展的形式提供。
 
-**状态:** [最新版本](https://github.com/IvanMurzak/Unity-MCP/releases/latest)和[更新日志](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。插件和 `unity-mcp-cli` 共用同一个版本号。已在 **Windows、macOS 和 Linux** 上测试并支持。需要 Unity **2022.3** 或更高版本;CI 在 Unity 2022.3、6000.0、6000.3 和 6000.6 上运行 EditMode、PlayMode 和独立构建测试。
+**状态:** [最新版本](https://github.com/IvanMurzak/Unity-MCP/releases/latest)和[更新日志](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。插件和 `unity-mcp-cli` 共用同一个版本号。已在 **Windows、macOS 和 Linux** 上测试并支持。需要 Unity **2022.3** 或更高版本;CI 在 Unity 2022.3、6000.0、6000.3、6000.6 和 6000.7 上运行 EditMode、PlayMode 和独立构建测试。
 
 ## 工作原理
 

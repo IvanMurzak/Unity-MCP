@@ -45,7 +45,11 @@ jobs:
       matrix:
         # Keep in step with the versions test_pull_request.yml tests (one test-framework version each: 1.1.33, 1.4.5,
         # 1.6.0, built-in); a change there triggers this workflow.
-        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 7000.0.0a11]
+        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 6000.7.0f1, 7000.0.0a11]
+        # The game-ci image generation (test_unity_plugin.yml `gameCiImageVersion`): 6000.7 has images v4 only.
+        include:
+          - unityVersion: 6000.7.0f1
+            imageVersion: "4"
     name: ${{ matrix.unityVersion }}
     runs-on: ubuntu-latest
     # A warm leg takes minutes; a new Unity version has no cached Library yet and imports cold, and Unity 7 downloads its editor.
@@ -53,6 +57,7 @@ jobs:
     env:
       PROJECT: ./Unity-Tests/${{ matrix.unityVersion }}
       UNITY_VERSION: ${{ matrix.unityVersion }}
+      IMAGE: unityci/editor:ubuntu-${{ matrix.unityVersion }}-base-${{ matrix.imageVersion || '3' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -104,7 +109,7 @@ jobs:
           [ -s "$cfg" ] && current="$(sudo cat "$cfg")"
           echo "$current" | jq '. + {"default-shm-size": "2G"}' | sudo tee "$cfg" > /dev/null
           sudo systemctl restart docker
-          shm="$(docker run --rm --entrypoint df "unityci/editor:ubuntu-${UNITY_VERSION}-base-3" -m /dev/shm | awk 'NR==2 {print $2}')"
+          shm="$(docker run --rm --entrypoint df "$IMAGE" -m /dev/shm | awk 'NR==2 {print $2}')"
           [ "$shm" -ge 1025 ] || { echo "::error::default-shm-size did not take effect (/dev/shm = ${shm} MiB)"; exit 1; }
 
       # The stored Personal license is mounted where the editor reads it, as .github/actions/setup-unity-mcp does,
@@ -121,7 +126,7 @@ jobs:
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
             -v "$license_dir:/root/.local/share/unity3d/Unity/" \
-            "unityci/editor:ubuntu-${UNITY_VERSION}-base-3" \
+            "$IMAGE" \
             unity-editor -batchmode -nographics -logFile /dev/stdout -projectPath "$PROJECT" \
               -executeMethod com.IvanMurzak.Unity.MCP.FilterOracle.FilterOracle.Run -filterOracleOut /github/workspace/filter-oracle.md \
             > "$RUNNER_TEMP/unity.log" 2>&1

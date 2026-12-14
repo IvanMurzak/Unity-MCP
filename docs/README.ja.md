@@ -26,7 +26,7 @@
 
 **AI Game Developer**(Unity-MCP)は、AI エージェントを Unity につなぎます。Claude Code、Codex、Cursor、GitHub Copilot、Gemini など任意の [MCP](https://modelcontextprotocol.io/) クライアントが、**Unity エディター**でシーン、プレハブ、アセット、C# コードを読み書きし、テストを実行し、スクリーンショットを撮り、**ビルドしたゲームの中**ではあなたが書いたツールを呼び出せます。無料の Unity パッケージ(`com.ivanmurzak.unity.mcp`)、コマンドラインツール(`unity-mcp-cli`)、オプション拡張として提供されます。
 
-**ステータス:** [最新リリース](https://github.com/IvanMurzak/Unity-MCP/releases/latest)と[変更履歴](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。プラグインと `unity-mcp-cli` は同じバージョンを共有します。**Windows、macOS、Linux** でテスト済み・サポート対象です。Unity **2022.3** 以降が必要です。CI は Unity 2022.3、6000.0、6000.3、6000.6 で EditMode、PlayMode、スタンドアロンビルドのテストを実行します。
+**ステータス:** [最新リリース](https://github.com/IvanMurzak/Unity-MCP/releases/latest)と[変更履歴](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。プラグインと `unity-mcp-cli` は同じバージョンを共有します。**Windows、macOS、Linux** でテスト済み・サポート対象です。Unity **2022.3** 以降が必要です。CI は Unity 2022.3、6000.0、6000.3、6000.6、6000.7 で EditMode、PlayMode、スタンドアロンビルドのテストを実行します。
 
 ## 仕組み
 
