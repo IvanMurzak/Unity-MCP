@@ -125,7 +125,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Lighting
             SaveScene();
             // The smallest bake that still produces a lightmap: CPU, tiny maps, few samples.
             AssertOk(M($"lighting | call CreateSettings(\"{TestFolder}/Tiny.lighting\")"));
-            AssertOk(M("lighting | get settings | set " + SetCpuLightmapper + "bakedGI = true, realtimeGI = false, lightmapResolution = 1, " +
+#if UNITY_6000_7_OR_NEWER
+            // Unity 6.7 removed LightingSettings.realtimeGI (realtime GI is no longer a per-asset toggle).
+            const string RealtimeGIOff = "";
+#else
+            const string RealtimeGIOff = "realtimeGI = false, ";
+#endif
+            AssertOk(M("lighting | get settings | set " + SetCpuLightmapper + "bakedGI = true, " + RealtimeGIOff + "lightmapResolution = 1, " +
                  "lightmapMaxSize = 32, directSampleCount = 1, indirectSampleCount = 8, environmentSampleCount = 8"));
             UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
 
