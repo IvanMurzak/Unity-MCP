@@ -142,9 +142,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.17.0: AiAgentConfigurator.SupportsTransport (Claude Desktop is stdio-only), GetRestartNotice and
             // AgentConfiguratorSettings.NormalizeLocalHost (portless loopback Server URL repair).
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
-            // UNRELEASED: McpPlugin and McpPlugin.Rql are -dev packages of MCP-Plugin-dotnet integration/rn-retire cfb99ed, Rql of RQL
-            // integration/rn-retire 693e3df. Their DLLs are committed to the test projects; release_dependency_guard.py refuses a
-            // release until these are published versions.
+            // 9.1.1: the McpPlugin and McpPlugin.Rql pins move together.
             new NuGetPackage("com.IvanMurzak.McpPlugin",                             "9.1.1", includeInBuild: true),
             // RQL as the tools' value layer: UnityRqlHost (Runtime/Rql) tells it what it needs to know of Unity.
             new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "9.1.1", includeInBuild: true),
