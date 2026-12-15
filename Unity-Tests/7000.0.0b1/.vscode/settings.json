@@ -81,5 +81,5 @@
             "source.fixAll": "explicit"
         }
     },
-    "dotnet.defaultSolution": "7000.0.0a11.slnx"
+    "dotnet.defaultSolution": "7000.0.0b1.slnx"
 }

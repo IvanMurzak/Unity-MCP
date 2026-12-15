@@ -45,7 +45,7 @@ jobs:
       matrix:
         # Keep in step with the versions test_pull_request.yml tests (one test-framework version each: 1.1.33, 1.4.5,
         # 1.6.0, built-in); a change there triggers this workflow.
-        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 6000.7.0f1, 7000.0.0a11]
+        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.27f1, 6000.6.7f1, 6000.7.0f1, 7000.0.0b1]
         # The game-ci image generation (test_unity_plugin.yml `gameCiImageVersion`): 6000.7 has images v4 only.
         include:
           - unityVersion: 6000.7.0f1
