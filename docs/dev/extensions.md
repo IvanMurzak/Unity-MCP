@@ -48,7 +48,7 @@ Unity-MCP/
     ├── 6000.3.27f1/                                   separate project/Library
     ├── 6000.6.7f1/                                   separate project/Library
     ├── 6000.7.0f1/                                   separate project/Library
-    └── 7000.0.0b1/                                  separate project/Library
+    └── 7000.0.0b1/                                   separate project/Library
 ```
 
 ## Tests and isolation
@@ -77,8 +77,8 @@ one shared editor for core and every extension. EditMode legs run with `-nograph
 render on the CPU, where each new scene costs seconds. One more EditMode leg per Unity version (on
 `base`) runs only the `Graphics` category with the renderer. Standalone retains player build/runtime checks.
 There is no per-extension editor matrix. Unity 7 adds the same modes on `base` only: game-ci publishes no image of
-its pre-releases (7000.0.0b1, a beta), so each leg builds one from Unity's own Linux editor (`.github/actions/unity-editor-image`). The five
-projects never share a Library directory.
+its pre-releases (7000.0.0b1, a beta), so each leg builds one from Unity's own Linux editor
+(`.github/actions/unity-editor-image`). The five projects never share a Library directory.
 
 The EditMode isolation test uses the running editor's actual compilation graph, resolved UPM
 package graph, source files, defines and bundled Roslyn compiler. It recompiles every extension
