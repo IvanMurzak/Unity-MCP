@@ -425,12 +425,12 @@ jobs:
       gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
     secrets: inherit
 
-  test-unity-7000-0-0a11-editmode:
+  test-unity-7000-0-0b1-editmode:
     needs: [build-unity-installer]
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "editmode"
       gameCiImage: false
     secrets: inherit
@@ -483,12 +483,12 @@ jobs:
       gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
     secrets: inherit
 
-  test-unity-7000-0-0a11-playmode:
+  test-unity-7000-0-0b1-playmode:
     needs: [build-unity-installer]
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "playmode"
       gameCiImage: false
     secrets: inherit
@@ -541,12 +541,12 @@ jobs:
       gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
     secrets: inherit
 
-  test-unity-7000-0-0a11-standalone:
+  test-unity-7000-0-0b1-standalone:
     needs: [build-unity-installer]
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "standalone"
       gameCiImage: false
     secrets: inherit
@@ -582,13 +582,13 @@ jobs:
         test-unity-6000-3-27f1-standalone,
         test-unity-6000-6-7f1-editmode,
         test-unity-6000-7-0f1-editmode,
-        test-unity-7000-0-0a11-editmode,
+        test-unity-7000-0-0b1-editmode,
         test-unity-6000-6-7f1-playmode,
         test-unity-6000-7-0f1-playmode,
-        test-unity-7000-0-0a11-playmode,
+        test-unity-7000-0-0b1-playmode,
         test-unity-6000-6-7f1-standalone,
         test-unity-6000-7-0f1-standalone,
-        test-unity-7000-0-0a11-standalone,
+        test-unity-7000-0-0b1-standalone,
       ]
     if: inputs.dry_run != true
     permissions:
@@ -672,13 +672,13 @@ jobs:
         test-unity-6000-3-27f1-standalone,
         test-unity-6000-6-7f1-editmode,
         test-unity-6000-7-0f1-editmode,
-        test-unity-7000-0-0a11-editmode,
+        test-unity-7000-0-0b1-editmode,
         test-unity-6000-6-7f1-playmode,
         test-unity-6000-7-0f1-playmode,
-        test-unity-7000-0-0a11-playmode,
+        test-unity-7000-0-0b1-playmode,
         test-unity-6000-6-7f1-standalone,
         test-unity-6000-7-0f1-standalone,
-        test-unity-7000-0-0a11-standalone,
+        test-unity-7000-0-0b1-standalone,
         deploy-cli-to-npm,
       ]
     if: inputs.dry_run != true

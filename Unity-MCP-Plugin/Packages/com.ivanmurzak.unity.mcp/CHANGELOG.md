@@ -15,6 +15,7 @@
 ### Changed
 
 - CI tests Unity 6000.7 LTS (6000.7.0f1) too: EditMode, PlayMode and standalone builds, as for 6000.6 (DEV-475).
+- CI tests Unity 7 on its public beta 7000.0.0b1 instead of the alpha 7000.0.0a11 (DEV-518).
 - McpPlugin 9.1.0 (NuGet gate `UNITY_MCP_DEPS_62`; RQL stays 0.6.1).
 - `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with
   "No tests ran, so nothing was verified" and names the mode and filters (filters that match no test, before the run;
