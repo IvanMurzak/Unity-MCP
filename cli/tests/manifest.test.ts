@@ -103,6 +103,49 @@ describe('addPluginToManifest', () => {
   }
 
   // --- scopedRegistries missing entirely ---
+  it.each(['https://package.openupm.com', 'https://PACKAGE.OPENUPM.COM/'])(
+    'reuses an OpenUPM registry with a custom display name (%s)', (url) => {
+      writeManifest({ dependencies: {}, scopedRegistries: [
+        { name: 'OpenUPM', url, scopes: ['com.example'] },
+      ] });
+
+      addPluginToManifest(tmpDir, TEST_VERSION);
+      const result = readManifest();
+      expect(result.scopedRegistries).toEqual([
+        { name: 'OpenUPM', url, scopes: ['com.example', ...REQUIRED_SCOPES] },
+      ]);
+      assertHasDependency(result, TEST_VERSION);
+      const saved = fs.readFileSync(path.join(tmpDir, 'Packages', 'manifest.json'), 'utf8');
+      expect(addPluginToManifest(tmpDir, TEST_VERSION).modified).toBe(false);
+      expect(fs.readFileSync(path.join(tmpDir, 'Packages', 'manifest.json'), 'utf8')).toBe(saved);
+    },
+  );
+
+  it.each(['https://registry.example.invalid', 'https://package.openupm.com/private', 'http://package.openupm.com'])(
+    'rejects an OpenUPM name pointing at %s without modifying the manifest', (url) => {
+      writeManifest({ dependencies: {}, scopedRegistries: [
+        { name: 'package.openupm.com', url, scopes: ['com.example.private'] },
+      ] });
+      const manifestPath = path.join(tmpDir, 'Packages', 'manifest.json');
+      const before = fs.readFileSync(manifestPath, 'utf8');
+
+      expect(() => addPluginToManifest(tmpDir, TEST_VERSION)).toThrow('points to a different URL');
+      expect(fs.readFileSync(manifestPath, 'utf8')).toBe(before);
+    },
+  );
+
+  it('uses the correct URL even when another registry has the default OpenUPM name', () => {
+    const other = { name: 'package.openupm.com', url: 'https://registry.example.invalid', scopes: ['com.example.private'] };
+    writeManifest({ dependencies: {}, scopedRegistries: [
+      other, { name: 'OpenUPM', url: 'https://package.openupm.com', scopes: [] },
+    ] });
+
+    addPluginToManifest(tmpDir, TEST_VERSION);
+    expect(readManifest().scopedRegistries).toEqual([
+      other, { name: 'OpenUPM', url: 'https://package.openupm.com', scopes: REQUIRED_SCOPES },
+    ]);
+  });
+
   it('adds scoped registry when scopedRegistries is missing', () => {
     writeManifest({
       dependencies: { 'com.unity.ugui': '1.0.0' },

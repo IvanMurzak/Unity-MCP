@@ -14,6 +14,8 @@ using System.Text.Json.Nodes;
 using com.IvanMurzak.Unity.MCP.Editor.UI;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests
 {
@@ -71,6 +73,46 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var specs = Specs(dependencies, Unity60006, InputSystem, "2.0.0", "2.1.1");
 
             Assert.AreEqual(new[] { $"{InputSystem}@2.1.1" }, specs);
+        }
+
+        [TestCase("https://package.openupm.com")]
+        [TestCase("https://PACKAGE.OPENUPM.COM/")]
+        public void AddToManifest_ReusesRegistryByUrl(string url)
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(path, "{\"dependencies\":{},\"scopedRegistries\":[{\"name\":\"OpenUPM\",\"url\":\"" + url + "\",\"scopes\":[\"com.example\"]}]}");
+                Assert.IsTrue(ExtensionPanel.AddToManifest(path, Animation, "2.1.1", Unity60003));
+                var manifest = JsonNode.Parse(File.ReadAllText(path))!;
+                var registries = manifest["scopedRegistries"]!.AsArray();
+                Assert.AreEqual(1, registries.Count);
+                Assert.AreEqual("OpenUPM", registries[0]!["name"]!.GetValue<string>());
+                Assert.AreEqual(url, registries[0]!["url"]!.GetValue<string>());
+                Assert.AreEqual("[\"com.example\",\"com.ivanmurzak\",\"extensions.unity\"]", registries[0]!["scopes"]!.ToJsonString());
+                Assert.AreEqual("2.1.1", manifest["dependencies"]![Animation]!.GetValue<string>());
+                var saved = File.ReadAllText(path);
+                Assert.IsTrue(ExtensionPanel.AddToManifest(path, Animation, "2.1.1", Unity60003));
+                Assert.AreEqual(saved, File.ReadAllText(path));
+            }
+            finally { File.Delete(path); }
+        }
+
+        [TestCase("https://registry.example.invalid")]
+        [TestCase("https://package.openupm.com/private")]
+        [TestCase("http://package.openupm.com")]
+        public void AddToManifest_RejectsNameConflictWithoutWriting(string url)
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                var original = "{\"dependencies\":{},\"scopedRegistries\":[{\"name\":\"package.openupm.com\",\"url\":\"" + url + "\",\"scopes\":[\"com.example.private\"]}]}";
+                File.WriteAllText(path, original);
+                LogAssert.Expect(LogType.Error, "Scoped registry 'package.openupm.com' points to a different URL. Configure https://package.openupm.com before installing OpenUPM packages.");
+                Assert.IsFalse(ExtensionPanel.AddToManifest(path, Animation, "2.1.1", Unity60003));
+                Assert.AreEqual(original, File.ReadAllText(path));
+            }
+            finally { File.Delete(path); }
         }
 
         [Test]

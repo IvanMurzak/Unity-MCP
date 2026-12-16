@@ -143,6 +143,21 @@ describe('installPlugin', () => {
     }
   });
 
+  it('returns a failure for a registry name conflict without changing the project manifest', async () => {
+    const manifestPath = path.join(tmpDir, 'Packages', 'manifest.json');
+    const original = JSON.stringify({ dependencies: {}, scopedRegistries: [
+      { name: 'package.openupm.com', url: 'https://registry.example.invalid', scopes: ['com.example.private'] },
+    ] });
+    fs.writeFileSync(manifestPath, original);
+
+    const result = await installPlugin({ unityProjectPath: tmpDir, version: TEST_VERSION });
+
+    expect(result.kind).toBe('failure');
+    if (result.kind !== 'failure') throw new Error('expected failure kind');
+    expect(result.error.message).toContain('points to a different URL');
+    expect(fs.readFileSync(manifestPath, 'utf8')).toBe(original);
+  });
+
   it('emits progress events in the expected phases', async () => {
     const events: ProgressEvent[] = [];
     const result = await installPlugin({
