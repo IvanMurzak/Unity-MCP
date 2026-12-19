@@ -4,7 +4,7 @@ import * as path from 'path';
 import { platform as nodePlatform } from 'os';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { canonicalPath, findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
+import { canonicalPath, findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
 import { readSessionLease, type CloseOwnedResult } from '@baizor/gamedev-cli-core';
 import { createProjectSession } from '../lib/editor-session.js';
 import { awaitingInputError } from '../utils/awaiting-input.js';
@@ -174,6 +174,11 @@ export function resolveEditorPid(projectPath: string, platform: SupportedPlatfor
   // on Windows via PowerShell+CIM, 5s on POSIX via `ps`), so calling it twice
   // on the stale-lockfile path used to roughly double close latency.
   const proc = findUnityProcess(projectPath);
+  // A build or a test run is no editor to close (its PID may be the lockfile's too).
+  if (proc && isBatchJob(proc.commandLine)) {
+    verbose(`Unity PID ${proc.pid} is a batch run of the project, not an editor`);
+    return null;
+  }
 
   if (lockPid !== null && isProcessAlive(lockPid, platform)) {
     if (proc && proc.pid === lockPid) {

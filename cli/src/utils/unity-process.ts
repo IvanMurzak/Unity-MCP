@@ -67,6 +67,21 @@ export function isBatchModeEditor(commandLine: string): boolean {
 }
 
 /**
+ * A batch run with a job of its own that ends by itself: a build, a test run, a script (`-quit`, `-executeMethod`,
+ * `-runTests`, `-build…Player`, `-buildTarget` with `-quit`). Unlike a headless editor it serves nobody, and it is not
+ * the CLI's to end.
+ */
+export function isBatchJob(commandLine: string): boolean {
+  return isBatchModeEditor(commandLine) && /(^|\s)-(?:quit|executeMethod|runTests|build\w*Player)(\s|$)/i.test(commandLine);
+}
+
+/** Why a command cannot work on the project while Unity runs it in batch mode. */
+export function batchRunMessage(pid: number): string {
+  return `Unity is running this project in batch mode (PID ${pid}), so the editor cannot open it now. ` +
+    'Wait for that run to finish (or stop it), then open the editor again.';
+}
+
+/**
  * List all running Unity Editor processes with their project paths (asset-import workers excluded).
  */
 function listUnityProcesses(): UnityProcess[] {

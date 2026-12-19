@@ -9,7 +9,7 @@ import {
   launchEditor,
 } from '../utils/unity-editor.js';
 import { clearCachedEditorPath } from '../utils/editor-cache.js';
-import { findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
+import { batchRunMessage, findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
 import { readConfig, isCloudMode, writeConfig } from '../utils/config.js';
 import type { EditorSession } from '@baizor/gamedev-cli-core';
 import { createProjectSession, hasLiveSessionLease, validateEditorPath } from './editor-session.js';
@@ -219,8 +219,7 @@ export async function openProject(
     const existingProcess = findUnityProcess(projectPath);
     // A build, a test run or someone's headless editor: not the open editor, and Unity lets one process use a project.
     if (existingProcess && isBatchModeEditor(existingProcess.commandLine)) {
-      throw new Error(`Unity is running this project in batch mode (PID ${existingProcess.pid}), so the editor cannot open it now. ` +
-        'Wait for that run to finish (or stop it), then open the editor again.');
+      throw new Error(batchRunMessage(existingProcess.pid));
     }
     if (existingProcess) {
       warnings.push(
@@ -488,6 +487,8 @@ async function openHeadless(
   // An editor we did not start (e.g. the user's GUI, maybe not connected) is reported at once, as before.
   // A dead lease (its editor exited) does not hide the user's editor.
   const running = hasLiveSessionLease(projectPath) ? undefined : findUnityProcess(projectPath);
+  // A build or a test run answers no tool call; a headless editor someone else started may.
+  if (running && isBatchJob(running.commandLine)) throw new Error(batchRunMessage(running.pid));
   if (running) {
     warnings.push(`Unity is already running with this project (PID: ${running.pid}). Skipping launch.`);
     emitProgress(options.onProgress, { phase: 'done', message: 'Unity is already running for this project — launch skipped.' });

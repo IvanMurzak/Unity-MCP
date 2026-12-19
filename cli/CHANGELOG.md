@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A `-batchmode` Unity on the project (a build, a test run) was taken for the open editor: `open` (and the library's
 `openProject`) reported success and opened nothing. It now fails and says that Unity is running the project in batch mode,
 with its PID, because Unity lets one process use a project. A headless editor the CLI started is still closed first.
+`open --headless` fails the same way beside a build or a test run, `close` no longer ends one, and a Cloud project's `exec`
+during one no longer says that an editor has it open.
 `status` says when the running Unity is in batch mode (`editor.batchMode` in `--format json`).
 
 ### Changed — `test` fails when no test ran

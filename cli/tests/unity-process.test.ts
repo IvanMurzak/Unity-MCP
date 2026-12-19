@@ -83,6 +83,11 @@ describe('isBatchModeEditor', () => {
     expect(isBatchModeEditor('"C:\\Unity\\Unity.exe" -projectPath "D:\\p" -batchMode')).toBe(true);
     expect(isBatchModeEditor('/opt/Unity -projectPath /p -useHub -hubIPC')).toBe(false);
     expect(isBatchModeEditor('/opt/Unity -projectPath /games/my-batchmode-game')).toBe(false);
+    const { isBatchJob } = await import('../src/utils/unity-process.js');
+    for (const job of ['-quit', '-executeMethod Build.All', '-runTests -testPlatform EditMode', '-buildWindows64Player out.exe']) expect(isBatchJob(`/opt/Unity -batchmode -projectPath /p ${job}`)).toBe(true);
+    // A headless editor (a CLI session, or someone's own) may serve tools.
+    expect(isBatchJob('/opt/Unity -batchmode -projectPath /p -logFile -')).toBe(false);
+    expect(isBatchJob('/opt/Unity -projectPath /p -quit')).toBe(false);
   });
 });
 

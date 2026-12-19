@@ -83,6 +83,8 @@ describe('openProject with editor sessions', () => {
       running = { pid: 77, projectPath: project, commandLine: `/opt/Unity -batchmode -quit -projectPath ${project}` };
       const busy = await openProject({ projectPath: project });
       expect(busy).toMatchObject({ kind: 'failure', errorMessage: expect.stringContaining('Unity is running this project in batch mode (PID 77)') });
+      const { factory } = fakeSession();
+      expect(await openProject({ projectPath: project, headless: true, sessionFactory: factory })).toMatchObject({ kind: 'failure', errorMessage: expect.stringContaining('in batch mode (PID 77)') });
       running = { pid: 78, projectPath: project, commandLine: `/opt/Unity -projectPath ${project}` };
       expect(await openProject({ projectPath: project })).toMatchObject({ kind: 'success', alreadyRunning: true, editorPid: 78 });
     } finally { running = null; }
