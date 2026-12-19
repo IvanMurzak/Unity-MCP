@@ -108,7 +108,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 var line = lines[i];
                 if (TryParseMacroDefinition(line, out _, out _))
                     continue;
-                builder.Append(ExpandMacroUses(line, macros));
+                var expandedLine = ExpandMacroUses(line, macros);
+                if (expandedLine == null)
+                    return null; // cyclic macro definitions: leave the file untouched
+                builder.Append(expandedLine);
                 if (i < lines.Length - 1)
                     builder.Append(newline);
             }
@@ -134,16 +137,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             return true;
         }
 
-        static string ExpandMacroUses(string line, Dictionary<string, string[]> macros)
+        // Returns the line with macro uses expanded, the line unchanged when it uses no macro,
+        // or null when expansion hits a macro cycle (the caller then leaves the file untouched
+        // rather than writing dangling macro references).
+        static string? ExpandMacroUses(string line, Dictionary<string, string[]> macros)
         {
             var trimmed = line.TrimStart();
             if (trimmed.Length == 0 || trimmed[0] == '#')
                 return line;
 
             // The first token is the path pattern; only the attribute tokens after it can be
-            // macro uses. Rebuild the line keeping the original spacing before the first
+            // macro uses. A quoted pattern may contain spaces (and escaped quotes) and is kept
+            // verbatim. Rebuild the line keeping the original spacing before the first
             // attribute token, so aligned templates stay aligned.
-            var patternEnd = IndexOfWhitespace(line);
+            var patternEnd = IndexOfPatternEnd(line);
             if (patternEnd < 0)
                 return line;
 
@@ -153,25 +160,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             var changed = false;
             foreach (var token in tokens)
             {
-                if (macros.TryGetValue(token, out var attributes))
-                {
-                    expanded.AddRange(attributes);
-                    changed = true;
-                }
-                else if (token.Length > 1 && token[0] == '-' &&
-                         macros.TryGetValue(token.Substring(1), out var negated))
-                {
-                    foreach (var attribute in negated)
-                        expanded.Add(Negate(attribute));
-                    changed = true;
-                }
-                else
-                {
-                    expanded.Add(token);
-                }
+                if (!ExpandToken(token, macros, new HashSet<string>(StringComparer.Ordinal),
+                        expanded, ref changed))
+                    return null;
             }
             if (!changed)
                 return line;
+            if (expanded.Count == 0)
+                return line.Substring(0, patternEnd);
 
             var separatorEnd = 0;
             while (separatorEnd < rest.Length && char.IsWhiteSpace(rest[separatorEnd]))
@@ -180,25 +176,70 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                    string.Join(" ", expanded);
         }
 
-        static string Negate(string attribute)
+        // Expands one attribute token into <paramref name="expanded"/>. A set macro is replaced
+        // by its attributes, recursively (a macro may reference another macro), with cycle
+        // detection. An unset (-name) or unspecified (!name) macro is dropped: git expands a
+        // macro only when it is set, so -lfs leaves filter/diff/merge/text unspecified rather
+        // than inverting them to -filter -diff -merge text. Returns false on a macro cycle.
+        static bool ExpandToken(string token, Dictionary<string, string[]> macros,
+            HashSet<string> visiting, List<string> expanded, ref bool changed)
         {
-            if (attribute.StartsWith("-", StringComparison.Ordinal))
-                return attribute.Substring(1);
-            var equals = attribute.IndexOf('=');
-            return "-" + (equals >= 0 ? attribute.Substring(0, equals) : attribute);
+            if (macros.TryGetValue(token, out var attributes))
+            {
+                if (!visiting.Add(token))
+                    return false;
+                changed = true;
+                foreach (var attribute in attributes)
+                {
+                    if (!ExpandToken(attribute, macros, visiting, expanded, ref changed))
+                        return false;
+                }
+                visiting.Remove(token);
+                return true;
+            }
+            if (token.Length > 1 && (token[0] == '-' || token[0] == '!') &&
+                macros.ContainsKey(token.Substring(1)))
+            {
+                changed = true;
+                return true;
+            }
+            expanded.Add(token);
+            return true;
         }
 
-        static string[] SplitTokens(string text)
-            => text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-
-        static int IndexOfWhitespace(string line)
+        // Index just past the path pattern, or -1 when the line has no attribute tokens.
+        // Handles a C-style quoted pattern ("Assets/Some Folder/*.png", with \" escapes)
+        // and backslash-escaped characters in an unquoted pattern.
+        static int IndexOfPatternEnd(string line)
         {
-            for (var i = 0; i < line.Length; i++)
+            var i = 0;
+            while (i < line.Length && (line[i] == ' ' || line[i] == '\t'))
+                i++;
+            if (i < line.Length && line[i] == '"')
             {
-                if (line[i] == ' ' || line[i] == '\t')
+                i++;
+                while (i < line.Length && line[i] != '"')
+                {
+                    if (line[i] == '\\' && i + 1 < line.Length)
+                        i++;
+                    i++;
+                }
+                if (i >= line.Length)
+                    return -1; // unterminated quote: leave the line alone
+                i++; // past the closing quote
+                return i < line.Length && (line[i] == ' ' || line[i] == '\t') ? i : -1;
+            }
+            for (; i < line.Length; i++)
+            {
+                if (line[i] == '\\' && i + 1 < line.Length)
+                    i++;
+                else if (line[i] == ' ' || line[i] == '\t')
                     return i;
             }
             return -1;
         }
+
+        static string[] SplitTokens(string text)
+            => text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
     }
 }

@@ -106,6 +106,71 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
             Assert.False(File.Exists(Path.Combine(project, ".gitattributes")));
         }
 
+
+        [Fact]
+        public void NestedProject_UnsetOrUnspecifiedMacroDoesNotInvertItsAttributes()
+        {
+            // Git expands a macro only when it is set: -lfs / !lfs leave filter/diff/merge/text
+            // unspecified, they do not become -filter -diff -merge text.
+            var project = ProjectInRepo();
+            var file = Path.Combine(project, ".gitattributes");
+            File.WriteAllText(file, Template + "*.jpg -lfs\n*.gif !lfs\n*.bmp -text -lfs\n");
+
+            Assert.True(GitAttributesRepair.RepairProjectGitAttributes(project));
+
+            var result = File.ReadAllText(file);
+            Assert.Contains("*.jpg\n", result);
+            Assert.Contains("*.gif\n", result);
+            Assert.Contains("*.bmp -text\n", result);
+            Assert.DoesNotContain("-filter", result);
+            Assert.DoesNotContain(" text", result);
+        }
+
+        [Fact]
+        public void NestedProject_QuotedPatternWithSpacesIsPreservedVerbatim()
+        {
+            var project = ProjectInRepo();
+            var file = Path.Combine(project, ".gitattributes");
+            File.WriteAllText(file, Template +
+                "\"Assets/Some Folder/Two  Spaces/*.png\" -text lfs\n" +
+                "\"Assets/\\\"Quoted\\\" Folder/*.jpg\" lfs\n");
+
+            Assert.True(GitAttributesRepair.RepairProjectGitAttributes(project));
+
+            var result = File.ReadAllText(file);
+            Assert.Contains("\"Assets/Some Folder/Two  Spaces/*.png\" -text filter=lfs diff=lfs merge=lfs -text", result);
+            Assert.Contains("\"Assets/\\\"Quoted\\\" Folder/*.jpg\" filter=lfs diff=lfs merge=lfs -text", result);
+        }
+
+        [Fact]
+        public void NestedProject_ChainedMacrosAreExpandedRecursively()
+        {
+            var project = ProjectInRepo();
+            var file = Path.Combine(project, ".gitattributes");
+            File.WriteAllText(file,
+                "[attr]lfs filter=lfs diff=lfs merge=lfs -text\n" +
+                "[attr]asset lfs\n" +
+                "[attr]binary-asset asset\n" +
+                "*.png binary-asset\n");
+
+            Assert.True(GitAttributesRepair.RepairProjectGitAttributes(project));
+
+            Assert.Equal("*.png filter=lfs diff=lfs merge=lfs -text\n", File.ReadAllText(file));
+        }
+
+        [Theory]
+        [InlineData("[attr]a b\n[attr]b a\n*.png a\n")]
+        [InlineData("[attr]a a\n*.png a\n")]
+        public void NestedProject_CyclicMacrosLeaveFileUntouched(string content)
+        {
+            var project = ProjectInRepo();
+            var file = Path.Combine(project, ".gitattributes");
+            File.WriteAllText(file, content);
+
+            Assert.False(GitAttributesRepair.RepairProjectGitAttributes(project));
+            Assert.Equal(content, File.ReadAllText(file));
+        }
+
         [Fact]
         public void NestedProject_FileWithoutMacrosIsLeftUntouched()
         {

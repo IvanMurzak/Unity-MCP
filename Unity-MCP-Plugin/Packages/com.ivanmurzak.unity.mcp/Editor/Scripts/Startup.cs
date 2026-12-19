@@ -11,6 +11,7 @@
 #nullable enable
 using com.IvanMurzak.Unity.MCP.Editor.UI;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
+using com.IvanMurzak.ReflectorNet.Utils;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
 using com.IvanMurzak.Unity.MCP.Utils;
 using UnityEditor;
@@ -51,17 +52,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             // Issue #1066: a .gitattributes carrying [attr] macro definitions (the Unity template)
             // is rejected by git when the project folder is nested inside a repository instead of
             // being its root. Expand the macros inline in that case; never create the file.
-            try
+            // ProjectRootPath reads Application.dataPath and Debug.* are Unity API calls, so they
+            // go through MainThread like every other Unity API call (Unity-MCP-Plugin/AGENTS.md).
+            // MainThreadInstaller.Init() above makes Run() execute inline on the main thread here.
+            // The repair itself stays engine-free in GitAttributesRepair.
+            MainThread.Instance.Run(() =>
             {
-                if (GitAttributesRepair.RepairProjectGitAttributes(UnityMcpPluginEditor.ProjectRootPath))
-                    Debug.Log("[AI Game Developer] Expanded [attr] macro definitions in the project's " +
-                              ".gitattributes: git only allows them in the repository-root file, and this " +
-                              "Unity project is nested inside a git repository (issue #1066).");
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"[AI Game Developer] Could not repair .gitattributes: {ex.Message}");
-            }
+                try
+                {
+                    if (GitAttributesRepair.RepairProjectGitAttributes(UnityMcpPluginEditor.ProjectRootPath))
+                        Debug.Log("[AI Game Developer] Expanded [attr] macro definitions in the project's " +
+                                  ".gitattributes: git only allows them in the repository-root file, and this " +
+                                  "Unity project is nested inside a git repository (issue #1066).");
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"[AI Game Developer] Could not repair .gitattributes: {ex.Message}");
+                }
+            });
 
             UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
             UnityMcpPluginEditor.Instance.AddUnityLogCollectorIfNeeded(() => new BufferedFileLogStorage());
