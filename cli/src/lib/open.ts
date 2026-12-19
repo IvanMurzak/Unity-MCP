@@ -9,7 +9,7 @@ import {
   launchEditor,
 } from '../utils/unity-editor.js';
 import { clearCachedEditorPath } from '../utils/editor-cache.js';
-import { findUnityProcess } from '../utils/unity-process.js';
+import { findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
 import { readConfig, isCloudMode, writeConfig } from '../utils/config.js';
 import type { EditorSession } from '@baizor/gamedev-cli-core';
 import { createProjectSession, hasLiveSessionLease, validateEditorPath } from './editor-session.js';
@@ -217,6 +217,11 @@ export async function openProject(
     // Already-running short-circuit. Same semantics as the CLI:
     // success, with the existing PID surfaced.
     const existingProcess = findUnityProcess(projectPath);
+    // A build, a test run or someone's headless editor: not the open editor, and Unity lets one process use a project.
+    if (existingProcess && isBatchModeEditor(existingProcess.commandLine)) {
+      throw new Error(`Unity is running this project in batch mode (PID ${existingProcess.pid}), so the editor cannot open it now. ` +
+        'Wait for that run to finish (or stop it), then open the editor again.');
+    }
     if (existingProcess) {
       warnings.push(
         `Unity is already running with this project (PID: ${existingProcess.pid}). Skipping launch.`,

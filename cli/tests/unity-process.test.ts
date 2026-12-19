@@ -76,6 +76,16 @@ describe('findUnityProcess', () => {
   });
 });
 
+describe('isBatchModeEditor', () => {
+  it('a build, a test run and a headless editor are; an editor with a window is not', async () => {
+    const { isBatchModeEditor } = await import('../src/utils/unity-process.js');
+    expect(isBatchModeEditor('/opt/Unity -batchmode -quit -projectPath /p -executeMethod Build.All')).toBe(true);
+    expect(isBatchModeEditor('"C:\\Unity\\Unity.exe" -projectPath "D:\\p" -batchMode')).toBe(true);
+    expect(isBatchModeEditor('/opt/Unity -projectPath /p -useHub -hubIPC')).toBe(false);
+    expect(isBatchModeEditor('/opt/Unity -projectPath /games/my-batchmode-game')).toBe(false);
+  });
+});
+
 describe('canonicalPath', () => {
   it('resolves a symlinked directory to its target, and keeps a missing path as resolved', async () => {
     const fs = await import('fs');

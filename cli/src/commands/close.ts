@@ -4,10 +4,10 @@ import * as path from 'path';
 import { platform as nodePlatform } from 'os';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { canonicalPath, findUnityProcess } from '../utils/unity-process.js';
+import { canonicalPath, findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
 import { readSessionLease, type CloseOwnedResult } from '@baizor/gamedev-cli-core';
 import { createProjectSession } from '../lib/editor-session.js';
-import { awaitingInputError, isBatchModeEditor } from '../utils/awaiting-input.js';
+import { awaitingInputError } from '../utils/awaiting-input.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import {

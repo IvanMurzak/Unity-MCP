@@ -59,6 +59,14 @@ export function isAssetImportWorker(commandLine: string): boolean {
 }
 
 /**
+ * A `-batchmode` run: a build, a test run or a headless editor. It has no window (and shows no dialog), and Unity locks
+ * the project for it, so it is never the editor a person has open, and no editor can open beside it.
+ */
+export function isBatchModeEditor(commandLine: string): boolean {
+  return /(^|\s)-batchmode(\s|$)/i.test(commandLine);
+}
+
+/**
  * List all running Unity Editor processes with their project paths (asset-import workers excluded).
  */
 function listUnityProcesses(): UnityProcess[] {

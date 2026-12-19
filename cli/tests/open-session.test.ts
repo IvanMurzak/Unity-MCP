@@ -7,7 +7,8 @@ import type { UnitySessionOptions } from '../src/lib/editor-session.js';
 import type { ProgressEvent } from '../src/lib/types.js';
 
 // No real process scan: the session decides everything here.
-vi.mock('../src/utils/unity-process.js', () => ({ findUnityProcess: () => null, isAssetImportWorker: () => false }));
+let running: { pid: number; projectPath: string; commandLine: string } | null = null;
+vi.mock('../src/utils/unity-process.js', async (original) => ({ ...(await original<object>()), findUnityProcess: () => running }));
 
 const { openProject } = await import('../src/lib/open.js');
 
@@ -75,6 +76,16 @@ describe('openProject with editor sessions', () => {
     const { factory } = fakeSession({ ensure: vi.fn(async () => ({ ready: 'http://localhost:1', source: 'running' as const })) });
     expect(await openProject({ projectPath: project, headless: true, sessionFactory: factory }))
       .toMatchObject({ kind: 'success', alreadyRunning: true });
+  });
+
+  it('a batch run on the project fails a windowed open, naming it; an editor with a window is already running', async () => {
+    try {
+      running = { pid: 77, projectPath: project, commandLine: `/opt/Unity -batchmode -quit -projectPath ${project}` };
+      const busy = await openProject({ projectPath: project });
+      expect(busy).toMatchObject({ kind: 'failure', errorMessage: expect.stringContaining('Unity is running this project in batch mode (PID 77)') });
+      running = { pid: 78, projectPath: project, commandLine: `/opt/Unity -projectPath ${project}` };
+      expect(await openProject({ projectPath: project })).toMatchObject({ kind: 'success', alreadyRunning: true, editorPid: 78 });
+    } finally { running = null; }
   });
 
   it('headless: a session failure is a failure result', async () => {
