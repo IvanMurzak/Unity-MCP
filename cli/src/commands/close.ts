@@ -4,7 +4,7 @@ import * as path from 'path';
 import { platform as nodePlatform } from 'os';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { canonicalPath, findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
+import { canonicalPath, findUnityProcess, isBatchJob, isBatchModeEditor, lockHolderKind } from '../utils/unity-process.js';
 import { readSessionLease, type CloseOwnedResult } from '@baizor/gamedev-cli-core';
 import { createProjectSession } from '../lib/editor-session.js';
 import { awaitingInputError } from '../utils/awaiting-input.js';
@@ -155,48 +155,30 @@ export function parseTimeoutSeconds(raw: string | undefined): number | null {
   return parsed;
 }
 
+/** The process `close` found for a project: its `editor`, or a `batch` run it leaves alone. */
+export type ProjectUnity = { kind: 'editor' | 'batch'; pid: number };
+
 /**
- * Resolve the editor PID for a given project path.
+ * The editor of a project, or the batch run (a build, a test run) that holds it.
  *
- * Reads `<project>/Temp/UnityLockfile` (4 bytes LE uint32) and enumerates
- * Unity processes by command line, then prefers the lockfile PID when it
- * is alive and matches the enumerated process for this project (handles
- * stale lockfiles); otherwise uses the enumerated PID.
+ * Enumerates the Unity processes by command line and reads `<project>/Temp/UnityLockfile` (4 bytes LE uint32). The
+ * lockfile's PID counts only when no process matched the project (the list timed out, or the editor was started with a
+ * relative path): then that process's own command line decides, so a build, another project's editor or a program that
+ * got a stale PID is never signalled.
  *
  * Symlinks: `findUnityProcess` compares both paths after realpath, so an editor
  * launched through a symlink is found by the canonical project path.
  *
- * Returns `null` when no live editor matches the project. Exported for tests.
+ * Returns `null` when no live process matches the project. Exported for tests.
  */
-export function resolveEditorPid(projectPath: string, platform: SupportedPlatform = nodePlatform() as SupportedPlatform): number | null {
-  const lockPid = readLockfilePid(projectPath);
-  // Enumerate Unity processes once. `findUnityProcess` shells out (3s timeout
-  // on Windows via PowerShell+CIM, 5s on POSIX via `ps`), so calling it twice
-  // on the stale-lockfile path used to roughly double close latency.
+export function resolveProjectUnity(projectPath: string, platform: SupportedPlatform = nodePlatform() as SupportedPlatform): ProjectUnity | null {
   const proc = findUnityProcess(projectPath);
-  // A build or a test run is no editor to close (its PID may be the lockfile's too).
-  if (proc && isBatchJob(proc.commandLine)) {
-    verbose(`Unity PID ${proc.pid} is a batch run of the project, not an editor`);
-    return null;
-  }
-
-  if (lockPid !== null && isProcessAlive(lockPid, platform)) {
-    if (proc && proc.pid === lockPid) {
-      verbose(`Lockfile PID ${lockPid} confirmed via process enumeration`);
-      return lockPid;
-    }
-    // Lockfile alive but no matching enumerated process — the lockfile may
-    // still be authoritative if the asymmetry is purely realpath/symlink
-    // related (process listed under symlink path while we queried by realpath).
-    // Trust the live lockfile PID in that case rather than discarding it.
-    if (!proc) {
-      verbose(`Lockfile PID ${lockPid} alive but no enumerated match — using lockfile PID (likely symlink/path mismatch)`);
-      return lockPid;
-    }
-    verbose(`Lockfile PID ${lockPid} did not match enumerated Unity process for project — treating as stale`);
-  }
-
-  return proc ? proc.pid : null;
+  if (proc) return { kind: isBatchJob(proc.commandLine) ? 'batch' : 'editor', pid: proc.pid };
+  const lockPid = readLockfilePid(projectPath);
+  if (lockPid === null || !isProcessAlive(lockPid, platform)) return null;
+  const holder = lockHolderKind(lockPid, projectPath);
+  verbose(`Lockfile PID ${lockPid} is alive but not in the process list for this project: ${holder}`);
+  return holder === 'other' ? null : { kind: holder === 'job' ? 'batch' : 'editor', pid: lockPid };
 }
 
 /**
@@ -288,12 +270,17 @@ export const closeCommand = new Command('close')
     }
 
     const platform = nodePlatform() as SupportedPlatform;
-    const pid = resolveEditorPid(projectPath, platform);
+    const unity = resolveProjectUnity(projectPath, platform);
 
-    if (pid === null) {
+    if (unity === null) {
       ui.success(`no running Editor for project at ${projectPath}`);
       process.exit(0);
     }
+    if (unity.kind === 'batch') {
+      ui.success(`no running Editor for project at ${projectPath}; a Unity batch run (PID ${unity.pid}: a build, a test run or a script) has it and was left running`);
+      process.exit(0);
+    }
+    const { pid } = unity;
 
     ui.heading('Closing Unity Editor');
     ui.label('Project', projectPath);
@@ -302,7 +289,7 @@ export const closeCommand = new Command('close')
     ui.label('Force', options.force ? 'yes' : 'no');
     ui.divider();
 
-    // TOCTOU window: between resolveEditorPid returning and the signal call
+    // TOCTOU window: between resolveProjectUnity returning and the signal call
     // below, the original Unity process could exit and the OS could reuse
     // the same numeric PID for an unrelated process (more likely on POSIX,
     // where PIDs cycle aggressively). We accept the residual risk — the

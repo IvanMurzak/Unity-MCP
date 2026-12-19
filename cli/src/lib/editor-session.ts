@@ -23,7 +23,7 @@ import { findUnityHub } from '../utils/unity-hub.js';
 import { clearCachedEditorPath } from '../utils/editor-cache.js';
 import { resolveConnection, resolveProbeUrls } from '../utils/connection.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
-import { canonicalPath, findUnityProcess } from '../utils/unity-process.js';
+import { batchRunMessage, canonicalPath, findUnityProcess, isBatchJob } from '../utils/unity-process.js';
 import { sendGracefulShutdown } from '../utils/unity-shutdown.js';
 import { runSystemTool } from './run-tool.js';
 import { readToolResponse } from './exec.js';
@@ -43,7 +43,7 @@ const QUIT_CALL_TIMEOUT_MS = 15_000;
 const DEFAULT_FOREIGN_READY_TIMEOUT_MS = 60_000;
 
 export interface UnitySessionDeps {
-  /** The PID of a Unity Editor process that has the project open; undefined when none. */
+  /** The PID of a Unity Editor process that has the project open; undefined when none. Throws when a batch job has it. */
   findEditorPid: (projectPath: string) => number | undefined;
   /** Ask the plugin at `url` to quit (`SESSION_QUIT_TOOL`); true when it accepted. */
   quitViaPlugin: (url: string, token: string | undefined, nonce: string) => Promise<boolean>;
@@ -90,7 +90,12 @@ export interface UnitySessionOptions {
 }
 
 const defaultDeps: UnitySessionDeps = {
-  findEditorPid: projectPath => findUnityProcess(projectPath)?.pid,
+  findEditorPid: projectPath => {
+    const proc = findUnityProcess(projectPath);
+    // A build or a test run serves no calls and no editor can start beside it: waiting for it as for an editor only times out.
+    if (proc && isBatchJob(proc.commandLine) && !hasLiveSessionLease(projectPath)) throw new Error(batchRunMessage(proc.pid));
+    return proc?.pid;
+  },
   quitViaPlugin: async (url, token, nonce) => {
     const result = await runSystemTool({
       toolName: SESSION_QUIT_TOOL,

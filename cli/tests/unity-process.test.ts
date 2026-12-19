@@ -1,4 +1,6 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 describe('findUnityProcess', () => {
@@ -76,6 +78,81 @@ describe('findUnityProcess', () => {
   });
 });
 
+/** The module on `platform`, its process list being `rows` and `ps -p` / the CIM query of one PID answering `one`. */
+async function unityProcesses(platform: string, rows: string[], one = '') {
+  vi.resetModules();
+  vi.doMock('os', async (original) => ({ ...(await original<typeof import('os')>()), platform: () => platform }));
+  vi.doMock('child_process', () => ({
+    execFileSync: vi.fn((_file: string, args: string[]) => (args.join(' ').includes("Name='Unity.exe'") ? rows.join('\n') : one)),
+    execSync: vi.fn(() => rows.join('\n')),
+  }));
+  return import('../src/utils/unity-process.js');
+}
+
+describe('a process list without quotes (macOS, Linux)', () => {
+  const UNITY = '/opt/unity/Editor/Unity';
+  let root: string;
+  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'unity process ')); });
+  afterEach(() => {
+    vi.doUnmock('child_process'); vi.doUnmock('os'); vi.resetModules(); vi.unstubAllEnvs();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const folder = (name: string) => { const dir = path.join(root, name); fs.mkdirSync(dir, { recursive: true }); return dir; };
+
+  it('finds a project in a folder with spaces, and the option in any case', async () => {
+    const game = folder('My Game'), copy = folder('My Game - Copy');
+    const rows = [`10 ${UNITY} -projectPath ${game} -useHub -hubIPC`, `11 ${UNITY} -batchmode -projectpath ${copy}`];
+    const { findUnityProcess } = await unityProcesses('linux', rows);
+    expect(findUnityProcess(game)?.pid).toBe(10);
+    expect(findUnityProcess(copy)?.pid).toBe(11);
+  });
+
+  it('words of the project path are no options', async () => {
+    const odd = folder('My -batchmode -quit game');
+    const { isBatchModeEditor, isBatchJob } = await unityProcesses('linux', []);
+    expect(isBatchModeEditor(`${UNITY} -projectPath ${odd} -useHub`)).toBe(false);
+    expect(isBatchJob(`${UNITY} -batchmode -projectPath ${odd}`)).toBe(false);
+    expect(isBatchModeEditor('"C:\\Unity.exe" -projectPath "D:\\My -batchmode game"')).toBe(false);
+    expect(isBatchJob('"C:\\Unity.exe" -batchmode -projectPath "D:\\My -quit game"')).toBe(false);
+  });
+
+  it("ps runs in the user's locale when it is UTF-8, in ours otherwise", async () => {
+    const localeFor = async (locale: Record<string, string>) => {
+      for (const name of ['LC_ALL', 'LC_CTYPE', 'LANG']) vi.stubEnv(name, locale[name] ?? '');
+      (await unityProcesses('linux', [])).findUnityProcess('/p');
+      const { execSync } = await import('child_process');
+      return (vi.mocked(execSync).mock.calls[0]![1] as { env: NodeJS.ProcessEnv }).env.LC_ALL;
+    };
+    expect(await localeFor({ LANG: 'de_DE.UTF-8' })).toBe('');
+    expect(await localeFor({ LANG: 'C' })).toBe('C.UTF-8');
+  });
+
+  it("the lockfile's process is judged by its own command line", async () => {
+    const project = folder('Game'), other = folder('Other');
+    const kind = async (commandLine: string) => (await unityProcesses('linux', [], commandLine)).lockHolderKind(77, project);
+    expect(await kind(`${UNITY} -projectPath ${project}`)).toBe('editor');
+    expect(await kind(`${UNITY} -projectPath ./Game`)).toBe('editor');
+    expect(await kind('')).toBe('editor'); // unreadable
+    expect(await kind(`${UNITY} -batchmode -quit -projectPath ${project} -executeMethod Build.All`)).toBe('job');
+    expect(await kind(`${UNITY} -projectPath ${other}`)).toBe('other');
+    expect(await kind(`node /work/unity-mcp-cli/bin.js status ${project}`)).toBe('other');
+  });
+
+  it('close never takes the build the lockfile names for an editor, even when the process list has none', async () => {
+    const project = folder('Game');
+    fs.mkdirSync(path.join(project, 'Temp'));
+    const pid = Buffer.alloc(4);
+    pid.writeUInt32LE(process.pid);
+    fs.writeFileSync(path.join(project, 'Temp', 'UnityLockfile'), pid);
+    const resolve = async (rows: string[], one = '') => { await unityProcesses('linux', rows, one); return (await import('../src/commands/close.js')).resolveProjectUnity(project, 'linux'); };
+    expect(await resolve([], `${UNITY} -batchmode -quit -projectPath ${project}`)).toEqual({ kind: 'batch', pid: process.pid });
+    expect(await resolve([], `${UNITY} -projectPath ${project}`)).toEqual({ kind: 'editor', pid: process.pid });
+    expect(await resolve([], '/usr/bin/vim notes.txt')).toBeNull();
+    expect(await resolve([`12 ${UNITY} -batchmode -runTests -projectPath ${project}`])).toEqual({ kind: 'batch', pid: 12 });
+    expect(await resolve([`13 ${UNITY} -projectPath ${project}`])).toEqual({ kind: 'editor', pid: 13 });
+  });
+});
+
 describe('isBatchModeEditor', () => {
   it('a build, a test run and a headless editor are; an editor with a window is not', async () => {
     const { isBatchModeEditor } = await import('../src/utils/unity-process.js');
@@ -88,9 +165,10 @@ describe('isBatchModeEditor', () => {
     const { isAssetImportWorker } = await import('../src/utils/unity-process.js');
     expect(isAssetImportWorker('"C:\\Unity\\Unity.exe" "-batchMode" "-name" "AssetImportWorkerHW0" "-projectPath" "D:/p"')).toBe(true);
     const { isBatchJob } = await import('../src/utils/unity-process.js');
-    for (const job of ['-quit', '-executeMethod Build.All', '-runTests -testPlatform EditMode', '-buildWindows64Player out.exe']) expect(isBatchJob(`/opt/Unity -batchmode -projectPath /p ${job}`)).toBe(true);
+    for (const job of ['-quit', '-executeMethod Build.All', '-runTests -testPlatform EditMode', '-buildWindows64Player out.exe', '-runEditorTests', '-activeBuildProfile Assets/P.asset -build /out']) expect(isBatchJob(`/opt/Unity -batchmode -projectPath /p ${job}`)).toBe(true);
     // A headless editor (a CLI session, or someone's own) may serve tools.
     expect(isBatchJob('/opt/Unity -batchmode -projectPath /p -logFile -')).toBe(false);
+    expect(isBatchJob('/opt/Unity -batchmode -projectPath /p -buildTarget Android')).toBe(false);
     expect(isBatchJob('/opt/Unity -projectPath /p -quit')).toBe(false);
   });
 });

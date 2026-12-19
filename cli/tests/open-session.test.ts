@@ -11,6 +11,7 @@ let running: { pid: number; projectPath: string; commandLine: string } | null = 
 vi.mock('../src/utils/unity-process.js', async (original) => ({ ...(await original<object>()), findUnityProcess: () => running }));
 
 const { openProject } = await import('../src/lib/open.js');
+const { createUnitySession } = await import('../src/lib/editor-session.js');
 
 const LEASE: SessionLease = {
   pid: 4242, nonce: 'n', engine: 'unity', mode: 'headless', startedAt: '2026-10-18T00:00:00Z', ownedBy: 'cli', hostId: 'h',
@@ -106,5 +107,21 @@ describe('openProject with editor sessions', () => {
     expect(session.prepareWindowOpen).toHaveBeenCalled();
     expect(result).toMatchObject({ kind: 'failure' });
     expect(result.kind === 'failure' && result.errorMessage).toContain('PID 4242');
+  });
+});
+
+describe('a session beside a batch job', () => {
+  it('fails at once instead of waiting for an editor, also when the cloud server answers', async () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'unity-batch-session-'));
+    running = { pid: 78, projectPath: project, commandLine: `/opt/Unity -batchmode -quit -projectPath ${project} -executeMethod Build.All` };
+    try {
+      const answers = (async () => new Response('{"status":"success"}', { status: 200 })) as unknown as typeof fetch;
+      const refuses = (async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch;
+      await expect(createUnitySession({ projectPath: project, urls: ['https://ai-game.dev/mcp'], deps: { fetchImpl: answers } }).ensure()).rejects.toThrow(/batch mode \(PID 78\)/);
+      await expect(createUnitySession({ projectPath: project, urls: ['http://localhost:53102'], foreignReadyTimeoutMs: 500, deps: { fetchImpl: refuses } }).ensure()).rejects.toThrow(/batch mode \(PID 78\)/);
+    } finally {
+      running = null;
+      fs.rmSync(project, { recursive: true, force: true });
+    }
   });
 });
