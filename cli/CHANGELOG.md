@@ -14,7 +14,8 @@ A `-batchmode` Unity on the project (a build, a test run) was taken for the open
 with its PID, because Unity lets one process use a project. A headless editor the CLI started is still closed first.
 `open --headless` fails the same way beside a build or a test run, `close` no longer ends one, and a Cloud project's `exec`
 during one no longer says that an editor has it open.
-`status` says when the running Unity is in batch mode (`editor.batchMode` in `--format json`).
+An editor of a project in a folder with a non-Latin name is found too (Windows PowerShell's code page and a C-locale `ps`
+lost the name). `status` says when the running Unity is in batch mode (`editor.batchMode` in `--format json`).
 
 ### Changed — `test` fails when no test ran
 

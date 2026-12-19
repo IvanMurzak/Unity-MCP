@@ -4,6 +4,14 @@ import { platform } from 'os';
 import * as path from 'path';
 import { verbose } from './ui.js';
 
+/**
+ * `ps` prints what its locale cannot show as `?` (the C locale of a service, an agent's shell or an app macOS started), so
+ * a project in a folder named in another script was never found.
+ */
+const PS_ENV: NodeJS.ProcessEnv = { ...process.env, LC_ALL: platform() === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8' };
+/** Windows PowerShell writes its own code page, which loses the same names: ask for UTF-8 first. */
+const POWERSHELL_UTF8 = '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); ';
+
 export interface UnityProcess {
   pid: number;
   projectPath: string;
@@ -95,7 +103,7 @@ function listUnityProcesses(): UnityProcess[] {
       const psCommand = "Get-CimInstance Win32_Process -Filter \"Name='Unity.exe'\" | Select-Object ProcessId,CommandLine | ForEach-Object { $_.ProcessId.ToString() + '|||' + $_.CommandLine }";
       const output = execFileSync(
         'powershell.exe',
-        ['-NoProfile', '-Command', psCommand],
+        ['-NoProfile', '-Command', POWERSHELL_UTF8 + psCommand],
         { encoding: 'utf-8', timeout: 10000, stdio: ['pipe', 'pipe', 'pipe'] }
       );
       lines = output.split('\n').filter(l => l.trim().length > 0);
@@ -125,7 +133,7 @@ function listUnityProcesses(): UnityProcess[] {
       // macOS / Linux
       const output = execSync(
         "ps -eo pid,args | grep -i '[U]nity' || true",
-        { encoding: 'utf-8', timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] }
+        { encoding: 'utf-8', env: PS_ENV, timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] }
       );
       lines = output.split('\n').filter(l => l.trim().length > 0);
 
