@@ -10,7 +10,10 @@ function psEnv(env: NodeJS.ProcessEnv, mac: boolean): NodeJS.ProcessEnv {
   const locale = env.LC_ALL || env.LC_CTYPE || env.LANG || '';
   return (mac ? /utf-?8/i : /\.utf-?8/i).test(locale) ? env : { ...env, LC_ALL: mac ? 'en_US.UTF-8' : 'C.UTF-8' };
 }
-/** Windows PowerShell writes its own code page, which loses the names in another script: ask for UTF-8 first. */
+/**
+ * Windows PowerShell writes its own code page, which loses the names in another script: ask for UTF-8 first. Always with
+ * `windowsHide` (a console of its own): the setting outlives PowerShell in a shared one, so the user's would stay on UTF-8.
+ */
 const POWERSHELL_UTF8 = '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); ';
 
 function powershell(command: string): string {

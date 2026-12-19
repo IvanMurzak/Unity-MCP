@@ -153,6 +153,25 @@ describe('a process list without quotes (macOS, Linux)', () => {
   });
 });
 
+describe('the rows a real Unity 6000.3 gives on Windows', () => {
+  afterEach(() => { vi.doUnmock('child_process'); vi.doUnmock('os'); vi.resetModules(); });
+
+  it('the editor with every argument quoted is found, its import workers are not, in a console of its own', async () => {
+    const exe = '"C:\\UnityEditor\\6000.3.27f1\\Editor\\Unity.exe"';
+    for (const name of ['Игра -game test', 'My -batchmode -quit game']) {
+      const worker = `34084|||${exe} "-adb2" "-batchMode" "-noUpm" "-name" "AssetImportWorker0" "-projectPath" "C:/Temp/${name}" "-parentPid" "69140" "-gc-helper-count" "1" "-name" "AssetImport"`;
+      const editor = `69140|||${exe} "-batchmode" "-projectPath" "C:\\Temp\\${name}" "-logFile" "C:\\Temp\\unity.log"`;
+      const { findUnityProcess, isBatchJob, isBatchModeEditor } = await unityProcesses('win32', [worker, editor]);
+      const found = findUnityProcess(`C:\\Temp\\${name}`)!;
+      expect(found.pid).toBe(69140);
+      expect([isBatchModeEditor(found.commandLine), isBatchJob(found.commandLine)]).toEqual([true, false]);
+      const { execFileSync } = await import('child_process');
+      // Otherwise the user's own console stays on code page 65001.
+      expect((vi.mocked(execFileSync).mock.calls[0] as unknown[])[2]).toMatchObject({ windowsHide: true });
+    }
+  });
+});
+
 describe('isBatchModeEditor', () => {
   it('a build, a test run and a headless editor are; an editor with a window is not', async () => {
     const { isBatchModeEditor } = await import('../src/utils/unity-process.js');
