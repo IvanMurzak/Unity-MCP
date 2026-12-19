@@ -58,12 +58,17 @@ export function canonicalPath(p: string): string {
   }
 }
 
+/** A command line with the options quoted by themselves written plainly: Unity 6 quotes every argument of its workers. */
+function plainOptions(commandLine: string): string {
+  return commandLine.replace(/(\s)"(-[^"\s]*)"(?=\s|$)/g, '$1$2');
+}
+
 /**
  * Unity's background asset-import workers run the same Unity binary with the same `-projectPath`
  * (`-batchMode -name AssetImportWorker0 ... -parentPid <editor>`); they are not the Editor.
  */
 export function isAssetImportWorker(commandLine: string): boolean {
-  return /-name\s+"?AssetImportWorker/i.test(commandLine);
+  return /-name\s+"?AssetImportWorker/i.test(plainOptions(commandLine));
 }
 
 /**
@@ -71,7 +76,7 @@ export function isAssetImportWorker(commandLine: string): boolean {
  * the project for it, so it is never the editor a person has open, and no editor can open beside it.
  */
 export function isBatchModeEditor(commandLine: string): boolean {
-  return /(^|\s)-batchmode(\s|$)/i.test(commandLine);
+  return /(^|\s)-batchmode(\s|$)/i.test(plainOptions(commandLine));
 }
 
 /**
@@ -80,7 +85,7 @@ export function isBatchModeEditor(commandLine: string): boolean {
  * the CLI's to end.
  */
 export function isBatchJob(commandLine: string): boolean {
-  return isBatchModeEditor(commandLine) && /(^|\s)-(?:quit|executeMethod|runTests|build\w*Player)(\s|$)/i.test(commandLine);
+  return isBatchModeEditor(commandLine) && /(^|\s)-(?:quit|executeMethod|runTests|build\w*Player)(\s|$)/i.test(plainOptions(commandLine));
 }
 
 /** Why a command cannot work on the project while Unity runs it in batch mode. */
@@ -118,8 +123,8 @@ function listUnityProcesses(): UnityProcess[] {
         if (!Number.isFinite(pid) || pid === 0) continue;
         if (isAssetImportWorker(commandLine)) continue;
 
-        const projectPathMatch = commandLine.match(/-projectPath\s+"([^"]+)"/i)
-          ?? commandLine.match(/-projectPath\s+(\S+)/i);
+        const projectPathMatch = plainOptions(commandLine).match(/-projectPath\s+"([^"]+)"/i)
+          ?? plainOptions(commandLine).match(/-projectPath\s+(\S+)/i);
 
         if (projectPathMatch) {
           results.push({
@@ -147,8 +152,8 @@ function listUnityProcesses(): UnityProcess[] {
         if (!commandLine.includes('-projectPath')) continue;
         if (isAssetImportWorker(commandLine)) continue;
 
-        const projectPathMatch = commandLine.match(/-projectPath\s+"([^"]+)"/)
-          ?? commandLine.match(/-projectPath\s+(\S+)/);
+        const projectPathMatch = plainOptions(commandLine).match(/-projectPath\s+"([^"]+)"/)
+          ?? plainOptions(commandLine).match(/-projectPath\s+(\S+)/);
 
         if (projectPathMatch) {
           results.push({

@@ -83,6 +83,10 @@ describe('isBatchModeEditor', () => {
     expect(isBatchModeEditor('"C:\\Unity\\Unity.exe" -projectPath "D:\\p" -batchMode')).toBe(true);
     expect(isBatchModeEditor('/opt/Unity -projectPath /p -useHub -hubIPC')).toBe(false);
     expect(isBatchModeEditor('/opt/Unity -projectPath /games/my-batchmode-game')).toBe(false);
+    // Unity 6 on Windows quotes every argument of the processes it starts.
+    expect(isBatchModeEditor('"C:\\Unity\\Unity.exe" "-batchMode" "-projectPath" "D:/p"')).toBe(true);
+    const { isAssetImportWorker } = await import('../src/utils/unity-process.js');
+    expect(isAssetImportWorker('"C:\\Unity\\Unity.exe" "-batchMode" "-name" "AssetImportWorkerHW0" "-projectPath" "D:/p"')).toBe(true);
     const { isBatchJob } = await import('../src/utils/unity-process.js');
     for (const job of ['-quit', '-executeMethod Build.All', '-runTests -testPlatform EditMode', '-buildWindows64Player out.exe']) expect(isBatchJob(`/opt/Unity -batchmode -projectPath /p ${job}`)).toBe(true);
     // A headless editor (a CLI session, or someone's own) may serve tools.
