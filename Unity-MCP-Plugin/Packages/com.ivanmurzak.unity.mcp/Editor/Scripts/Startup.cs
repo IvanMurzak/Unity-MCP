@@ -48,6 +48,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             // Idempotent: InstallPump re-subscribes safely and Init runs again from its own attribute.
             MainThreadInstaller.Init();
 
+            // Issue #1066: a .gitattributes carrying [attr] macro definitions (the Unity template)
+            // is rejected by git when the project folder is nested inside a repository instead of
+            // being its root. Expand the macros inline in that case; never create the file.
+            try
+            {
+                if (GitAttributesRepair.RepairProjectGitAttributes(UnityMcpPluginEditor.ProjectRootPath))
+                    Debug.Log("[AI Game Developer] Expanded [attr] macro definitions in the project's " +
+                              ".gitattributes: git only allows them in the repository-root file, and this " +
+                              "Unity project is nested inside a git repository (issue #1066).");
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[AI Game Developer] Could not repair .gitattributes: {ex.Message}");
+            }
+
             UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
             UnityMcpPluginEditor.Instance.AddUnityLogCollectorIfNeeded(() => new BufferedFileLogStorage());
 

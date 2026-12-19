@@ -24,6 +24,12 @@
 
 ### Fixed
 
+- **A `.gitattributes` with `[attr]` macro definitions no longer breaks git in a nested project** (#1066). Git only
+  allows macro definitions in the repository-root `.gitattributes`; when the Unity project folder sits inside a
+  repository, the Unity template's `lfs` / `unity-json` / `unity-yaml` definitions made every git command warn
+  "not allowed" and silently disabled the rules using them. On startup the plugin now expands such macros inline in
+  the project's `.gitattributes` (and only there: a project that is the git root, or is in no repository, is left
+  untouched, and a missing file is never created).
 - **The RQL `console` source shows what the Unity Console window shows.** It read only the entries the plugin captured
   after it started, so errors logged before (assembly-load errors, for example) were missing and a "no console errors"
   check passed falsely. It now merges the Console window's rows (`UnityEditor.LogEntries`) with the captured log; the
