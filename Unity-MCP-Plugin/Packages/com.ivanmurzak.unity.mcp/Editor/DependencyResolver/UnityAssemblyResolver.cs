@@ -19,12 +19,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
 {
     /// <summary>
     /// Detects assemblies that Unity already provides (built-in BCL, engine modules, other packages).
-    /// Uses the same approach as NuGetForUnity's UnityPreImportedLibraryResolver:
-    ///   1. Get all player assembly references via CompilationPipeline
+    /// Based on NuGetForUnity's UnityPreImportedLibraryResolver, with the Editor compile as a
+    /// second witness (issue #725):
+    ///   1. Get all player and Editor assembly references via CompilationPipeline
     ///   2. Skip references that resolve from our NuGet install folder (those are our own duplicates)
-    ///   3. Result = assemblies Unity provides — these should NOT be installed from NuGet
+    ///   3. Result = names referenced outside the install folder by BOTH compiles — a player-only
+    ///      reference (another package's player-only plugin, the player profile's BCL extensions)
+    ///      is not wired into the Editor compile, so excluding our copy from the Editor on its
+    ///      strength leaves the Editor with no provider and locks the project in Safe Mode.
     ///
-    /// This prevents conflicts like CS1705 (version mismatch) and "multiple assemblies" errors.
+    /// This prevents conflicts like CS1705 (version mismatch) and "multiple assemblies" errors
+    /// without bricking the Editor compile.
     /// </summary>
     static class UnityAssemblyResolver
     {
@@ -38,8 +43,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// True when <paramref name="assemblyName"/> can actually be loaded by the EDITOR runtime from somewhere
         /// other than our NuGet install folder.
         ///
-        /// <para>On Mono editors this always returns true, keeping the player-reference based decision of
-        /// <see cref="IsAlreadyImported"/> unchanged. On CoreCLR editors (Unity 7+, where
+        /// <para>On Mono editors this always returns true: whether the Editor <em>compile</em> resolves
+        /// the name without us is already decided by the player/Editor reference intersection in
+        /// <see cref="GetUnityProvidedAssemblies"/>. On CoreCLR editors (Unity 7+, where
         /// <c>RuntimeInformation.FrameworkDescription</c> starts with ".NET") the player-profile BCLExtensions
         /// (<c>Editor/Data/BCLExtensions/runtime/netstandard2.1/*.dll</c>) that satisfy the player reference check
         /// are not part of the editor's load context. Marking our copy "Exclude Editor" then leaves the editor
@@ -77,8 +83,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
 
         /// <summary>
         /// Does Unity provide <paramref name="assemblyName"/> so that our copy at <paramref name="dllPath"/> can leave the
-        /// Editor? A player-profile reference alone is not enough on CoreCLR editors (Unity 7+): the editor runtime must
-        /// be able to load it too.
+        /// Editor? A player-profile reference alone is not enough: an Editor compile must actually
+        /// reference the name outside the install folder (issue #725), and on CoreCLR editors
+        /// (Unity 7+) the editor runtime must be able to load it too.
         /// </summary>
         public static bool Provides(string assemblyName, string dllPath)
             => IsAlreadyImported(assemblyName) && IsResolvableInEditorRuntime(assemblyName, dllPath);
@@ -118,31 +125,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             if (playerAssemblies.Length == 0)
                 playerAssemblies = CompiledAssemblies(AssembliesType.Editor);
 
-            var unityProvided = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            // Every assembly the Editor compiles, Editor-only ones included: a reference from any
+            // of them proves the Editor compile resolves that name without our installed copy.
+            var editorAssemblies = CompilationPipeline.GetAssemblies(AssembliesType.Editor);
 
             // Canonicalize the install root to an absolute path once. `assembly.allReferences`
             // paths are typically absolute, while NuGetConfig.InstallPath is project-relative,
             // so a plain StartsWith comparison would never match for our own NuGet DLLs —
             // we'd incorrectly record them as Unity-provided and later disable them.
-            var installRootAbs = GetInstallRootPrefix();
-
-            foreach (var assembly in playerAssemblies)
-            {
-                foreach (var reference in assembly.allReferences)
-                {
-                    var name = Path.GetFileNameWithoutExtension(reference);
-
-                    // Resolve references whose path is outside our NuGet install folder
-                    // (these are genuinely Unity-provided and would conflict with NuGet duplicates).
-                    // If the reference path points into our NuGet install folder we skip it here —
-                    // but we still want to detect the *name* as Unity-provided if any other
-                    // reference resolves the same name outside our install folder.
-                    if (IsUnderInstallRoot(reference, installRootAbs))
-                        continue;
-
-                    unityProvided.Add(name);
-                }
-            }
+            // Only the player/Editor intersection counts as provided (issue #725): a name a player
+            // assembly references from outside the install folder, but no Editor compile does, is
+            // not actually available to the Editor, and excluding our copy for it bricks the
+            // Editor compile into Safe Mode.
+            var unityProvided = NuGetBuildInclusion.EffectiveProvidedAssemblies(
+                playerAssemblies.SelectMany(a => a.allReferences),
+                editorAssemblies.SelectMany(a => a.allReferences),
+                GetInstallRootPrefix());
 
             // Hard-coded additions (following NuGetForUnity's pattern)
             var compatLevel = PlayerSettings.GetApiCompatibilityLevel(

@@ -30,10 +30,58 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     }
 
     /// <summary>
-    /// Which NuGet DLLs player builds need. Pure: the Unity glue is <see cref="NuGetPluginConfigurator"/>.
+    /// Which NuGet DLLs player builds need, and which assemblies Unity already provides to the
+    /// Editor. Pure: the Unity glue is <see cref="NuGetPluginConfigurator"/> and
+    /// <c>UnityAssemblyResolver</c>.
     /// </summary>
     static class NuGetBuildInclusion
     {
+        /// <summary>
+        /// The assembly names Unity effectively provides: referenced from outside the NuGet install
+        /// folder by BOTH a player compile (<paramref name="playerReferences"/>) and an Editor
+        /// compile (<paramref name="editorReferences"/>), each a set of reference paths.
+        ///
+        /// <para>A player reference alone does not prove the Editor can compile against that copy
+        /// (issue #725): on Unity 6 a player assembly can reference e.g. System.Text.Json from
+        /// another package's player-only plugin folder or from the player profile's BCL extensions,
+        /// while no Editor compile is wired to it. Treating the name as provided then excludes our
+        /// installed copy from the Editor, the Editor compile loses its only provider, and the
+        /// project locks into Safe Mode where the resolver never runs to undo it. The intersection
+        /// is the set the Editor compile demonstrably resolves without us, so only those copies may
+        /// leave the Editor. With no Editor references at all nothing is provided: keeping our
+        /// copies Editor-enabled can be reconfigured on the next domain reload, a lockout cannot.</para>
+        /// </summary>
+        /// <param name="installRootPrefix">Absolute NuGet install root, forward-slashed, with a
+        /// trailing '/' so sibling folders do not match.</param>
+        public static HashSet<string> EffectiveProvidedAssemblies(
+            IEnumerable<string> playerReferences,
+            IEnumerable<string> editorReferences,
+            string installRootPrefix)
+        {
+            var provided = OutsideInstallRoot(playerReferences, installRootPrefix);
+            provided.IntersectWith(OutsideInstallRoot(editorReferences, installRootPrefix));
+            return provided;
+        }
+
+        static HashSet<string> OutsideInstallRoot(IEnumerable<string> references, string installRootPrefix)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var reference in references)
+            {
+                if (string.IsNullOrEmpty(reference))
+                    continue;
+                // Reference paths are typically absolute; canonicalize before the prefix check so
+                // our own NuGet DLLs are never recorded as provided by someone else.
+                var path = System.IO.Path.GetFullPath(reference).Replace('\\', '/');
+                if (path.StartsWith(installRootPrefix, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var name = System.IO.Path.GetFileNameWithoutExtension(path);
+                if (!string.IsNullOrEmpty(name))
+                    names.Add(name);
+            }
+            return names;
+        }
+
         /// <summary>
         /// The packages the runtime roots depend on, walked through the .nuspec dependencies. A package whose
         /// dependencies cannot be read (<paramref name="dependenciesOf"/> returns <c>null</c>: its .nupkg is not cached)
@@ -77,8 +125,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// <param name="referencesOf">Assembly references of an installed assembly, by assembly name.</param>
         /// <param name="foreignReferences">The assembly names referenced by DLLs outside the install folder that go
         /// into player builds.</param>
-        /// <param name="providedByUnity">Does Unity provide this assembly (<c>UnityAssemblyResolver.Provides</c>: a player
-        /// compile reference outside the install folder that the Editor loads too)? Such an assembly is not forced into
+        /// <param name="providedByUnity">Does Unity provide this assembly (<c>UnityAssemblyResolver.Provides</c>: referenced outside the install folder by both the
+        /// player and the Editor compiles, and loadable by the Editor runtime)? Such an assembly is not forced into
         /// every build for a foreign DLL: Unity's own copy satisfies it.</param>
         public static Dictionary<string, BuildInclusion> Classify(
             IReadOnlyDictionary<string, string> owners,

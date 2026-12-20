@@ -27,8 +27,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     ///   3. We provide the DLL + we need it in builds → include everywhere
     ///   4. We provide the DLL + editor-only → editor only
     ///
-    /// Case 1: Unity's player compile references the assembly (a BCL facade such as System.Memory) and the Editor
-    /// loads it, so our copy only joins builds (Exclude Editor) to avoid duplicates in the Editor.
+    /// Case 1: Unity's player and Editor compiles both reference the assembly outside the install
+    /// folder (a BCL facade such as System.Memory) and the Editor loads it, so our copy only joins
+    /// builds (Exclude Editor) to avoid duplicates in the Editor. A player-only reference is not
+    /// enough (issue #725): the Editor compile may have no other provider.
     ///
     /// "Needed in builds" is <see cref="BuildInclusion"/>: what the runtime packages need reaches players only
     /// with the opt-in define <see cref="NuGetConfig.RuntimeOptInDefine"/> (a define constraint on the DLL),
