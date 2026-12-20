@@ -28,12 +28,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
     ///      is not wired into the Editor compile, so excluding our copy from the Editor on its
     ///      strength leaves the Editor with no provider and locks the project in Safe Mode.
     ///
+    /// The player references alone are kept as a second, wider set
+    /// (<see cref="GetPlayerProvidedAssemblies"/>): build classification must still see a
+    /// player-only provider, or it promotes our copy to every player build as a duplicate.
+    /// The intersection decides Editor exclusion; the player set decides build inclusion.
+    ///
     /// This prevents conflicts like CS1705 (version mismatch) and "multiple assemblies" errors
     /// without bricking the Editor compile.
     /// </summary>
     static class UnityAssemblyResolver
     {
         static HashSet<string>? cachedUnityAssemblies;
+        static HashSet<string>? cachedPlayerAssemblies;
 
         // CoreCLR editors (Unity 7+) report ".NET ..."; Mono reports "Mono ...".
         static readonly bool isCoreClrEditor = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription
@@ -91,6 +97,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             => IsAlreadyImported(assemblyName) && IsResolvableInEditorRuntime(assemblyName, dllPath);
 
         /// <summary>
+        /// Is <paramref name="assemblyName"/> already provided to player builds — referenced by a
+        /// player compile from outside the install folder, a player-only copy included? This is the
+        /// predicate build classification needs (<c>NuGetBuildInclusion.Classify</c>), and it is
+        /// deliberately not <see cref="Provides"/>: a player-only provider cannot take our copy out
+        /// of the Editor, but players already have the assembly, so classifying our copy as needed
+        /// in every build would ship a duplicate.
+        /// </summary>
+        public static bool ProvidesToPlayers(string assemblyName)
+            => GetPlayerProvidedAssemblies().Contains(assemblyName);
+
+        /// <summary>
         /// Returns true if the given assembly name is already provided by Unity
         /// (either as a BCL assembly or from another installed package).
         /// </summary>
@@ -106,16 +123,34 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         public static void InvalidateCache()
         {
             cachedUnityAssemblies = null;
+            cachedPlayerAssemblies = null;
         }
 
         /// <summary>
-        /// Gets the set of assembly names that Unity already provides.
+        /// Gets the set of assembly names Unity effectively provides to the Editor (the
+        /// player/Editor intersection, issue #725).
         /// Caches the result for performance (invalidated between domain reloads).
         /// </summary>
         public static IReadOnlyCollection<string> GetUnityProvidedAssemblies()
         {
-            if (cachedUnityAssemblies != null)
-                return cachedUnityAssemblies;
+            EnsureProvidedAssembliesCached();
+            return cachedUnityAssemblies!;
+        }
+
+        /// <summary>
+        /// Gets the wider set of assembly names provided to player builds (player references
+        /// outside the install folder, player-only copies included), for build classification.
+        /// </summary>
+        public static IReadOnlyCollection<string> GetPlayerProvidedAssemblies()
+        {
+            EnsureProvidedAssembliesCached();
+            return cachedPlayerAssemblies!;
+        }
+
+        static void EnsureProvidedAssembliesCached()
+        {
+            if (cachedUnityAssemblies != null && cachedPlayerAssemblies != null)
+                return;
 
             // Get all assemblies referenced by player builds (includes BCL, engine, other packages)
             var playerAssemblies = CompiledAssemblies(AssembliesType.PlayerWithoutTestAssemblies);
@@ -133,16 +168,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // paths are typically absolute, while NuGetConfig.InstallPath is project-relative,
             // so a plain StartsWith comparison would never match for our own NuGet DLLs —
             // we'd incorrectly record them as Unity-provided and later disable them.
-            // Only the player/Editor intersection counts as provided (issue #725): a name a player
-            // assembly references from outside the install folder, but no Editor compile does, is
-            // not actually available to the Editor, and excluding our copy for it bricks the
-            // Editor compile into Safe Mode.
+            // Only the player/Editor intersection counts as provided to the Editor (issue #725): a
+            // name a player assembly references from outside the install folder, but no Editor
+            // compile does, is not actually available to the Editor, and excluding our copy for it
+            // bricks the Editor compile into Safe Mode. The player references alone stay available
+            // for build classification, where a player-only provider must still count: players
+            // already have that assembly, and promoting our copy to every build duplicates it.
+            var installRootPrefix = GetInstallRootPrefix();
+            var playerReferences = playerAssemblies.SelectMany(a => a.allReferences).ToArray();
             var unityProvided = NuGetBuildInclusion.EffectiveProvidedAssemblies(
-                playerAssemblies.SelectMany(a => a.allReferences),
+                playerReferences,
                 editorAssemblies.SelectMany(a => a.allReferences),
-                GetInstallRootPrefix());
+                installRootPrefix);
+            var playerProvided = NuGetBuildInclusion.PlayerProvidedAssemblies(
+                playerReferences,
+                installRootPrefix);
 
-            // Hard-coded additions (following NuGetForUnity's pattern)
+            // Hard-coded additions (following NuGetForUnity's pattern), to both sets: these names
+            // are provided to players and to the Editor alike, as they were before the split.
             var compatLevel = PlayerSettings.GetApiCompatibilityLevel(
                 UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(
                     EditorUserBuildSettings.selectedBuildTargetGroup));
@@ -151,11 +194,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             {
                 unityProvided.Add("NETStandard.Library");
                 unityProvided.Add("Microsoft.NETCore.Platforms");
+                playerProvided.Add("NETStandard.Library");
+                playerProvided.Add("Microsoft.NETCore.Platforms");
             }
             unityProvided.Add("Microsoft.CSharp");
+            playerProvided.Add("Microsoft.CSharp");
 
             cachedUnityAssemblies = unityProvided;
-            return unityProvided;
+            cachedPlayerAssemblies = playerProvided;
         }
 
         /// <summary>The compiled assemblies that are not Editor-only.</summary>

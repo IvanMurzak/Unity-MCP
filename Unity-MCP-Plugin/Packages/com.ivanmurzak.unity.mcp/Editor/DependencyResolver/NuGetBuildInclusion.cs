@@ -63,6 +63,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             return provided;
         }
 
+        /// <summary>
+        /// The assembly names provided to player builds: referenced by a player compile
+        /// (<paramref name="playerReferences"/>, reference paths) from outside the NuGet install
+        /// folder. This is the set <see cref="Classify"/> needs, and it is deliberately wider than
+        /// <see cref="EffectiveProvidedAssemblies"/>: a player-only copy (another package's
+        /// player-only plugin) does not let our copy leave the Editor, but players already have a
+        /// provider, so a foreign player DLL referencing that name must not promote our copy to
+        /// <see cref="BuildInclusion.Always"/> — that would drop the opt-in constraint and ship a
+        /// duplicate assembly in every player.
+        /// </summary>
+        /// <param name="installRootPrefix">Absolute NuGet install root, forward-slashed, with a
+        /// trailing '/' so sibling folders do not match.</param>
+        public static HashSet<string> PlayerProvidedAssemblies(
+            IEnumerable<string> playerReferences,
+            string installRootPrefix)
+            => OutsideInstallRoot(playerReferences, installRootPrefix);
+
         static HashSet<string> OutsideInstallRoot(IEnumerable<string> references, string installRootPrefix)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -125,19 +142,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// <param name="referencesOf">Assembly references of an installed assembly, by assembly name.</param>
         /// <param name="foreignReferences">The assembly names referenced by DLLs outside the install folder that go
         /// into player builds.</param>
-        /// <param name="providedByUnity">Does Unity provide this assembly (<c>UnityAssemblyResolver.Provides</c>: referenced outside the install folder by both the
-        /// player and the Editor compiles, and loadable by the Editor runtime)? Such an assembly is not forced into
-        /// every build for a foreign DLL: Unity's own copy satisfies it.</param>
+        /// <param name="providedToPlayers">Is this assembly already provided to player builds
+        /// (<c>UnityAssemblyResolver.ProvidesToPlayers</c>: referenced by a player compile from outside the
+        /// install folder, a player-only copy included)? Such an assembly is not forced into every build for a
+        /// foreign DLL: the copy players already have satisfies it. This must not be the narrower
+        /// Editor-provided intersection (<see cref="EffectiveProvidedAssemblies"/>): a player-only provider
+        /// would then look missing and our copy would be promoted to <see cref="BuildInclusion.Always"/>,
+        /// duplicating the assembly in players.</param>
         public static Dictionary<string, BuildInclusion> Classify(
             IReadOnlyDictionary<string, string> owners,
             ICollection<string> runtimePackages,
             Func<string, IEnumerable<string>> referencesOf,
             IEnumerable<string> foreignReferences,
-            Func<string, bool> providedByUnity)
+            Func<string, bool> providedToPlayers)
         {
             var ours = new HashSet<string>(owners.Keys, StringComparer.OrdinalIgnoreCase);
             var runtime = AssemblyClosure(owners.Where(o => runtimePackages.Contains(o.Value)).Select(o => o.Key), referencesOf, ours);
-            var needed = new HashSet<string>(ours.Where(name => !providedByUnity(name)), StringComparer.OrdinalIgnoreCase);
+            var needed = new HashSet<string>(ours.Where(name => !providedToPlayers(name)), StringComparer.OrdinalIgnoreCase);
             var always = AssemblyClosure(foreignReferences, referencesOf, needed);
             return owners.Keys.ToDictionary(
                 name => name,

@@ -110,8 +110,8 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
 
         static IEnumerable<string> References(string name) => Graph.TryGetValue(name, out var refs) ? refs : Array.Empty<string>();
 
-        static Dictionary<string, BuildInclusion> Classify(ICollection<string> runtimePackages, IEnumerable<string> foreign, Func<string, bool>? providedByUnity = null)
-            => NuGetBuildInclusion.Classify(Graph.Keys.ToDictionary(k => k, k => "pkg." + k), runtimePackages, References, foreign, providedByUnity ?? (_ => false));
+        static Dictionary<string, BuildInclusion> Classify(ICollection<string> runtimePackages, IEnumerable<string> foreign, Func<string, bool>? providedToPlayers = null)
+            => NuGetBuildInclusion.Classify(Graph.Keys.ToDictionary(k => k, k => "pkg." + k), runtimePackages, References, foreign, providedToPlayers ?? (_ => false));
 
         [Fact]
         public void TheRoslynStackStaysInTheEditor_ADependencyOfBothSidesReachesPlayers()
@@ -154,10 +154,10 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
         }
 
         [Fact]
-        public void WhatAForeignPlayerDllNeedsIsInEveryBuild_UnlessUnityProvidesIt()
+        public void WhatAForeignPlayerDllNeedsIsInEveryBuild_UnlessProvidedToPlayers()
         {
             // A user's own System.Text.Json ("Json" is theirs, not ours here) references Encodings, which only we ship.
-            var result = Classify(new[] { "pkg.Runtime" }, new[] { "Encodings", "mscorlib" }, providedByUnity: name => name == "Memory");
+            var result = Classify(new[] { "pkg.Runtime" }, new[] { "Encodings", "mscorlib" }, providedToPlayers: name => name == "Memory");
             Assert.Equal(BuildInclusion.Always, result["Encodings"]);
             Assert.Equal(BuildInclusion.OptIn, result["Memory"]); // Unity gives players its own copy
             Assert.Equal(BuildInclusion.OptIn, result["Json"]);

@@ -10,6 +10,7 @@
 
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
 using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using Xunit;
@@ -23,7 +24,9 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
     /// BCL extensions) without being wired into any Editor compile. Excluding our installed copy
     /// from the Editor then leaves the Editor with no provider at all and locks the project in
     /// Safe Mode, where the resolver never runs again. Only the intersection of the player and
-    /// Editor reference sets, outside the install folder, counts as provided.
+    /// Editor reference sets, outside the install folder, counts as provided to the Editor. The
+    /// player references alone still count as provided to players for build classification: a
+    /// player-only provider must not promote our copy into every player build as a duplicate.
     /// </summary>
     public class ProvidedAssembliesTests
     {
@@ -90,6 +93,42 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
                 installRootPrefix: InstallRoot);
 
             Assert.Contains("System.Text.Json", provided);
+        }
+
+        [Fact]
+        public void PlayerOnlyReference_IsProvidedToPlayers_ButNotToEditor()
+        {
+            var playerReferences = new[] { Theirs("System.Text.Json") };
+            var editorReferences = new[] { Ours("System.Text.Json") };
+
+            Assert.Contains("System.Text.Json", NuGetBuildInclusion.PlayerProvidedAssemblies(
+                playerReferences, InstallRoot));
+            Assert.DoesNotContain("System.Text.Json", NuGetBuildInclusion.EffectiveProvidedAssemblies(
+                playerReferences, editorReferences, InstallRoot));
+            // Our own installed copy is never a player provider either.
+            Assert.Empty(NuGetBuildInclusion.PlayerProvidedAssemblies(
+                new[] { Ours("System.Text.Json") }, InstallRoot));
+        }
+
+        [Fact]
+        public void PlayerOnlyProvider_DoesNotPromoteOurCopyToAlways()
+        {
+            // Another package ships a player-only System.Text.Json and a player DLL references
+            // it, so it is a foreign player reference; the Editor compile only sees our copy.
+            // Classifying with the Editor intersection promoted our copy to Always (opt-in
+            // constraint dropped, duplicate assembly in players without the runtime define).
+            var playerProvided = NuGetBuildInclusion.PlayerProvidedAssemblies(
+                new[] { Theirs("System.Text.Json") }, InstallRoot);
+            var owners = new Dictionary<string, string> { ["System.Text.Json"] = "pkg.Json" };
+
+            var inclusion = NuGetBuildInclusion.Classify(
+                owners,
+                new HashSet<string> { "pkg.Json" },
+                _ => Array.Empty<string>(),
+                foreignReferences: new[] { "System.Text.Json" },
+                providedToPlayers: playerProvided.Contains);
+
+            Assert.Equal(BuildInclusion.OptIn, inclusion["System.Text.Json"]);
         }
 
         [Fact]

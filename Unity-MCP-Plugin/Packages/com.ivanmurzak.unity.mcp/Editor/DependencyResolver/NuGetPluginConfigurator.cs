@@ -118,7 +118,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     owners[name] = packageId;
                 }
             }
-            var provided = paths.ToDictionary(p => p.Key, p => UnityAssemblyResolver.Provides(p.Key, p.Value), StringComparer.OrdinalIgnoreCase);
+            // Editor exclusion uses the intersection-based Provides (issue #725); build
+            // classification below must not: a player-only provider still satisfies players.
+            var editorProvided = paths.ToDictionary(p => p.Key, p => UnityAssemblyResolver.Provides(p.Key, p.Value), StringComparer.OrdinalIgnoreCase);
 
             var references = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
             IEnumerable<string> ReferencesOf(string name)
@@ -153,8 +155,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 NuGetBuildInclusion.PackageClosure(roots, DependenciesOf),
                 ReferencesOf,
                 ForeignPlayerReferences(),
-                name => provided.TryGetValue(name, out var p) && p);
-            return paths.Select(p => new InstalledDll(p.Key, p.Value, inclusion[p.Key], provided[p.Key])).ToList();
+                // Player-provided, not editorProvided: when another package ships a player-only
+                // copy of an installed assembly and a player DLL references it, players already
+                // have a provider. Passing the Editor intersection here would promote our copy
+                // to Always, dropping the opt-in constraint and duplicating it in players.
+                UnityAssemblyResolver.ProvidesToPlayers);
+            return paths.Select(p => new InstalledDll(p.Key, p.Value, inclusion[p.Key], editorProvided[p.Key])).ToList();
         }
 
         /// <summary>
