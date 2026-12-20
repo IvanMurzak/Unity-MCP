@@ -5,7 +5,7 @@ import { generatePortFromDirectory } from './port.js';
 import { readConfig, resolveConnectionFromConfig, isCloudMode, CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE } from './config.js';
 import { readCloudAccessToken } from './cloud-credentials.js';
 import * as ui from './ui.js';
-import { findUnityProcess } from './unity-process.js';
+import { findUnityProcess, isBatchJob } from './unity-process.js';
 import { activeCommandOutput, decideLocalFallback, machineCredentialStatus, signedInButUnusableMessage } from '@baizor/gamedev-cli-core';
 import { hasLiveSessionLease } from '../lib/editor-session.js';
 import { ExitCode } from './exit-codes.js';
@@ -93,7 +93,8 @@ export interface ResolveConnectionDeps {
 
 /** An editor has the project open and no live session lease says the CLI started it. */
 function userEditorOpen(projectPath: string): boolean {
-  return findUnityProcess(projectPath) !== null && !hasLiveSessionLease(projectPath);
+  const running = findUnityProcess(projectPath);
+  return running !== null && !isBatchJob(running.commandLine) && !hasLiveSessionLease(projectPath);
 }
 
 export async function resolveConnection(
