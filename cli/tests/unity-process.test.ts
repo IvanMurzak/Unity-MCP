@@ -107,6 +107,19 @@ describe('a process list without quotes (macOS, Linux)', () => {
     expect(findUnityProcess(copy)?.pid).toBe(11);
   });
 
+  it('a non-editor process naming the project is not the editor', async () => {
+    const game = folder('Game');
+    // `ps | grep -i Unity` also lists Unity Hub and this CLI itself; either
+    // naming the project with -projectPath must not read as a running editor
+    // (open would skip its launch, run-tests would refuse the project).
+    const rows = [
+      `20 /Applications/Unity Hub.app/Contents/MacOS/Unity Hub -projectPath ${game}`,
+      `21 node /work/unity-mcp-cli/bin.js open -projectPath ${game}`,
+    ];
+    const { findUnityProcess } = await unityProcesses('linux', rows);
+    expect(findUnityProcess(game)).toBeNull();
+  });
+
   it('words of the project path are no options', async () => {
     const odd = folder('My -batchmode -quit game');
     const { isBatchModeEditor, isBatchJob } = await unityProcesses('linux', []);
