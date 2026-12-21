@@ -124,7 +124,8 @@ export function isBatchJob(commandLine: string): boolean {
 }
 
 /** The program of a command line (before its first option) is the Unity editor. */
-const UNITY_PROGRAM = /^\s*"?(?:(?:(?!\s-)[^"])*[\\/])?(?:Unity|[Uu]nity\.exe)(?=["\s]|$)/;
+// `Unity Hub` is not the editor: after the program name must come an option (or nothing), never another word.
+const UNITY_PROGRAM = /^\s*"?(?:(?:(?!\s-)[^"])*[\\/])?(?:Unity|[Uu]nity\.exe)(?=(?:["\s]+-)|["\s]*$)/;
 
 /**
  * Whether the live process `pid`, which the project's lockfile names but the process list did not match to the project, is
@@ -162,7 +163,10 @@ function listUnityProcesses(): UnityProcess[] {
   const results: UnityProcess[] = [];
 
   const add = (pid: number, commandLine: string): void => {
-    if (!Number.isFinite(pid) || pid === 0 || isAssetImportWorker(commandLine)) return;
+    // The POSIX list is `ps | grep -i Unity`, which also names Unity Hub and
+    // this CLI itself; only the editor program counts (as in lockHolderKind),
+    // or a Hub/CLI process naming the project reads as a running editor.
+    if (!Number.isFinite(pid) || pid === 0 || !UNITY_PROGRAM.test(commandLine) || isAssetImportWorker(commandLine)) return;
     const project = projectArgument(commandLine);
     if (project) results.push({ pid, projectPath: path.resolve(project), commandLine });
   };
