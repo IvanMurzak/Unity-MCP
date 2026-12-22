@@ -22,7 +22,7 @@ using Unity.AssetLibrary.Editor.API;
 using Unity.AssetLibrary.Editor.Common;
 using Unity.AssetLibrary.Editor.Content;
 using UnityEditor;
-using UnityEngine.Rendering;
+using GraphicsSettings = UnityEngine.Rendering.GraphicsSettings;
 #else
 using System;
 using System.Threading.Tasks;
