@@ -115,6 +115,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             return selection.Select(e => $"{e.Key}:{e.Value}").Where(failed.ContainsKey).Select(k => failed[k]).ToList();
         }
 
+        /// <summary>Whether every planned package is installed at its planned version (a failed extraction is logged and skipped).</summary>
+        internal static bool AllPlannedInstalled => plannedVersions.All(p => installedThisSession.TryGetValue(p.Key, out var version) && CompareVersions(version, p.Value) >= 0);
+
         static List<NuGetPackage> Dependencies(NuGetPackage package, Dictionary<string, List<NuGetPackage>> deps, Dictionary<string, string> failed)
         {
             var key = $"{package.Id}:{package.Version}";
@@ -382,6 +385,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     continue;
                 }
 
+                if (NuGetRetiredPackages.IsRetired(packageId))
+                    continue; // locked: NuGetRetiredPackages tries again
+
                 // Case 1: configured package with a stale version — delete the stale one.
                 if (requiredVersionByPackageId.TryGetValue(packageId, out var requiredVersion))
                 {
@@ -409,16 +415,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                 }
 
                 var allProvidedByUnity = entry.Dlls.All(dll =>
-                {
-                    // Strip the version tail so the lookup matches the assembly's
-                    // manifest name, not the on-disk versioned filename.
-                    if (!NuGetInstallManifest.TryParseInstalledDllName(dll, out var stem, out _) || stem == null)
-                        stem = Path.GetFileNameWithoutExtension(dll);
-                    // Same rule as NuGetPluginConfigurator.ConfigureDll: on CoreCLR editors a player-profile
-                    // reference alone does not mean the editor can load the assembly without our copy.
-                    return UnityAssemblyResolver.IsAlreadyImported(stem!)
-                        && UnityAssemblyResolver.IsResolvableInEditorRuntime(stem!, Path.Combine(installPath, dll));
-                });
+                    UnityAssemblyResolver.Provides(NuGetInstallManifest.AssemblyNameOf(dll), Path.Combine(installPath, dll)));
                 if (!allProvidedByUnity)
                     continue;
 

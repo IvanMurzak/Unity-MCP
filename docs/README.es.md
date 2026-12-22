@@ -26,7 +26,7 @@
 
 **AI Game Developer** (Unity-MCP) conecta tu agente de IA con Unity. Claude Code, Codex, Cursor, GitHub Copilot, Gemini o cualquier otro cliente [MCP](https://modelcontextprotocol.io/) puede leer y cambiar escenas, prefabs, assets y código C#, ejecutar tests y tomar capturas en el **Editor de Unity**, y llamar a herramientas que tú escribes **dentro de tu juego compilado**. Se distribuye como un paquete de Unity gratuito (`com.ivanmurzak.unity.mcp`), una herramienta de línea de comandos (`unity-mcp-cli`) y extensiones opcionales.
 
-**Estado:** [última versión](https://github.com/IvanMurzak/Unity-MCP/releases/latest) y [registro de cambios](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). El plugin y `unity-mcp-cli` comparten la misma versión. Probado y compatible con **Windows, macOS y Linux**. Requiere Unity **2022.3** o posterior; CI ejecuta tests EditMode, PlayMode y de build standalone en Unity 2022.3, 6000.0, 6000.3 y 6000.6.
+**Estado:** [última versión](https://github.com/IvanMurzak/Unity-MCP/releases/latest) y [registro de cambios](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). El plugin y `unity-mcp-cli` comparten la misma versión. Probado y compatible con **Windows, macOS y Linux**. Requiere Unity **2022.3** o posterior; CI ejecuta tests EditMode, PlayMode y de build standalone en Unity 2022.3, 6000.0, 6000.3, 6000.6 y 6000.7.
 
 ## Cómo funciona
 
@@ -51,7 +51,7 @@ El plugin registra sus herramientas en un servidor MCP; tu agente las llama a tr
 ✅ **C# y tests** — compila y ejecuta C# con Roslyn; ejecuta tests EditMode y PlayMode\
 ✅ **Skills o MCP** — genera Skills con un clic, o conéctate como cliente MCP\
 ✅ **Cualquier agente** — Claude Code, Codex, Cursor, Copilot, Gemini y otros clientes MCP\
-✅ **Runtime** — las mismas herramientas en tu juego compilado: lógica de NPC, depuración en vivo\
+✅ **Runtime** — las mismas herramientas en tu juego compilado (opcional: `UNITY_MCP_RUNTIME`): lógica de NPC, depuración en vivo\
 ✅ **Tus herramientas** — cualquier método C# se convierte en herramienta con un solo atributo `[AiTool]`\
 ✅ **CLI** — instala, abre, consulta, compila y prueba desde la terminal o CI\
 ✅ **Extensiones** — paquetes opcionales de herramientas, de Animation a Timeline
@@ -117,7 +117,7 @@ Encuentra cada prefab de enemigo sin Rigidbody y añádele uno
 | Escenas y GameObjects | `rql-query`, `rql-mutate` | *"Lista todos los GameObjects desactivados en la escena abierta"* |
 | Assets y prefabs | `rql-query`, `rql-mutate` | *"Crea un material rojo y asígnalo a todos los cubos"* |
 | Consola y estado del Editor | `rql-query` | *"¿Qué errores hay en la consola?"* |
-| C# en el Editor | `script-execute` | *"Ejecuta C# que coloque 100 árboles en puntos aleatorios del terreno"* |
+| C# en el Editor | `csharp-exec` | *"Ejecuta C# que coloque 100 árboles en puntos aleatorios del terreno"* |
 | Tests | `tests-run` | *"Ejecuta los tests EditMode y arregla lo que falle"* |
 | Capturas de pantalla | `screenshot-isolated` | *"Muéstrame el modelo del Player de frente"* |
 | Paquetes y Asset Store | `package-*`, `assetstore-*` | *"Instala Cinemachine"* |
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-Prompts, herramientas en runtime (en el juego) y un ejemplo completo: **[Herramientas propias y runtime](custom-tools.es.md)**.
+Guarda las herramientas solo para el Editor en una carpeta `Editor`; en otro sitio envuélvelas en `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, porque las builds del juego no incluyen Unity-MCP por defecto. Prompts, herramientas en runtime (en el juego) y un ejemplo completo: **[Herramientas propias y runtime](custom-tools.es.md)**.
 
 ## Configuración de clientes
 
@@ -215,7 +215,7 @@ Otros agentes y configuración manual: [Guía de instalación](installation.es.m
 ✅ **Comprobación de origen** — las solicitudes del navegador con un `Origin` no permitido se rechazan (403) en todos los modos de autenticación.\
 ✅ **Modos de autenticación** — `none` (predeterminado en local), `token` (un secreto compartido que el agente y el plugin deben enviar), `oauth` (cuenta de ai-game.dev).\
 ✅ **Relay de Cloud** — un relay sin estado: enruta las llamadas a herramientas entre tu agente y el Editor sin inspeccionar ni conservar su contenido, y no recopila conversaciones, código fuente, archivos del proyecto, assets ni datos de escenas. Registra metadatos de eventos MCP (tipo de evento, tiempos, estado, identificadores de sesión, el nombre de la herramienta, del prompt o del recurso, detalles de errores), que se usan dentro de una ventana móvil de 90 días ([Política de privacidad](https://ai-game.dev/legal/privacy)).\
-⚠️ **Sin protección** — en modo `none` cualquier proceso de tu máquina que alcance el puerto puede llamar a herramientas, y las herramientas se ejecutan con los permisos del Editor (`script-execute` ejecuta C#). Usa el modo `token` en máquinas compartidas.
+⚠️ **Sin protección** — en modo `none` cualquier proceso de tu máquina que alcance el puerto puede llamar a herramientas, y las herramientas se ejecutan con los permisos del Editor (`csharp-exec` ejecuta C#). Usa el modo `token` en máquinas compartidas.
 
 Opciones del servidor y Docker: [Servidor MCP y conexión](mcp-server.es.md).
 

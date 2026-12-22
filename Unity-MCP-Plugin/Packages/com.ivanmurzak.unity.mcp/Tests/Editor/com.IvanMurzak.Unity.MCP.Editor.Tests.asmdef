@@ -5,7 +5,8 @@
         "com.IvanMurzak.Unity.MCP.Runtime",
         "com.IvanMurzak.Unity.MCP.TestFiles",
         "com.IvanMurzak.Unity.MCP.Editor",
-        "com.IvanMurzak.Unity.MCP.DependencyResolver"
+        "com.IvanMurzak.Unity.MCP.DependencyResolver",
+        "com.IvanMurzak.Unity.MCP.Tests"
     ],
     "includePlatforms": [
         "Editor"
@@ -23,9 +24,9 @@
         "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "Microsoft.AspNetCore.SignalR.Client.dll",
         "Microsoft.AspNetCore.SignalR.Client.Core.dll",
-        "ReflectorNet.dll",
         "McpPlugin.dll",
         "McpPlugin.Common.dll",
+        "McpPlugin.Rql.dll",
         "R3.dll",
         "Rql.Contracts.dll",
         "Rql.Parser.dll",
@@ -34,7 +35,7 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_50",
+        "UNITY_MCP_DEPS_63",
         "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
     ],
     "versionDefines": [

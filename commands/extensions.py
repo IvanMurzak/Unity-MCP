@@ -17,6 +17,7 @@ NUGET_CONFIG = CORE_PACKAGE + '/Editor/DependencyResolver/NuGetConfig.cs'
 GENERATION_RE = r'public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix \+ "(\d+)";'
 VERSION_RE = r'\d+\.\d+\.\d+'
 READY_DEFINE = 'UNITY_MCP_READY'
+RUNTIME_DEFINE = 'UNITY_MCP_RUNTIME'
 # Set by Unity for an extension assembly only while the installed core is the release the extension is
 # published for (an asmdef `versionDefines` entry on the core package).
 CORE_MATCH_DEFINE = 'UNITY_MCP_CORE_MATCH'
@@ -115,9 +116,12 @@ def validate(root=ROOT):
             if name.startswith('Tests/') and name.endswith(('.cs', '.asmdef')):
                 source = (package / name).read_bytes()
                 if name.endswith('.asmdef'):
-                    # Keep migration provenance immutable. Only the new opt-out constraint is permitted;
-                    # removing its exact added bytes must recover the original test assembly definition.
-                    source = re.sub(rb',\r?\n[ \t]*"!UNITY_MCP_EXCLUDE_FROM_COMPILATION"', b'', source)
+                    # Keep migration provenance immutable. Only the opt-out constraint and the player opt-in
+                    # constraint are permitted, and the retired ReflectorNet.dll reference replaced where it stood;
+                    # undoing exactly that must recover the original test assembly definition.
+                    source = re.sub(rb',\r?\n[ \t]*"(?:!UNITY_MCP_EXCLUDE_FROM_COMPILATION|UNITY_EDITOR \|\| UNITY_MCP_RUNTIME)"',
+                                    b'', source)
+                    source = source.replace(b'"McpPlugin.Rql.dll"', b'"ReflectorNet.dll"')
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
         installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})
@@ -192,8 +196,10 @@ def bump(name, version, root=ROOT):
         print(f'{row["name"]}: {previous} -> {version}')
 
 
-def prepare(project: Path, root=ROOT):
-    """Wire all modules into one *version-specific* project; no shared Library directory."""
+def prepare(project: Path, root=ROOT, players_without_mcp=False):
+    """Wire all modules into one *version-specific* project; no shared Library directory.
+    Its players include Unity-MCP, whose player tests need it; `players_without_mcp` leaves the opt-in off, as in a
+    consumer project by default. Such a player holds only the tests of tests/player-build."""
     rows = validate(root)
     manifest_path = project / 'Packages/manifest.json'
     manifest = read(manifest_path)
@@ -254,12 +260,16 @@ def prepare(project: Path, root=ROOT):
                 raise ValueError(f'Test project is missing bundled dependency: {dll}')
     defines = {value for value in defines if not value.startswith('UNITY_MCP_DEPS_')}
     defines.update(('IVAN_MURZAK_INSTALLER_PROJECT', READY_DEFINE, 'UNITY_MCP_DEPS_' + generation))
+    defines.discard(RUNTIME_DEFINE)
+    if not players_without_mcp:
+        defines.add(RUNTIME_DEFINE)
     value = '    Standalone: ' + ';'.join(sorted(defines))
     block = re.sub(r'(?m)^    Standalone:.*$', value, block) if standalone else block + value + '\n'
     text = text[:match.start(1)] + block + text[match.end(1):]
     text = re.sub(r'(?m)^  activeInputHandler: \d+$', '  activeInputHandler: 2', text)
     settings.write_text(text, encoding='utf-8')
     shutil.copytree(root / 'tests/extensions/Editor', project / 'Assets/ExtensionIsolation', dirs_exist_ok=True)
+    shutil.copytree(root / 'tests/player-build/Runtime', project / 'Assets/PlayerBuild', dirs_exist_ok=True)
     print(f'{project.name}: prepared {len(rows)} extension packages and their installer tests')
 
 
@@ -490,6 +500,8 @@ def main():
     parser.add_argument('--core-version')
     parser.add_argument('--bump-policy', choices=['patch', 'minor'], default='patch')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--players-without-mcp', action='store_true',
+                        help='prepare: leave UNITY_MCP_RUNTIME undefined, so player builds exclude Unity-MCP')
     args = parser.parse_args()
     if args.command in ('check-published', 'settle') and args.only != 'all':
         parser.error(args.command + ' covers every extension; it takes no --only')
@@ -517,7 +529,10 @@ def main():
     elif args.command in ('prepare', 'collect-metas'):
         if not args.project:
             parser.error(args.command + ' requires --project')
-        (prepare if args.command == 'prepare' else collect_metas)(args.project.resolve())
+        if args.command == 'prepare':
+            prepare(args.project.resolve(), players_without_mcp=args.players_without_mcp)
+        else:
+            collect_metas(args.project.resolve())
     elif args.command == 'validate':
         print(f'Validated {len(validate())} independent extension packages')
     else:

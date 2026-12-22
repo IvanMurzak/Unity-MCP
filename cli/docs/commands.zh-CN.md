@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 包括每个工具的作用和输入，或详细显示单个工具（完整描述、输入、调用示例、
 其 JSON 输入 schema）。没有编辑器运行时会启动一个无界面编辑器，与 [`exec`](#exec) 相同。列表通过 MCP 读取
 （`tools/list`）并保存在项目中（已被 git 忽略），因此在编辑器关闭时 `--cached` 也能立即给出结果。
-隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。
+隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。每个工具会根据其 MCP 行为提示标记为 `[read-only]`、`[modifies]` 或 `[destructive]`（通过云端时仅有 `readOnlyHint` 和 `destructiveHint`）；隐藏的工具没有提示。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -517,7 +517,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | 否 | 覆盖服务器 URL；本地 URL 还会让新启动的编辑器启动该服务器 |
 | `--token <token>` | 否 | 覆盖 bearer 令牌 |
 
-`exec` 会调用 `script-execute` 工具，因此代码片段、`usings` 和 `include` 需要支持 Code-Exec 的插件版本。编译错误或异常会以退出码 6 退出，并指向你自己代码中的行。
+`exec` 会调用 `csharp-exec` 工具，因此代码片段、`usings` 和 `include` 需要支持 Code-Exec 的插件版本。编译错误或异常会以退出码 6 退出，并指向你自己代码中的行。
 
 > **尚未登录？** 新项目以 **Cloud** 连接模式启动。在没有登录 ai-game.dev 的情况下，`exec`、
 > `run-tool`、`compile` 和 `tools` 会改用项目的**本地** MCP 服务器（它们会在 stderr 上说明）：它们启动的编辑器
@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | 否 | `text`、`json`、`ndjson` 或 `github` |
 | `-- <args>` | 否 | 额外的编辑器参数；由 `test` 管理的参数（`-batchmode`、`-runTests`、`-quit`、...）会被拒绝 |
 
-**退出码：** `0` 全部通过（运行零个测试也算通过，但会给出警告），`8` 有测试失败，`6` 没有结论（编译
+**退出码：** `0` 全部通过，`8` 有测试失败，`6` 没有结论（`NO_TESTS_RAN`：没有运行任何测试——没有测试匹配筛选条件，或全部被
+跳过——因此什么都没有验证，消息会回显筛选条件；编译
 错误——以 `file(line,col): error CS...` 形式列出——许可证问题、崩溃，或项目**已在某个
 编辑器中打开**：第二个编辑器无法打开它，因此请改为在该编辑器上使用 `run-tool tests-run`），`14` 超时，`2` 参数
 错误。按 Ctrl+C 或取消 CI 作业也会停止编辑器。
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 
 **未成功的工具调用**（`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`）在三个 CLI 中都映射到相同的退出码

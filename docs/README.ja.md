@@ -26,7 +26,7 @@
 
 **AI Game Developer**(Unity-MCP)は、AI エージェントを Unity につなぎます。Claude Code、Codex、Cursor、GitHub Copilot、Gemini など任意の [MCP](https://modelcontextprotocol.io/) クライアントが、**Unity エディター**でシーン、プレハブ、アセット、C# コードを読み書きし、テストを実行し、スクリーンショットを撮り、**ビルドしたゲームの中**ではあなたが書いたツールを呼び出せます。無料の Unity パッケージ(`com.ivanmurzak.unity.mcp`)、コマンドラインツール(`unity-mcp-cli`)、オプション拡張として提供されます。
 
-**ステータス:** [最新リリース](https://github.com/IvanMurzak/Unity-MCP/releases/latest)と[変更履歴](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。プラグインと `unity-mcp-cli` は同じバージョンを共有します。**Windows、macOS、Linux** でテスト済み・サポート対象です。Unity **2022.3** 以降が必要です。CI は Unity 2022.3、6000.0、6000.3、6000.6 で EditMode、PlayMode、スタンドアロンビルドのテストを実行します。
+**ステータス:** [最新リリース](https://github.com/IvanMurzak/Unity-MCP/releases/latest)と[変更履歴](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。プラグインと `unity-mcp-cli` は同じバージョンを共有します。**Windows、macOS、Linux** でテスト済み・サポート対象です。Unity **2022.3** 以降が必要です。CI は Unity 2022.3、6000.0、6000.3、6000.6、6000.7 で EditMode、PlayMode、スタンドアロンビルドのテストを実行します。
 
 ## 仕組み
 
@@ -51,7 +51,7 @@
 ✅ **C# とテスト** — Roslyn で C# をコンパイル・実行。EditMode / PlayMode テストを実行\
 ✅ **Skills または MCP** — ワンクリックで Skills を生成、または MCP クライアントとして接続\
 ✅ **どのエージェントでも** — Claude Code、Codex、Cursor、Copilot、Gemini などの MCP クライアント\
-✅ **ランタイム** — ビルドしたゲーム内でも同じツール: NPC ロジック、ライブデバッグ\
+✅ **ランタイム** — ビルドしたゲーム内でも同じツール (`UNITY_MCP_RUNTIME` で有効化): NPC ロジック、ライブデバッグ\
 ✅ **独自ツール** — どの C# メソッドも `[AiTool]` 属性ひとつでツールに\
 ✅ **CLI** — ターミナルや CI からインストール、起動、クエリ、コンパイル、テスト\
 ✅ **拡張** — Animation から Timeline までのオプションツールパック
@@ -117,7 +117,7 @@ Rigidbody のない敵プレハブをすべて探して Rigidbody を追加し�
 | シーンと GameObject | `rql-query`、`rql-mutate` | *「開いているシーンで無効になっている GameObject をすべて一覧にして」* |
 | アセットとプレハブ | `rql-query`、`rql-mutate` | *「赤いマテリアルを作って、すべての立方体に割り当てて」* |
 | コンソールとエディターの状態 | `rql-query` | *「コンソールにどんなエラーが出ている?」* |
-| エディターでの C# | `script-execute` | *「テレイン上のランダムな位置に木を 100 本配置する C# を実行して」* |
+| エディターでの C# | `csharp-exec` | *「テレイン上のランダムな位置に木を 100 本配置する C# を実行して」* |
 | テスト | `tests-run` | *「EditMode テストを実行して、失敗したものを修正して」* |
 | スクリーンショット | `screenshot-isolated` | *「Player モデルを正面から見せて」* |
 | パッケージと Asset Store | `package-*`、`assetstore-*` | *「Cinemachine をインストールして」* |
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
+Editor 専用のツールは `Editor` フォルダーに置き、それ以外の場所では `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` で囲んでください (プレイヤービルドにはデフォルトで Unity-MCP が含まれません)。プロンプト、ランタイム(ゲーム内)ツール、完全な例: **[独自ツールとランタイム](custom-tools.ja.md)**。
 
 ## クライアント設定
 
@@ -215,7 +215,7 @@ tool_timeout_sec = 300
 ✅ **オリジンチェック** — 許可されていない `Origin` を持つブラウザからのリクエストは、どの認証モードでも拒否されます(403)。\
 ✅ **認証モード** — `none`(ローカルの既定)、`token`(エージェントとプラグインの両方が送信する必要がある共有シークレット 1 つ)、`oauth`(ai-game.dev アカウント)。\
 ✅ **Cloud リレー** — ステートレスなリレーです。エージェントとエディターの間でツール呼び出しを中継しますが、その内容を検査も永続化もせず、会話、ソースコード、プロジェクトファイル、アセット、シーンデータも収集しません。記録するのは MCP イベントのメタデータ(イベントの種類、タイミング、ステータス、セッション識別子、ツール・プロンプト・リソースの名前、エラーの詳細)で、ローリング方式の 90 日間の期間内で使用されます([プライバシーポリシー](https://ai-game.dev/legal/privacy))。\
-⚠️ **保護されないもの** — `none` モードでは、ポートに到達できるマシン上のどのプロセスもツールを呼び出せ、ツールはエディターの権限で実行されます(`script-execute` は C# を実行します)。共有マシンでは `token` モードを使ってください。
+⚠️ **保護されないもの** — `none` モードでは、ポートに到達できるマシン上のどのプロセスもツールを呼び出せ、ツールはエディターの権限で実行されます(`csharp-exec` は C# を実行します)。共有マシンでは `token` モードを使ってください。
 
 サーバーのオプションと Docker: [MCP サーバーと接続](mcp-server.ja.md)。
 

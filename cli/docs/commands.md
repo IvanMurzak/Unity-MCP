@@ -379,7 +379,7 @@ List the AI tools the project's Unity Editor offers — the scene, assets, tests
 extensions add — with what each does and its inputs, or show one tool in detail (full description, inputs, an example
 call, its JSON input schema). Starts a headless editor when none runs, like [`exec`](#exec). The list is read over MCP
 (`tools/list`) and saved in the project (git-ignored), so `--cached` answers instantly while the editor is closed.
-Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them.
+Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them. Each tool is marked `[read-only]`, `[modifies]` or `[destructive]` from its MCP behaviour hints (through the cloud: `readOnlyHint` and `destructiveHint` only); hidden tools have no hints.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -519,7 +519,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | No | Server URL override; a local URL also makes a newly started editor start that server |
 | `--token <token>` | No | Bearer token override |
 
-`exec` calls the `script-execute` tool, so snippets, `usings` and `include` need a plugin version with Code-Exec support. A compile error or an exception exits with code 6 and points at your own lines.
+`exec` calls the `csharp-exec` tool, so snippets, `usings` and `include` need a plugin version with Code-Exec support. A compile error or an exception exits with code 6 and points at your own lines.
 
 > **Not signed in?** A fresh project starts in **Cloud** connection mode. Without an ai-game.dev sign-in, `exec`,
 > `run-tool`, `compile` and `tools` use the project's **local** MCP server instead (they say so on stderr): an editor
@@ -558,7 +558,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` or `github` |
 | `-- <args>` | No | Extra editor arguments; the ones `test` manages (`-batchmode`, `-runTests`, `-quit`, ...) are rejected |
 
-**Exit codes:** `0` all passed (a run of zero tests passes with a warning), `8` tests failed, `6` no verdict (compile
+**Exit codes:** `0` all passed, `8` tests failed, `6` no verdict (`NO_TESTS_RAN`: no test ran — none matched the filters, or every
+one was skipped — so nothing was verified, and the message echoes the filters; compile
 errors — listed as `file(line,col): error CS...` — a license problem, a crash, or the project is **already open in an
 editor**: a second editor cannot open it, so use `run-tool tests-run` on that editor instead), `14` timeout, `2` bad
 arguments. Ctrl+C or a cancelled CI job also stops the editor.
@@ -855,7 +856,7 @@ same envelope as one line and streams progress lines (`{"type":"progress",...}`)
 ```
 
 `errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); match it, never the message.
 
 **A tool call that did not succeed** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) maps to the same exit code

@@ -32,13 +32,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.IsNotEmpty(markdown);
         }
 
-        [Test]
-        public void Markdown_ShouldContain_NodejsInstallInstructions()
+        // Windows names the .cmd launchers (npm.cmd), which PowerShell's execution policy does not block.
+        static string Launcher(string name) => Skill_Cli.IsWindows ? name + ".cmd" : name;
+
+        [TestCase(true, "npm.cmd")]
+        [TestCase(false, "npm")]
+        public void Markdown_ShouldContain_NodejsInstallInstructions(bool windows, string npm)
         {
-            var markdown = Skill_Cli.Markdown;
+            var markdown = Skill_Cli.BuildMarkdown(windows);
 
             Assert.That(markdown, Does.Contain("Node.js"));
-            Assert.That(markdown, Does.Contain("npm install -g unity-mcp-cli"));
+            Assert.That(markdown, Does.Contain(npm + " install -g unity-mcp-cli"));
+        }
+
+        [Test]
+        public void Markdown_IsThatOfTheHostPlatform()
+        {
+            Assert.AreEqual(Skill_Cli.BuildMarkdown(Skill_Cli.IsWindows), Skill_Cli.Markdown);
         }
 
         [Test]
@@ -46,11 +56,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         {
             var markdown = Skill_InitialSetup.Markdown;
 
-            Assert.That(markdown, Does.Contain("unity-mcp-cli install-plugin"));
-            Assert.That(markdown, Does.Contain("unity-mcp-cli configure"));
-            Assert.That(markdown, Does.Contain("unity-mcp-cli setup-mcp"));
-            Assert.That(markdown, Does.Contain("unity-mcp-cli setup-skills"));
-            Assert.That(markdown, Does.Contain("unity-mcp-cli open"));
+            foreach (var command in new[] { "install-plugin", "configure", "setup-mcp", "setup-skills", "open" })
+                Assert.That(markdown, Does.Contain($"{Launcher("unity-mcp-cli")} {command}"));
         }
 
         [Test]
@@ -65,7 +72,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         public void CliGuide_IsSelfContained_AndInitialSetupLinksToIt()
         {
             Assert.That(Skill_Cli.Markdown, Does.Contain("https://nodejs.org/"));
-            Assert.That(Skill_Cli.Markdown, Does.Contain("npx unity-mcp-cli"));
+            Assert.That(Skill_Cli.Markdown, Does.Contain($"{Launcher("npx")} unity-mcp-cli"));
             Assert.That(Skill_Cli.Markdown, Does.Contain("--input-file args.json"));
             Assert.That(Skill_InitialSetup.Markdown, Does.Contain("unity-cli"));
             Assert.That(Skill_InitialSetup.Markdown, Does.Not.Contain("npm install"));

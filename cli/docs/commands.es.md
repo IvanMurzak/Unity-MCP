@@ -379,7 +379,7 @@ Lista las herramientas de IA que ofrece el Editor de Unity del proyecto —la es
 instaladas— con lo que hace cada una y sus entradas, o muestra una herramienta en detalle (descripción completa, entradas, una llamada de
 ejemplo, su esquema JSON de entrada). Inicia un editor sin interfaz cuando no hay ninguno en ejecución, como [`exec`](#exec). La lista se lee por MCP
 (`tools/list`) y se guarda en el proyecto (ignorada por git), así que `--cached` responde al instante mientras el editor está cerrado.
-Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas.
+Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas. Cada herramienta se marca `[read-only]`, `[modifies]` o `[destructive]` según sus indicaciones de comportamiento MCP (a través de la nube: solo `readOnlyHint` y `destructiveHint`); las herramientas ocultas no tienen indicaciones.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -517,7 +517,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | No | Anulación de la URL del servidor; una URL local también hace que un editor recién iniciado inicie ese servidor |
 | `--token <token>` | No | Anulación del token bearer |
 
-`exec` llama a la herramienta `script-execute`, así que los fragmentos, `usings` e `include` necesitan una versión del plugin con soporte de Code-Exec. Un error de compilación o una excepción sale con el código 6 y señala tus propias líneas.
+`exec` llama a la herramienta `csharp-exec`, así que los fragmentos, `usings` e `include` necesitan una versión del plugin con soporte de Code-Exec. Un error de compilación o una excepción sale con el código 6 y señala tus propias líneas.
 
 > **¿No has iniciado sesión?** Un proyecto nuevo empieza en el modo de conexión **Cloud**. Sin haber iniciado sesión en ai-game.dev, `exec`,
 > `run-tool`, `compile` y `tools` usan en su lugar el servidor MCP **local** del proyecto (lo indican en stderr): a un editor
@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` o `github` |
 | `-- <args>` | No | Argumentos adicionales del editor; los que gestiona `test` (`-batchmode`, `-runTests`, `-quit`, ...) se rechazan |
 
-**Códigos de salida:** `0` todo superado (una ejecución con cero pruebas se supera con un aviso), `8` pruebas fallidas, `6` sin veredicto (errores de
+**Códigos de salida:** `0` todo superado, `8` pruebas fallidas, `6` sin veredicto (`NO_TESTS_RAN`: no se ejecutó ninguna prueba —ninguna
+coincide con los filtros o todas se omitieron—, así que nada quedó verificado, y el mensaje repite los filtros; errores de
 compilación —listados como `file(line,col): error CS...`—, un problema de licencia, un fallo, o el proyecto **ya está abierto en un
 editor**: un segundo editor no puede abrirlo, así que usa `run-tool tests-run` en ese editor), `14` tiempo de espera agotado, `2` argumentos
 incorrectos. Ctrl+C o un job de CI cancelado también detienen el editor.
@@ -853,7 +854,7 @@ mismo sobre como una sola línea y emite líneas de progreso (`{"type":"progress
 ```
 
 `errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); compara con él, nunca con el mensaje.
 
 **Una llamada a herramienta que no tuvo éxito** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) se asigna al mismo código de salida

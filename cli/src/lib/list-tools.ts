@@ -1,7 +1,7 @@
-// Library-safe `listTools`: the AI tools the project's Unity Editor offers, with their input schemas — read over the
-// MCP protocol itself (`tools/list` on the server's `/mcp` endpoint), plus the hidden tools (callable by name) from the
-// plugin's `unity-tool-list`. The result is cached in the project's session folder (`tools.json`, git-ignored) so an
-// agent can read it while the editor is closed. No console output, no `process.exit`.
+// Library-safe `listTools`: the AI tools the project's Unity Editor offers, with their input schemas and behaviour
+// hints — read over the MCP protocol itself (`tools/list` on the server's `/mcp` endpoint), plus the hidden tools
+// (callable by name) from the plugin's `unity-tool-list`. The result is cached in the project's session folder
+// (`tools.json`, git-ignored) so an agent can read it while the editor is closed. No console output, no `process.exit`.
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -13,11 +13,43 @@ import type { RunToolOptions, RunToolResult } from './types.js';
 
 export const TOOL_LIST_TOOL = 'unity-tool-list';
 
+const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
+
+/** The MCP behaviour hints a tool declares in `tools/list` `annotations`; a hint it does not declare is absent. */
+export type ToolAnnotations = Partial<Record<(typeof HINT_KEYS)[number], boolean>>;
+
 export interface ToolInfo {
   name: string;
   description: string;
   /** JSON Schema of the tool's input (`--input`). */
   inputSchema: Record<string, unknown>;
+  /**
+   * Behaviour hints from MCP `tools/list`, or `readOnlyHint` / `destructiveHint` from `unity-tool-list` through the cloud;
+   * absent when the tool declares none or the editor's plugin predates them (DEV-369).
+   */
+  annotations?: ToolAnnotations;
+}
+
+/** The boolean behaviour hints of a `tools/list` entry's `annotations`, or undefined when it has none. */
+export function pickAnnotations(annotations: unknown): ToolAnnotations | undefined {
+  if (typeof annotations !== 'object' || annotations === null) return undefined;
+  const picked: ToolAnnotations = {};
+  for (const key of HINT_KEYS) {
+    const value = (annotations as Record<string, unknown>)[key];
+    if (typeof value === 'boolean') picked[key] = value;
+  }
+  return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
+/**
+ * One word for what a tool does to the project, from its hints: `read-only`, `destructive` (may delete or overwrite),
+ * `modifies` (changes the project, never destroys), or undefined when it declares neither `readOnlyHint` nor
+ * `destructiveHint`. As in the MCP spec, a tool that is not read-only is destructive unless it says `destructiveHint: false`.
+ */
+export function behaviourLabel(annotations: ToolAnnotations | undefined): string | undefined {
+  if (annotations?.readOnlyHint === undefined && annotations?.destructiveHint === undefined) return undefined;
+  if (annotations.readOnlyHint === true) return 'read-only';
+  return annotations.destructiveHint === false ? 'modifies' : 'destructive';
 }
 
 export interface ToolCatalog {
@@ -78,8 +110,10 @@ export function parseMcpMessage(text: string): { result?: unknown; error?: { mes
 }
 
 /**
- * Tools from `unity-tool-list` called with descriptions and inputs: `{Name:x,Visible:true,Description:"…",Inputs:[{Name:a,
- * Description:"…"|null}]}` records, one per line. The inputs carry names and descriptions only (no types).
+ * Tools from `unity-tool-list` called with descriptions, inputs and hints: `{$type:ToolInfoWithHintsData,Name:x,Visible:true,
+ * Description:"…",Inputs:[{Name:a,Description:"…"|null}],ReadOnlyHint:true,DestructiveHint:false}` records, one per line.
+ * The inputs carry names and descriptions only (no types). A hint is `null` when the tool does not declare it; a plugin
+ * before DEV-369 ignores `includeHints` and writes `{Name:x,…,Inputs:[…]}` without `$type` and hints.
  */
 export function parseToolRecords(text: string): Array<ToolInfo & { visible: boolean }> {
   const unquote = (q: string): string => {
@@ -89,15 +123,20 @@ export function parseToolRecords(text: string): Array<ToolInfo & { visible: bool
       return q;
     }
   };
+  // `true` / `false`; `null` (undeclared) and absent (an older plugin) are dropped by pickAnnotations.
+  const hint = (value: string | undefined): unknown => (value === undefined ? undefined : JSON.parse(value));
   const result: Array<ToolInfo & { visible: boolean }> = [];
   for (const line of text.split(/\r?\n/)) {
-    const m = /^\{Name:([\w.-]+),Visible:(true|false)(?:,Description:(?:null|"((?:[^"\\]|\\.)*)"))?(?:,Inputs:\[(.*)\])?\}\s*$/.exec(line.trim());
+    const m = /^\{(?:\$type:[^,]+,)?Name:([\w.-]+),Visible:(true|false)(?:,Description:(?:null|"((?:[^"\\]|\\.)*)"))?(?:,Inputs:\[(.*)\])?(?:,ReadOnlyHint:(true|false|null))?(?:,DestructiveHint:(true|false|null))?\}\s*$/.exec(line.trim());
     if (!m) continue;
     const properties: Record<string, { description?: string }> = {};
     for (const input of (m[4] ?? '').matchAll(/\{Name:([\w.-]+),Description:(?:null|"((?:[^"\\]|\\.)*)")\}/g)) {
       properties[input[1]] = input[2] !== undefined ? { description: unquote(input[2]) } : {};
     }
-    result.push({ name: m[1], visible: m[2] === 'true', description: m[3] !== undefined ? unquote(m[3]) : '', inputSchema: { type: 'object', properties } });
+    result.push({
+      name: m[1], visible: m[2] === 'true', description: m[3] !== undefined ? unquote(m[3]) : '', inputSchema: { type: 'object', properties },
+      annotations: pickAnnotations({ readOnlyHint: hint(m[5]), destructiveHint: hint(m[6]) }),
+    });
   }
   return result;
 }
@@ -131,7 +170,7 @@ export type ListToolsResult =
 /**
  * Read the catalog from a running server. A local server is asked over MCP (`tools/list`, full input schemas). Through
  * the cloud, MCP would list the cloud's own tools (and maybe another instance's), so the editor's plugin is asked
- * instead (`unity-tool-list`: names, descriptions, input names).
+ * instead (`unity-tool-list`: names, descriptions, input names, `readOnlyHint` / `destructiveHint`).
  */
 export async function listTools(options: ListToolsOptions): Promise<ListToolsResult> {
   if (!isLoopbackUrl(options.baseUrl)) return listToolsViaPlugin(options);
@@ -155,7 +194,7 @@ export async function listTools(options: ListToolsOptions): Promise<ListToolsRes
     await init.text();
     const session = init.headers.get('mcp-session-id');
     const sessionHeaders = session ? { ...headers, 'mcp-session-id': session } : headers;
-    let tools: Array<{ name: string; description?: string; inputSchema?: Record<string, unknown> }> | undefined;
+    let tools: Array<{ name: string; description?: string; inputSchema?: Record<string, unknown>; annotations?: unknown }> | undefined;
     try {
       await fetchImpl(endpoint, { method: 'POST', headers: sessionHeaders, signal: timeout(), body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })
         .then(r => r.text()).catch(() => undefined);
@@ -178,7 +217,8 @@ export async function listTools(options: ListToolsOptions): Promise<ListToolsRes
     return {
       kind: 'success',
       catalog: {
-        tools: tools.map(t => ({ name: t.name, description: t.description ?? '', inputSchema: t.inputSchema ?? {} })).sort((a, b) => a.name.localeCompare(b.name)),
+        tools: tools.map((t): ToolInfo => ({ name: t.name, description: t.description ?? '', inputSchema: t.inputSchema ?? {}, annotations: pickAnnotations(t.annotations) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
         hidden: hidden.filter(n => !tools.some(t => t.name === n)).sort(),
         readAt: new Date().toISOString(),
       },
@@ -195,7 +235,7 @@ async function listToolsViaPlugin(options: ListToolsOptions): Promise<ListToolsR
   const invoke = options.invoke ?? runTool;
   const answer = await invoke({
     toolName: TOOL_LIST_TOOL, url: options.baseUrl, ...(options.token ? { token: options.token } : {}),
-    input: { includeDescription: true, includeInputs: 'InputsWithDescription' }, timeoutMs: options.timeoutMs ?? 30_000,
+    input: { includeDescription: true, includeInputs: 'InputsWithDescription', includeHints: true }, timeoutMs: options.timeoutMs ?? 30_000,
   });
   if (answer.kind === 'failure') return { kind: 'failure', message: answer.message, failure: answer };
   const records = parseToolRecords(readToolResponse(answer.data).text);

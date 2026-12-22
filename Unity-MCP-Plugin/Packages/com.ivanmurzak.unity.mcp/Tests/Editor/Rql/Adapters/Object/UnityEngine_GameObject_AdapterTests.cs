@@ -60,12 +60,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         [Test]
         public void StaticFlagsWritesAreUndoable()
         {
+            // Not OccluderStatic: obsolete since Unity 6000.7, and a write keeps the obsolete flags a GameObject carries.
             var ground = new GameObject("Ground");
-            GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.OccluderStatic);
+            GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.BatchingStatic);
             AssertOk(M("objects | where name == \"Ground\" | set staticFlags = [\"ContributeGI\"]"));
             Assert.AreEqual(StaticEditorFlags.ContributeGI, GameObjectUtility.GetStaticEditorFlags(ground));
             Undo.PerformUndo();
-            Assert.AreEqual(StaticEditorFlags.OccluderStatic, GameObjectUtility.GetStaticEditorFlags(ground));
+            Assert.AreEqual(StaticEditorFlags.BatchingStatic, GameObjectUtility.GetStaticEditorFlags(ground));
         }
 
         [Test]

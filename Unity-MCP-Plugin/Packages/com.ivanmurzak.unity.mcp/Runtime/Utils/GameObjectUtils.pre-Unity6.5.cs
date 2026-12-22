@@ -93,11 +93,14 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
             if (string.IsNullOrEmpty(path))
                 return null;
 
-            // If root is null, search in the active scene's root GameObjects
+            // If root is null, search in the active scene's root GameObjects (a player: in all roots)
             if (root == null)
             {
-                var rootGos = FindRootGameObjects();
                 var pathParts = path.Split('/');
+#if !UNITY_EDITOR
+                return FindByPathInRoots(pathParts);
+#else
+                var rootGos = FindRootGameObjects();
 
                 root = rootGos.FirstOrDefault(go => go.name == pathParts[0]);
                 if (root == null)
@@ -114,6 +117,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
                 }
 
                 return currentGameObject;
+#endif
             }
             else
             {
@@ -151,7 +155,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
                         return rootGo;
 
                     // Search recursively in children
-                    var found = FindByNameRecursive(rootGo, name);
+                    var found = FindByNameRecursive(rootGo.transform, name);
                     if (found != null)
                         return found;
                 }
@@ -165,18 +169,20 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Utils
                     return root;
 
                 // Search recursively in children
-                return FindByNameRecursive(root, name);
+                return FindByNameRecursive(root.transform, name);
             }
         }
 
-        private static GameObject? FindByNameRecursive(GameObject parent, string name)
+        // By index and over Transforms: a foreach allocates an enumerator per object and child.gameObject a wrapper.
+        private static GameObject? FindByNameRecursive(Transform parent, string name)
         {
-            foreach (Transform child in parent.transform)
+            for (var i = 0; i < parent.childCount; i++)
             {
+                var child = parent.GetChild(i);
                 if (child.name == name)
                     return child.gameObject;
 
-                var found = FindByNameRecursive(child.gameObject, name);
+                var found = FindByNameRecursive(child, name);
                 if (found != null)
                     return found;
             }

@@ -3,12 +3,12 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
 import { generatePortFromDirectory } from '../utils/port.js';
-import { findUnityProcess } from '../utils/unity-process.js';
+import { findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
 import { probe, type ProbeResult } from '../utils/probe.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
-import { awaitingInputError, describeDialog, isBatchModeEditor } from '../utils/awaiting-input.js';
+import { awaitingInputError, describeDialog } from '../utils/awaiting-input.js';
 
 interface StatusOptions {
   path?: string;
@@ -56,14 +56,16 @@ export const statusCommand = new Command('status')
 
     // 1. Unity process detection
     const proc = findUnityProcess(projectPath);
+    // A build, a test run or a headless editor: it has the project, but no window a person could use.
+    const batchMode = proc !== null && isBatchModeEditor(proc.commandLine);
     if (human) {
       ui.heading('Unity Editor Process');
-      if (proc) ui.success(`Unity is running (PID: ${proc.pid})`);
+      if (proc) ui.success(`Unity is running${batchMode ? ' in batch mode, without a window' : ''} (PID: ${proc.pid})`);
       else ui.warn('Unity is not running with this project');
     }
 
     // 2. Modal dialogs: a dialog blocks every tool call until a human answers it.
-    const listed = proc && !isBatchModeEditor(proc.commandLine) ? await listEditorDialogs([proc.pid]) : undefined;
+    const listed = proc && !batchMode ? await listEditorDialogs([proc.pid]) : undefined;
     if (listed?.kind === 'error') out.warn(`Could not check the editor for modal dialogs: ${listed.message}`);
     const dialogs: EditorDialog[] = listed?.kind === 'ok' ? listed.dialogs : [];
     if (human && dialogs.length > 0) {
@@ -111,7 +113,7 @@ export const statusCommand = new Command('status')
     const configOk = configResult ? configResult.ok : localOk;
     const data = {
       projectPath,
-      editor: proc ? { running: true, pid: proc.pid } : { running: false },
+      editor: proc ? { running: true, pid: proc.pid, ...(batchMode ? { batchMode: true } : {}) } : { running: false },
       dialogs: listed === undefined ? [] : listed.kind === 'ok' ? dialogs : null,
       ...(listed && listed.kind !== 'ok' ? { dialogDetection: listed.kind === 'unsupported' ? 'unsupported-platform' : listed.message } : {}),
       servers: [

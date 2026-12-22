@@ -17,7 +17,7 @@
 | **RQL / Mutate** | `rql-mutate` | نمایان | تغییر داده‌های ویرایشگر یا فراخوانی عملیات ویرایشگر، مثلاً `editor \| call CreateGameObject({name: "Ground", primitive: "Plane"})`. |
 | **RQL / Schema** | `rql-schema` | نمایان | توصیف منابع، نوع‌ها، اعضا و فراخوانی‌ها؛ `rql-schema "guide:<topic>"` یک راهنما چاپ می‌کند. |
 
-منابع RQL: `scenes`، `roots`، `objects` (هر GameObject در صحنه‌های بارگذاری‌شده)، `selection`، `prefab` (پریفبی که در prefab mode باز است)، `editor` (ساخت GameObjectها، متریال‌ها، پوشه‌ها و صحنه‌ها؛ باز کردن و ذخیره صحنه‌ها و پریفب‌ها؛ کپی، جابه‌جایی و حذف assetها؛ اجرای آیتم‌های منو)، `settings`، `console` (ورودی‌های ثبت‌شده لاگ ویرایشگر)، `shaders`، `componentTypes`، `tests`، `testResults`، `profiler`، `lighting`، `assetStore` (بسته‌های Asset Store که مالک آن‌ها هستید و دانلود کرده‌اید، همراه با import؛ وقتی ویرایشگر از حساب خارج شده باشد، `SignIn()` صفحه ورود Unity را برای کاربر باز می‌کند). assetها با مسیر و به‌کمک `unity.asset("Assets/…")` آدرس‌دهی می‌شوند.
+منابع RQL: `scenes`، `roots`، `objects` (هر GameObject در صحنه‌های بارگذاری‌شده)، `selection`، `prefab` (پریفبی که در prefab mode باز است)، `editor` (ساخت GameObjectها، متریال‌ها، پوشه‌ها و صحنه‌ها؛ باز کردن و ذخیره صحنه‌ها و پریفب‌ها؛ کپی، جابه‌جایی و حذف assetها؛ اجرای آیتم‌های منو)، `settings`، `console` (آنچه پنجره Console در Unity نشان می‌دهد، از جمله خطاهایی که پیش از شروع پلاگین ثبت شده‌اند، به‌همراه لاگ ثبت‌شده ویرایشگر)، `shaders`، `componentTypes`، `tests`، `testResults`، `profiler`، `lighting`، `assetStore` (بسته‌های Asset Store که مالک آن‌ها هستید و دانلود کرده‌اید، همراه با import؛ وقتی ویرایشگر از حساب خارج شده باشد، `SignIn()` صفحه ورود Unity را برای کاربر باز می‌کند). assetها با مسیر و به‌کمک `unity.asset("Assets/…")` آدرس‌دهی می‌شوند.
 
 ## 📸 اسکرین‌شات‌ها
 | ابزار | شناسه | پیش‌فرض | توضیحات |
@@ -32,7 +32,7 @@
 ## 📜 اسکریپت‌نویسی و تست‌ها
 | ابزار | شناسه | پیش‌فرض | توضیحات |
 | :--- | :--- | :--- | :--- |
-| **Script / Execute** | `script-execute` | نمایان | کامپایل و اجرای پویای کد C# با استفاده از Roslyn. |
+| **C# / Execute** | `csharp-exec` | نمایان | کامپایل و اجرای پویای کد C# با استفاده از Roslyn. شناسهٔ قدیمی `script-execute` همچنان اجرا می‌شود (نام مستعار پنهان). |
 | **Script / Read** | `script-read` | پنهان | خواندن محتوای یک فایل اسکریپت. |
 | **Script / Update or Create** | `script-update-or-create` | پنهان | به‌روزرسانی یا ساخت یک فایل اسکریپت با کد C# داده‌شده. |
 | **Script / Delete** | `script-delete` | پنهان | حذف فایل(های) اسکریپت. |

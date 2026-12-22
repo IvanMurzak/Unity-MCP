@@ -65,11 +65,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
         [Test]
         public void DataScriptableObjectsAreValuesEditorOnesAreNot()
         {
-            Assert.IsTrue(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(DataFieldPopulationTestScriptableObject)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(ScriptableObject)), "abstract in practice: no data");
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(EditorWindow)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(SceneView)));
-            Assert.IsFalse(UnityEngine_Object_Adapter.IsDataScriptableObject(typeof(GameObject)));
+            Assert.IsTrue(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(DataFieldPopulationTestScriptableObject)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(ScriptableObject)), "abstract in practice: no data");
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(EditorWindow)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(SceneView)));
+            Assert.IsFalse(UnityEngine_Object_EditorAdapter.IsDataScriptableObject(typeof(GameObject)));
         }
 
         // RQL 0.3.0: a host array (another member's value) converts element by element into a typed List<T> member; before,
@@ -133,6 +133,49 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.EditorApi
             var all = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 #endif
             Assert.AreEqual(1, all.Length, "no GameObject was built");
+        }
+
+        private class EngineClasses
+        {
+            public object? any;
+            public Ping? ping;
+            public ILogger? logger;
+            public YieldInstruction? wait;
+            public System.Collections.Generic.List<UnityEditor.IMGUI.Controls.AdvancedDropdownItem>? items;
+            public MultilineAttribute? lines;
+        }
+
+        // RQL builds classes through constructors, while a mutation is only planned too; an engine class's may act on the engine.
+        [Test]
+        public void AnEngineClassIsNotBuiltThroughItsConstructor([Values] bool dryRun)
+        {
+            var target = new EngineClasses();
+            RqlUnity.Engine.AddSource("engineClasses", () => target);
+            try
+            {
+                foreach (var (write, name) in new[]
+                {
+                    ("ping = {address: \"127.0.0.1\"}", "Ping"),
+                    ("logger = {$type: \"Logger\", logHandler: null}", "Logger"),
+                    ("wait = {$type: \"UnityEngine.WaitForSeconds\", seconds: 3}", "WaitForSeconds"),
+                    ("items = [{name: \"n\"}]", "AdvancedDropdownItem"),
+                })
+                    AssertFails(RqlUnity.Mutate("engineClasses | set " + write, dryRun: dryRun), "coercion-failed",
+                        name + " is an engine object and cannot be built from an object literal; its constructors take arguments and may act on the engine, so only C# code creates one");
+                Assert.IsNull(target.ping);
+                Assert.IsNull(target.logger);
+                Assert.IsNull(target.wait);
+                Assert.IsNull(target.items);
+
+                // An object member takes the literal itself: "$type" builds nothing there.
+                AssertOk(RqlUnity.Mutate("engineClasses | set any = {$type: \"UnityEngine.Ping\", address: \"127.0.0.1\"}", dryRun: dryRun));
+                Assert.IsNotInstanceOf<Ping>(target.any);
+
+                // One with a parameterless constructor too only stores its arguments, whichever constructor builds it.
+                AssertOk(RqlUnity.Mutate("engineClasses | set lines = {lines: 5}", dryRun: dryRun));
+                Assert.AreEqual(dryRun ? (int?)null : 5, target.lines?.lines);
+            }
+            finally { RqlUnity.Reset(); }
         }
 
         [Test]

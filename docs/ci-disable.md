@@ -54,3 +54,7 @@ This excludes MCP C# source assemblies. It does not uninstall UPM packages, remo
 or delete/disable precompiled DLLs shared with other packages. Removing the symbol restores normal
 compilation. Switching modes can invalidate Unity's compilation cache; keep separate CI cache keys
 for excluded and normal jobs. The environment variable from option 1 is unnecessary in this mode.
+
+## Player builds
+
+Player builds contain no Unity-MCP code or DLLs unless `UNITY_MCP_RUNTIME` is defined for them (see [Custom tools and runtime](custom-tools.md)), so a CI job that builds the game needs neither option above. The NuGet DLLs in `Assets/Plugins/NuGet` follow the define through their import settings, which the plugin writes when the Editor loads the project outside CI. After updating the plugin, open the project in the Editor once and commit the changed `Assets/Plugins/NuGet/*.meta` files; until then a CI build still packs those DLLs, and its log warns about it.

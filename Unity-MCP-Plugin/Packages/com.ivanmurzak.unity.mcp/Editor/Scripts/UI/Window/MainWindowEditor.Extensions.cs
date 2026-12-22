@@ -88,7 +88,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     ("navigation-agent-set-destination","Set a NavMeshAgent's destination"),
                     ("navigation-list",                 "List NavMeshSurfaces and NavMeshAgents"),
                     ("navigation-get",                  "Serialize any NavMesh component"),
-                    ("navigation-modify",               "Modify any NavMesh component via ReflectorNet"),
+                    ("navigation-modify",               "Modify any NavMesh component through rql-mutate"),
                 }
             ),
             new(
@@ -128,7 +128,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     ("splines-set-knot",         "Set a knot's position, tangents, and rotation"),
                     ("splines-set-tangent-mode", "Set a knot's tangent mode"),
                     ("splines-evaluate",         "Evaluate position/tangent/up along a spline"),
-                    ("splines-modify",           "Modify any Splines component via ReflectorNet"),
+                    ("splines-modify",           "Modify any Splines component through rql-mutate"),
                 }
             ),
             new(
@@ -170,7 +170,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     ("timeline-track-add",      "Add Animation/Activation/Audio/Signal/Control tracks"),
                     ("timeline-clip-add",       "Add clips to a track with start and duration"),
                     ("timeline-director-bind",  "Bind a TimelineAsset to a scene PlayableDirector"),
-                    ("timeline-modify",         "Modify any Timeline object via ReflectorNet"),
+                    ("timeline-modify",         "Modify any Timeline object through rql-mutate"),
                 }
             ),
         };

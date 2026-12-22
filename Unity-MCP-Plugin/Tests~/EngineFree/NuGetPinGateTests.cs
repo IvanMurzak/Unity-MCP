@@ -271,10 +271,9 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
 
         [Theory]
         [InlineData("com.IvanMurzak.McpPlugin")]
-        [InlineData("com.IvanMurzak.ReflectorNet")]
         public void PinnedPackageVersions_MatchNuGetConfig(string packageId)
         {
-            // EngineFree.csproj consumes McpPlugin/ReflectorNet from NuGet, so it is a pin location the
+            // EngineFree.csproj consumes McpPlugin from NuGet, so it is a pin location the
             // release train must bump alongside NuGetConfig.Packages. A missed bump would leave this
             // suite compiling the plugin's sources against the PREVIOUS framework DLLs while every other
             // signal says the pin moved — the failure would be silent and the green run misleading.

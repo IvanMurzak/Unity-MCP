@@ -62,6 +62,17 @@ namespace com.IvanMurzak.Unity.MCP
             return built;
         }
 
+        /// <summary>
+        /// The runtime tools' data layer: RQL over the live game (<see cref="Runtime.Rql.RqlRuntime"/>), so a tool takes
+        /// and returns RQL values (Vector3 as [x, y, z], a GameObject as unity.find("Name"), a class as {member: value}) in a
+        /// player as in the Editor. Setting it re-lists the tools (OnToolsUpdated).
+        /// </summary>
+        protected override void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
+        {
+            base.ApplyConfigToMcpPlugin(mcpPlugin);
+            Runtime.Rql.RqlRuntime.Binding.Install(mcpPlugin.McpManager.ToolManager, unityConnectionConfig.ToolTextEscaping);
+        }
+
         public override void Dispose()
         {
             DecrementSingletonCount();

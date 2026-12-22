@@ -57,12 +57,11 @@ namespace com.IvanMurzak.Unity.MCP
                 loggerProvider: loggerProvider,
                 configure: builder =>
                 {
-                    builder.WithConfig(config =>
+                    builder.WithConfig(UnitySkillFileGenerator.ApplySkillMetadata);
+                    builder.WithSkillFileGenerator(new UnitySkillFileGenerator(loggerProvider?.CreateLogger(nameof(UnitySkillFileGenerator)))
                     {
-                        config.SkillMetadata["generated-by"] = "unity-mcp";
-                        config.SkillMetadata["ai-game-dev"] = "exclude";
+                        HiddenAliases = UnityMcpPlugin.RenamedTools.Keys
                     });
-                    builder.WithSkillFileGenerator(new UnitySkillFileGenerator(loggerProvider?.CreateLogger(nameof(UnitySkillFileGenerator))));
                 }
             ));
             stopwatch.Stop();
@@ -85,16 +84,17 @@ namespace com.IvanMurzak.Unity.MCP
             return this;
         }
 
+        protected override Runtime.Rql.UnityRqlHost ValueHost => Editor.Rql.RqlUnity.Host;
+
         protected override void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
         {
             base.ApplyConfigToMcpPlugin(mcpPlugin);
-            ApplyToolFormat(mcpPlugin);
+            ApplyToolBinding(mcpPlugin);
         }
 
-        /// <summary>The tools' data layer from the config (RQL or ReflectorNet). Setting it re-lists the tools (OnToolsUpdated).</summary>
-        internal void ApplyToolFormat(IMcpPlugin mcpPlugin) =>
-            Editor.Rql.ToolFormat.RqlToolBinding.Apply(mcpPlugin.McpManager.ToolManager,
-                unityConnectionConfig.ToolFormat, unityConnectionConfig.ToolTextEscaping);
+        /// <summary>RQL as the tools' data layer, with the configured escaping. Setting it re-lists the tools (OnToolsUpdated).</summary>
+        internal void ApplyToolBinding(IMcpPlugin mcpPlugin) =>
+            Editor.Rql.ToolFormat.RqlToolBinding.Apply(mcpPlugin.McpManager.ToolManager, unityConnectionConfig.ToolTextEscaping);
 
         public void DisposeMcpPluginInstance()
         {

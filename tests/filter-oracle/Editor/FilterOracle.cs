@@ -194,6 +194,12 @@ namespace com.IvanMurzak.Unity.MCP.FilterOracle
             if (!IsIdle())
             {
                 idleTicks = 0;
+                // A compile or an import (a cold Library compiles once more after the start) is not a teardown.
+                if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+                {
+                    lastProgress = EditorApplication.timeSinceStartup;
+                    return;
+                }
                 if (silentFor > Tool_Tests.TeardownTimeout.TotalSeconds)
                     Stop($"Unity did not finish a run's teardown in {Tool_Tests.TeardownTimeout.TotalSeconds:0} s");
                 return;

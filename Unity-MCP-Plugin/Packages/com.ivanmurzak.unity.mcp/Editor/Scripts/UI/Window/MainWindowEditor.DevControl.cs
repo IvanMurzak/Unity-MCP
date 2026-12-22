@@ -179,7 +179,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         /// <summary>
         /// DEV-ONLY: select an AI agent by its registry agent-id (preferred, stable) or its visible
         /// display NAME — sets the DropdownField value and dispatches its change event so the window runs
-        /// its real persist (PlayerPrefs) + reload-agent-UI path. Returns false when no agent matches.
+        /// its real persist (EditorPrefs) + reload-agent-UI path. Returns false when no agent matches.
         /// </summary>
         internal bool DevSelectAgent(string idOrName)
         {

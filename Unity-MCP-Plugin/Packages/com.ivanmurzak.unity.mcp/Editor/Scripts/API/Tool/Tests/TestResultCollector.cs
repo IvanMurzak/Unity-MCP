@@ -63,6 +63,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
         /// <summary>RQL stages applied to the results (tests-run 'result'); empty = the structured response.</summary>
         public static SessionStateString ResultQuery = new("Unity_MCP_TestRunner_ResultQuery");
 
+        /// <summary>The run's selection as the agent gave it (Tool_Tests.DescribeSelection), echoed by an empty run's answer.</summary>
+        public static SessionStateString RunSelection = new("Unity_MCP_TestRunner_RunSelection");
+
         public TestResultCollector()
         {
             int newCount = System.Threading.Interlocked.Increment(ref counter);
@@ -166,7 +169,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
                 ResponseCallTool response;
                 try
                 {
-                    var emptyRunError = EmptyRunError(_summary.TotalTests, result.TestStatus);
+                    var emptyRunError = EmptyRunError(_summary, result.TestStatus, RunSelection.Value, _results);
                     if (emptyRunError != null)
                         response = ResponseCallValueTool<TestRunResponse>.Error(emptyRunError);
                     else if (string.IsNullOrWhiteSpace(resultQuery) == false)
@@ -227,13 +230,27 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
         }
 
         /// <summary>
-        /// The error for a run Unity finished without running a single test, else null: the filter check before the run
-        /// should refuse such filters, and an empty run must never read as a result.
+        /// The error for a run that executed no test, else null: Unity ran none (the filter check before the run should
+        /// refuse such filters), or every test it ran was skipped or ignored. Either way nothing was verified, and an empty
+        /// run must never read as a pass; the answer echoes <paramref name="selection"/> so the agent can correct it.
         /// </summary>
-        internal static string? EmptyRunError(int totalTests, TestStatus runStatus)
-            => totalTests == 0 && runStatus != TestStatus.Failed
-                ? "Unity ran no tests: the filters select no test in its test tree."
-                : null;
+        internal static string? EmptyRunError(TestSummaryData summary, TestStatus runStatus, string selection, IReadOnlyList<TestResultData> results)
+        {
+            if (summary.PassedTests + summary.FailedTests > 0 || runStatus == TestStatus.Failed)
+                return null;
+            if (string.IsNullOrEmpty(selection))
+                selection = "the selected tests";
+            if (summary.SkippedTests == 0)
+                return $"{Tool_Tests.NoTestsRanPrefix}: Unity ran no test for {selection}. Check the filters.";
+
+            const int maxReasons = 5;
+            var reasons = results
+                .Where(r => r.Status == TestResultStatus.Skipped)
+                .Take(maxReasons)
+                .Select(r => "\n- " + (string.IsNullOrEmpty(r.Message) ? r.Name : $"{r.Name}: {r.Message}"));
+            return $"{Tool_Tests.NoTestsRanPrefix}: all {summary.SkippedTests} test(s) of {selection} were skipped or ignored." +
+                string.Concat(reasons);
+        }
 
         /// <summary><paramref name="message"/> plus the last errors logged during the run: Unity's message alone names no cause.</summary>
         internal static string RunErrorMessage(string message, IReadOnlyList<TestLogEntry> logs)

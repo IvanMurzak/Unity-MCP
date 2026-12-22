@@ -163,9 +163,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             Debug.Log("Update preferences have been reset.");
         }
 
-        [MenuItem("Tools/AI Game Developer/Debug/Serialization Check", priority = 2002)]
-        public static void ShowSerializationCheck() => SerializationCheckWindow.ShowWindow();
-
         [MenuItem("Tools/AI Game Developer/Reset Config", priority = 2020)]
         public static void ResetConfig()
         {

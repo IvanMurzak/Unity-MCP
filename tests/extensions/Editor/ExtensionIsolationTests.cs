@@ -88,7 +88,8 @@ namespace UnityMcp.Monorepo.Tests
         const string Prefix = "com.ivanmurzak.unity.mcp.";
         readonly string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
-        [Test]
+        // 31+ separate compiler processes: 60 to 200 s, depending on the runner (the default limit is 180 s).
+        [Test, Timeout(600000)]
         public void AllExtensionAssembliesCompileWithoutUndeclaredPackages()
         {
             var packages = PackageInfo.GetAllRegisteredPackages().ToDictionary(p => p.name);

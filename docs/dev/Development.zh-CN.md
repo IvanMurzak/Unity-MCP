@@ -239,11 +239,10 @@ graph LR
    - 基于队列在 Unity 的 Update 循环中执行
    - 对于线程安全的 MCP 操作执行至关重要
 
-3. **Unity 类型序列化** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/)、[Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - Unity 类型的自定义 JSON 序列化（GameObject、Component、Transform、Vector3、Quaternion 等）
-   - 将 Unity 对象转换为引用格式（`GameObjectRef`、`ComponentRef`），并跟踪 instanceID
-   - 与 ReflectorNet 集成，用于对象自省和组件序列化
-   - 为 MCP 协议类型定义提供 JSON Schema
+3. **工具值：RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - 工具的 schema、参数和结果都是 RQL 值（`RqlToolBinding`），在编辑器和游戏构建中都是如此
+   - Unity 类型（GameObject、Component、Transform、Vector3、Color、Scene 等）的类型适配器由编辑器和播放器共享；编辑器额外添加 Undo、预制体和资源成员
+   - McpPlugin 调用工具方法；`UnityRqlHost` 向其 RQL 层（McpPlugin.Rql）描述 Unity
 
 4. **日志与诊断** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)、[Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - 将 Microsoft.Extensions.Logging 桥接到带有颜色编码级别的 Unity 控制台
@@ -484,7 +483,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # 运行测试
 
-测试覆盖三种模式，跨四个 Unity 版本（2022.3、6000.0、6000.3、6000.6）和两种操作系统（Windows、Ubuntu）——共 24 种组合。
+测试覆盖三种模式，跨五个 Unity 版本（2022.3、6000.0、6000.3、6000.6、6000.7）和两种操作系统（Windows、Ubuntu）——共 30 种组合。
 
 ## 本地运行
 
@@ -572,7 +571,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **版本检查** - 从 [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) 提取版本。正式运行若不在 `main` 上或发布标签已存在则失败；dry run 仅警告并继续
 2. **构建 Unity Installer** - 测试并导出 Unity 包安装程序（`AI-Game-Dev-Installer.unitypackage`）
 4. **Unity 插件测试** - 跨以下组合运行全面测试：
-   - 4 个 Unity 版本：`2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`
+   - 6 个 Unity 版本：`2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`、`6000.7.0f1`、`7000.0.0b1`
    - 3 种测试模式：`editmode`、`playmode`、`standalone`
    - 2 种操作系统：`windows-latest`、`ubuntu-latest`
    - 合计：**18 种测试矩阵组合**

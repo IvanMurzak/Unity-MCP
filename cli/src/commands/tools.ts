@@ -6,7 +6,7 @@ import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnecti
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
-import { describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';
+import { behaviourLabel, describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';
 import { canStartEditor, classifyEditorFailure } from './run-tool-builder.js';
 import { parsePositiveIntFlag } from './open.js';
 
@@ -35,10 +35,12 @@ function exampleInput(tool: ToolInfo): string {
 
 function printCatalog(catalog: ToolCatalog, tools: ToolInfo[], source: string): void {
   console.log(`AI tools of the Unity Editor (${source}).`);
-  console.log('Details of one: unity-mcp-cli tools <name>. Call one: unity-mcp-cli run-tool <name> --input \'<json>\'.\n');
+  console.log('Details of one: unity-mcp-cli tools <name>. Call one: unity-mcp-cli run-tool <name> --input \'<json>\'.');
+  console.log('[read-only] never changes the project; [modifies] changes it; [destructive] may delete or overwrite (MCP tool hints).\n');
   const width = Math.max(...tools.map(t => t.name.length), 8);
   for (const t of tools) {
-    console.log(`  ${t.name.padEnd(width)}  ${summary(t.description)}`);
+    const label = behaviourLabel(t.annotations);
+    console.log(`  ${t.name.padEnd(width)}  ${label ? `[${label}] ` : ''}${summary(t.description)}`);
     const inputs = describeInputs(t.inputSchema).map(i => i.split(' — ')[0]);
     if (inputs.length > 0) console.log(`  ${' '.repeat(width)}  inputs: ${inputs.join(', ')}`);
   }
@@ -50,6 +52,10 @@ function printCatalog(catalog: ToolCatalog, tools: ToolInfo[], source: string): 
 function printTool(tool: ToolInfo): void {
   console.log(`${tool.name}\n`);
   console.log(tool.description.trim());
+  if (tool.annotations) {
+    const hints = Object.entries(tool.annotations).map(([key, value]) => `${key}=${value}`).join(', ');
+    console.log(`\nBehaviour: ${behaviourLabel(tool.annotations) ?? 'not declared'} (${hints})`);
+  }
   const inputs = describeInputs(tool.inputSchema);
   console.log(`\nInputs (* = required):${inputs.length === 0 ? ' none' : ''}`);
   for (const i of inputs) console.log(`  ${i}`);
