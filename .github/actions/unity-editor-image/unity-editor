@@ -1,0 +1,2 @@
+#!/bin/bash
+xvfb-run -ae /dev/stdout "$UNITY_PATH/Editor/Unity" -batchmode "$@"

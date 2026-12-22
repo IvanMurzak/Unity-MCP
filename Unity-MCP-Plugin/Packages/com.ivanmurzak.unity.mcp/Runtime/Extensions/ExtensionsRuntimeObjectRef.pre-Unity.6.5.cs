@@ -14,7 +14,7 @@ using AIGD;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
 {
-    public static class ExtensionsRuntimeObjectRef
+    public static partial class ExtensionsRuntimeObjectRef
     {
         public static UnityEngine.Object? FindObject(this ObjectRef? objectRef)
         {
@@ -30,8 +30,10 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Extensions
                 return UnityEditor.EditorUtility.InstanceIDToObject(objectRef.InstanceID);
 #endif
             }
-#endif
             return null;
+#else
+            return objectRef.FindInPlayer(typeof(UnityEngine.Object), out _);
+#endif
         }
         public static ObjectRef? ToObjectRef(this UnityEngine.Object? obj)
         {

@@ -28,7 +28,7 @@
 
 ‏**AI Game Developer** (Unity-MCP) يربط وكيل الذكاء الاصطناعي الخاص بك بـ Unity. يستطيع Claude Code أو Codex أو Cursor أو GitHub Copilot أو Gemini أو أي عميل [MCP](https://modelcontextprotocol.io/) آخر قراءة المشاهد والـ prefabs والأصول وشيفرة C# وتعديلها، وتشغيل الاختبارات والتقاط لقطات الشاشة في **محرر Unity**، واستدعاء أدوات تكتبها أنت **داخل لعبتك المُصرَّفة**. يأتي في صورة حزمة Unity مجانية (`com.ivanmurzak.unity.mcp`) وأداة سطر أوامر (`unity-mcp-cli`) وإضافات اختيارية.
 
-**الحالة:** [أحدث إصدار](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و[سجل التغييرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). تشترك الإضافة و`unity-mcp-cli` في رقم إصدار واحد. مُختبَر ومدعوم على **Windows وmacOS وLinux**. يتطلب Unity **2022.3** أو أحدث؛ وتشغّل CI اختبارات EditMode وPlayMode واختبارات البناء المستقل (standalone) على Unity 2022.3 و6000.0 و6000.3 و6000.6.
+**الحالة:** [أحدث إصدار](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و[سجل التغييرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). تشترك الإضافة و`unity-mcp-cli` في رقم إصدار واحد. مُختبَر ومدعوم على **Windows وmacOS وLinux**. يتطلب Unity **2022.3** أو أحدث؛ وتشغّل CI اختبارات EditMode وPlayMode واختبارات البناء المستقل (standalone) على Unity 2022.3 و6000.0 و6000.3 و6000.6 و6000.7.
 
 ## كيف يعمل
 
@@ -53,7 +53,7 @@
 ‏✅ ‏**C# والاختبارات** — صرّف C# وشغّله عبر Roslyn؛ شغّل اختبارات EditMode وPlayMode\
 ‏✅ ‏**Skills أو MCP** — ولّد Skills بنقرة واحدة، أو اتصل كعميل MCP\
 ‏✅ ‏**أي وكيل** — Claude Code وCodex وCursor وCopilot وGemini وعملاء MCP آخرون\
-‏✅ ‏**Runtime** — الأدوات نفسها داخل لعبتك المبنية: منطق الشخصيات، تصحيح مباشر\
+‏✅ ‏**Runtime** — الأدوات نفسها داخل لعبتك المبنية (اختياري: `UNITY_MCP_RUNTIME`): منطق الشخصيات، تصحيح مباشر\
 ‏✅ ‏**أدواتك الخاصة** — أي دالة C# تصبح أداة بسمة واحدة `[AiTool]`\
 ‏✅ ‏**CLI** — ثبّت وافتح واستعلم وصرّف واختبر من الطرفية أو CI\
 ‏✅ ‏**الإضافات** — حزم أدوات اختيارية، من Animation إلى Timeline
@@ -135,7 +135,7 @@ https://github.com/user-attachments/assets/228baf4d-4f00-4dce-939d-fb985ebdd8dd
 | المشاهد وكائنات GameObject | `rql-query`، `rql-mutate` | *«اعرض كل GameObject معطّل في المشهد المفتوح»* |
 | الأصول والـ prefabs | `rql-query`، `rql-mutate` | *«أنشئ مادة حمراء وطبّقها على كل المكعبات»* |
 | الكونسول وحالة المحرر | `rql-query` | *«ما الأخطاء الموجودة في الكونسول؟»* |
-| ‏C# في المحرر | `script-execute` | *«شغّل كود C# يضع 100 شجرة في نقاط عشوائية على التضاريس»* |
+| ‏C# في المحرر | `csharp-exec` | *«شغّل كود C# يضع 100 شجرة في نقاط عشوائية على التضاريس»* |
 | الاختبارات | `tests-run` | *«شغّل اختبارات EditMode وأصلح ما يفشل»* |
 | لقطات الشاشة | `screenshot-isolated` | *«أرني نموذج Player من الأمام»* |
 | الحزم وAsset Store | `package-*`، `assetstore-*` | *«ثبّت Cinemachine»* |
@@ -178,7 +178,7 @@ public class Tool_Score
 
 <div dir="rtl">
 
-الموجّهات وأدوات وقت التشغيل (داخل اللعبة) ومثال كامل: **[الأدوات المخصصة ووقت التشغيل](custom-tools.ar.md)**.
+أبقِ أدوات المحرر فقط في مجلد `Editor`؛ وفي غيره ضعها داخل `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`، لأن نسخ اللعبة المبنية لا تتضمن Unity-MCP افتراضيًا. الموجّهات وأدوات وقت التشغيل (داخل اللعبة) ومثال كامل: **[الأدوات المخصصة ووقت التشغيل](custom-tools.ar.md)**.
 
 ## إعداد العملاء
 
@@ -245,7 +245,7 @@ tool_timeout_sec = 300
 ‏✅ ‏**التحقق من Origin** — تُرفض طلبات المتصفح ذات `Origin` غير المسموح (403) في كل أوضاع المصادقة.\
 ‏✅ ‏**أوضاع المصادقة** — `none` (الافتراضي محليًا)، و`token` (سرّ مشترك واحد يجب أن يرسله الوكيل والإضافة كلاهما)، و`oauth` (حساب ai-game.dev).\
 ‏✅ ‏**الـ relay السحابي** — relay عديم الحالة (stateless): يوجّه استدعاءات الأدوات بين وكيلك والمحرر دون فحص محتواها أو تخزينه، ولا يجمع المحادثات أو الشيفرة المصدرية أو ملفات المشروع أو الأصول أو بيانات المشاهد. ويسجّل البيانات الوصفية لأحداث MCP (نوع الحدث، والتوقيت، والحالة، ومعرّفات الجلسة، واسم الأداة أو الموجّه أو المورد، وتفاصيل الأخطاء)، وتُستخدم ضمن نافذة متجددة مدتها 90 يومًا ([سياسة الخصوصية](https://ai-game.dev/legal/privacy)).\
-‏⚠️ ‏**غير محمي** — في وضع `none` يستطيع أي برنامج على جهازك يصل إلى المنفذ استدعاء الأدوات، والأدوات تعمل بصلاحيات المحرر (`script-execute` يشغّل C#). استخدم وضع `token` على الأجهزة المشتركة.
+‏⚠️ ‏**غير محمي** — في وضع `none` يستطيع أي برنامج على جهازك يصل إلى المنفذ استدعاء الأدوات، والأدوات تعمل بصلاحيات المحرر (`csharp-exec` يشغّل C#). استخدم وضع `token` على الأجهزة المشتركة.
 
 خيارات الخادم وDocker: [خادم MCP والاتصال](mcp-server.ar.md).
 

@@ -96,15 +96,16 @@ export interface RunTestsPaths {
   logFile: string;
 }
 
-export interface RunTestsVerdict {
+/**
+ * A run with a report. `verdict`: `failed` when a test failed; `no-tests` when no test ran (none matched, or every one
+ * was skipped or ignored), so nothing was verified, and `message` says why with the filters echoed; `passed` otherwise.
+ */
+export type RunTestsVerdict = {
   kind: 'completed';
-  /** `passed` when nothing failed (a run of zero tests too — see `warnings`), `failed` otherwise. */
-  verdict: 'passed' | 'failed';
   report: TestReport;
   paths: RunTestsPaths;
   editorExitCode: number | null;
-  warnings: string[];
-}
+} & ({ verdict: 'passed' | 'failed' } | { verdict: 'no-tests'; message: string });
 
 export interface RunTestsFailure {
   kind: 'failure';
@@ -302,18 +303,27 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
     fs.mkdirSync(path.dirname(paths.junitOutput), { recursive: true });
     fs.writeFileSync(paths.junitOutput, toJUnitXml(report, `${path.basename(projectPath)} ${options.mode ?? 'EditMode'}`));
   }
-  const warnings: string[] = [];
-  if (report.summary.total === 0) {
-    warnings.push(options.filter || options.category || options.assemblies
-      ? 'No test matched the filter.'
-      : 'The project has no tests for this mode (is the test assembly listed in "testables" when it lives in a package?).');
+  const { summary } = report;
+  const completed = { kind: 'completed', report, paths, editorExitCode: outcome.code } as const;
+  // A run Unity marked Failed (an aborted run, a failing [OneTimeSetUp]) is a failure even with no failed test.
+  const runFailed = summary.result.toLowerCase().startsWith('failed');
+  if (runFailed && summary.failed === 0) return { ...completed, verdict: 'failed' };
+  if (summary.failed === 0 && summary.passed === 0) {
+    return { ...completed, verdict: 'no-tests', message: noTestsMessage(options, summary.total) };
   }
-  return {
-    kind: 'completed',
-    verdict: report.summary.failed > 0 ? 'failed' : 'passed',
-    report,
-    paths,
-    editorExitCode: outcome.code,
-    warnings,
-  };
+  return { ...completed, verdict: summary.failed > 0 ? 'failed' : 'passed' };
+}
+
+/** Why a run verified nothing, with the selection echoed so the caller can correct it. */
+export function noTestsMessage(options: Pick<RunTestsOptions, 'mode' | 'filter' | 'category' | 'assemblies'>, total: number): string {
+  const filters = [
+    options.filter ? `filter "${options.filter}"` : '',
+    options.category ? `category "${options.category}"` : '',
+    options.assemblies ? `assembly "${options.assemblies}"` : '',
+  ].filter(Boolean);
+  const selection = `${options.mode ?? 'EditMode'} tests${filters.length > 0 ? ` with ${filters.join(' ')}` : ''}`;
+  if (total > 0) return `No tests ran, so nothing was verified: all ${total} ${selection} were skipped or ignored.`;
+  return filters.length > 0
+    ? `No tests ran, so nothing was verified: no ${selection} matched. Check the filters and the mode.`
+    : `No tests ran, so nothing was verified: the project has no ${selection} (is the test assembly listed in "testables" when it lives in a package?).`;
 }

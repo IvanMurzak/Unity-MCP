@@ -114,7 +114,7 @@ export const EXTENSIONS_CATALOG: readonly ExtensionDescriptor[] = [
       { name: 'navigation-agent-set-destination', description: "Set a NavMeshAgent's destination" },
       { name: 'navigation-list', description: 'List NavMeshSurfaces and NavMeshAgents' },
       { name: 'navigation-get', description: 'Serialize any NavMesh component' },
-      { name: 'navigation-modify', description: 'Modify any NavMesh component via ReflectorNet' },
+      { name: 'navigation-modify', description: 'Modify any NavMesh component through rql-mutate' },
     ],
   },
   {
@@ -154,7 +154,7 @@ export const EXTENSIONS_CATALOG: readonly ExtensionDescriptor[] = [
       { name: 'splines-set-knot', description: "Set a knot's position, tangents, and rotation" },
       { name: 'splines-set-tangent-mode', description: "Set a knot's tangent mode" },
       { name: 'splines-evaluate', description: 'Evaluate position/tangent/up along a spline' },
-      { name: 'splines-modify', description: 'Modify any Splines component via ReflectorNet' },
+      { name: 'splines-modify', description: 'Modify any Splines component through rql-mutate' },
     ],
   },
   {
@@ -196,7 +196,7 @@ export const EXTENSIONS_CATALOG: readonly ExtensionDescriptor[] = [
       { name: 'timeline-track-add', description: 'Add Animation/Activation/Audio/Signal/Control tracks' },
       { name: 'timeline-clip-add', description: 'Add clips to a track with start and duration' },
       { name: 'timeline-director-bind', description: 'Bind a TimelineAsset to a scene PlayableDirector' },
-      { name: 'timeline-modify', description: 'Modify any Timeline object via ReflectorNet' },
+      { name: 'timeline-modify', description: 'Modify any Timeline object through rql-mutate' },
     ],
   },
 ] as const;

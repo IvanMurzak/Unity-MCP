@@ -54,3 +54,7 @@ Esto excluye los ensamblados de código fuente C# de MCP. No desinstala paquetes
 ni borra/desactiva DLL precompiladas compartidas con otros paquetes. Quitar el símbolo restaura la compilación
 normal. Cambiar de modo puede invalidar la caché de compilación de Unity; usa claves de caché de CI separadas
 para los jobs con exclusión y los normales. La variable de entorno de la opción 1 no es necesaria en este modo.
+
+## Builds del juego
+
+Las builds del juego no contienen código ni DLL de Unity-MCP salvo que se defina `UNITY_MCP_RUNTIME` para ellas (ver [Herramientas personalizadas y runtime](custom-tools.es.md)), así que un job de CI que construye el juego no necesita ninguna de las opciones anteriores. Las DLL de NuGet en `Assets/Plugins/NuGet` siguen el define mediante su configuración de importación, que el plugin escribe cuando el Editor carga el proyecto fuera de CI. Tras actualizar el plugin, abre el proyecto una vez en el Editor y haz commit de los archivos `Assets/Plugins/NuGet/*.meta` modificados; hasta entonces una build de CI sigue empaquetando esas DLL, y su log lo advierte.

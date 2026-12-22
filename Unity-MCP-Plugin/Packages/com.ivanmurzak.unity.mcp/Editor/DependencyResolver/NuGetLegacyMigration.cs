@@ -145,7 +145,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             foreach (var file in versionedFiles)
             {
                 Debug.Log($"{Tag} Removing versioned-filename DLL: {Path.GetFileName(file)} (version moved into the manifest).");
-                if (TryDeleteVersionedFile(file, out var failureMessage))
+                if (NuGetPluginConfigurator.TryDeleteDll(file, out var failureMessage))
                 {
                     removed.Add(file);
                     continue;
@@ -191,23 +191,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
                     result.Add(dllPath);
             }
             return result;
-        }
-
-        static bool TryDeleteVersionedFile(string filePath, out string? failureMessage)
-        {
-            failureMessage = null;
-            try
-            {
-                File.Delete(filePath);
-                NuGetPluginConfigurator.TryDeleteFile(filePath + ".meta");
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                failureMessage = ex.Message;
-                NuGetPluginConfigurator.DisableImporter(filePath);
-                return false;
-            }
         }
 
         /// <summary>

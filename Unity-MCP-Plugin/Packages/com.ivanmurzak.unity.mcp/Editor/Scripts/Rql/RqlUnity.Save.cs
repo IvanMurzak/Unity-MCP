@@ -26,6 +26,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
     {
         private static int _mutating;
 
+        // Error logs of the engine that one receipt quotes (the first line of each).
+        private const int MaxLoggedErrors = 3;
+
         // Set by the engine's Committed hook: the running Mutate applied a set or call that changes project state.
         private static bool _wrote;
 
@@ -57,15 +60,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
             _mutating++;
             QueryResult result;
             var completed = false;
+            var logged = new List<string>();
+            void Log(string text, string stack, LogType kind)
+            {
+                var line = text.Split('\n')[0];
+                if (kind != LogType.Log && kind != LogType.Warning && logged.Count < MaxLoggedErrors && !logged.Contains(line)) logged.Add(line);
+            }
             var outerDestroying = Destroying; // a Mutate nested in a call of an outer one leaves the outer stage's set in place
             try
             {
                 var budgets = maxTargets.HasValue ? new Budgets { MaxMutationTargets = maxTargets.Value } : null;
+                Application.logMessageReceived += Log;
                 result = Engine.Execute(query, budgets, new QueryOptions { AllowMutation = true, DryRun = dryRun });
                 completed = true;
+                // Many engine setters refuse a value by logging an error and keeping the old one: the receipt says so.
+                foreach (var text in logged)
+                    result.Diagnostics.Add(Diagnostic.Warning("engine-error", "Unity logged an error during this " + (dryRun ? "dry run: " : "mutation, so a change may not have been applied: ") + text));
             }
             finally
             {
+                Application.logMessageReceived -= Log;
                 Destroying = outerDestroying; // after a dry run, or a stage that failed before its calls
                 _mutating--;
                 if (_mutating == 0)
@@ -133,7 +147,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
                     // Two targets saving to one prefab path (one GameObject reached twice included): the second save would fail
                     // after the first one happened.
                     case "SaveAsPrefab" when record.Item is GameObject && record.Args[0] is string text:
-                        var path = UnityEngine_GameObject_Adapter.PrefabPath(text);
+                        var path = UnityEngine_GameObject_EditorAdapter.PrefabPath(text);
                         if (prefabPaths.TryGetValue(path, out var earlier))
                             return $"'{path}' is also the path of {Engine.RefOf(earlier)} in this call: give each GameObject its own prefab path";
                         prefabPaths[path] = record.Item;
@@ -228,7 +242,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
             var removed = new HashSet<Component>();
             foreach (var target in destroying)
             {
-                var blockers = UnityEngine_Component_Adapter.Blockers(target);
+                var blockers = UnityEngine_Component_EditorAdapter.Blockers(target);
                 foreach (var (blocker, reason) in blockers)
                     if (!destroying.Contains(blocker))
                         return Refused(target, reason + " (or in the same call)");

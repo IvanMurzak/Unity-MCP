@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 追加するすべて — を、それぞれの機能と入力とともに一覧表示するか、1 つのツールを詳細に表示します (完全な説明、入力、呼び出し例、
 JSON 入力スキーマ)。エディターが実行されていなければ、[`exec`](#exec) と同様にヘッドレスのエディターを起動します。一覧は MCP
 (`tools/list`) で読み取られてプロジェクト内 (git 無視) に保存されるため、エディターが閉じている間でも `--cached` は即座に応答します。
-非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。
+非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。各ツールには MCP の動作ヒントに基づいて `[read-only]`、`[modifies]`、`[destructive]` のいずれかが付きます (クラウド経由では `readOnlyHint` と `destructiveHint` のみ)。非表示のツールにはヒントがありません。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -517,7 +517,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | いいえ | サーバー URL の上書き。ローカルの URL の場合は、新たに起動したエディターがそのサーバーも起動します |
 | `--token <token>` | いいえ | Bearer トークンの上書き |
 
-`exec` は `script-execute` ツールを呼び出すため、スニペット、`usings`、`include` には Code-Exec をサポートするプラグインのバージョンが必要です。コンパイルエラーまたは例外は終了コード 6 で終了し、あなた自身のコードの該当行を示します。
+`exec` は `csharp-exec` ツールを呼び出すため、スニペット、`usings`、`include` には Code-Exec をサポートするプラグインのバージョンが必要です。コンパイルエラーまたは例外は終了コード 6 で終了し、あなた自身のコードの該当行を示します。
 
 > **サインインしていない場合:** 新しいプロジェクトは **Cloud** 接続モードで始まります。ai-game.dev にサインインしていない場合、`exec`、
 > `run-tool`、`compile`、`tools` は代わりにプロジェクトの**ローカル** MCP サーバーを使います (その旨を stderr に表示します): これらが起動する
@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | いいえ | `text`、`json`、`ndjson` または `github` |
 | `-- <args>` | いいえ | 追加のエディター引数。`test` が管理する引数 (`-batchmode`、`-runTests`、`-quit`、...) は拒否されます |
 
-**終了コード:** `0` すべて成功 (テストが 0 件の実行は警告付きで成功)、`8` テスト失敗、`6` 判定なし (コンパイル
+**終了コード:** `0` すべて成功、`8` テスト失敗、`6` 判定なし (`NO_TESTS_RAN`: テストが 1 件も実行されなかった — フィルターに一致
+するものがない、またはすべてスキップされた — ため何も検証されていない。メッセージはフィルターを示します。コンパイル
 エラー — `file(line,col): error CS...` として一覧表示 — ライセンスの問題、クラッシュ、またはプロジェクトが**すでにエディターで開かれている**:
 2 つ目のエディターでは開けないため、代わりにそのエディターに対して `run-tool tests-run` を使ってください)、`14` タイムアウト、`2` 不正な
 引数。Ctrl+C やキャンセルされた CI ジョブでもエディターは停止します。
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...)。メッセージではなく、これと照合してください。
 
 **成功しなかったツール呼び出し** (`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`) は、3 つの CLI すべてで同じ終了コード

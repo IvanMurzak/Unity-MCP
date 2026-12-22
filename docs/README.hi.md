@@ -26,7 +26,7 @@
 
 **AI Game Developer** (Unity-MCP) आपके AI एजेंट को Unity से जोड़ता है। Claude Code, Codex, Cursor, GitHub Copilot, Gemini या कोई भी दूसरा [MCP](https://modelcontextprotocol.io/) क्लाइंट **Unity Editor** में सीन, प्रीफ़ैब, एसेट और C# कोड पढ़ और बदल सकता है, टेस्ट चला सकता है और स्क्रीनशॉट ले सकता है, और **आपके कंपाइल किए गए गेम के अंदर** आपके लिखे टूल कॉल कर सकता है। यह एक मुफ़्त Unity पैकेज (`com.ivanmurzak.unity.mcp`), एक कमांड-लाइन टूल (`unity-mcp-cli`) और वैकल्पिक एक्सटेंशन के रूप में आता है।
 
-**स्थिति:** [नवीनतम रिलीज़](https://github.com/IvanMurzak/Unity-MCP/releases/latest) और [चेंजलॉग](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)। प्लगइन और `unity-mcp-cli` का वर्ज़न एक ही होता है। **Windows, macOS और Linux** पर टेस्ट किया गया और समर्थित। Unity **2022.3** या नया चाहिए; CI Unity 2022.3, 6000.0, 6000.3 और 6000.6 पर EditMode, PlayMode और स्टैंडअलोन-बिल्ड टेस्ट चलाता है।
+**स्थिति:** [नवीनतम रिलीज़](https://github.com/IvanMurzak/Unity-MCP/releases/latest) और [चेंजलॉग](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)। प्लगइन और `unity-mcp-cli` का वर्ज़न एक ही होता है। **Windows, macOS और Linux** पर टेस्ट किया गया और समर्थित। Unity **2022.3** या नया चाहिए; CI Unity 2022.3, 6000.0, 6000.3, 6000.6 और 6000.7 पर EditMode, PlayMode और स्टैंडअलोन-बिल्ड टेस्ट चलाता है।
 
 ## यह कैसे काम करता है
 
@@ -51,7 +51,7 @@
 ✅ **C# और टेस्ट** — Roslyn से C# कंपाइल और रन करें; EditMode और PlayMode टेस्ट चलाएँ\
 ✅ **Skills या MCP** — एक क्लिक में Skills बनाएँ, या MCP क्लाइंट के रूप में जोड़ें\
 ✅ **कोई भी एजेंट** — Claude Code, Codex, Cursor, Copilot, Gemini और दूसरे MCP क्लाइंट\
-✅ **Runtime** — बने हुए गेम के अंदर वही टूल: NPC लॉजिक, लाइव डीबगिंग\
+✅ **Runtime** — बने हुए गेम के अंदर वही टूल (वैकल्पिक: `UNITY_MCP_RUNTIME`): NPC लॉजिक, लाइव डीबगिंग\
 ✅ **अपने टूल** — कोई भी C# मेथड एक `[AiTool]` एट्रिब्यूट से टूल बन जाता है\
 ✅ **CLI** — टर्मिनल या CI से इंस्टॉल, ओपन, क्वेरी, कंपाइल और टेस्ट करें\
 ✅ **एक्सटेंशन** — Animation से Timeline तक वैकल्पिक टूल पैक
@@ -117,7 +117,7 @@ Rigidbody के बिना हर दुश्मन प्रीफ़ैब
 | सीन और GameObject | `rql-query`, `rql-mutate` | *"खुले सीन में हर निष्क्रिय GameObject की सूची दो"* |
 | एसेट और प्रीफ़ैब | `rql-query`, `rql-mutate` | *"एक लाल मटीरियल बनाओ और उसे सभी क्यूब पर लगाओ"* |
 | कंसोल और Editor की स्थिति | `rql-query` | *"कंसोल में कौन-सी एरर हैं?"* |
-| Editor में C# | `script-execute` | *"ऐसा C# चलाओ जो टेरेन पर रैंडम जगहों पर 100 पेड़ रखे"* |
+| Editor में C# | `csharp-exec` | *"ऐसा C# चलाओ जो टेरेन पर रैंडम जगहों पर 100 पेड़ रखे"* |
 | टेस्ट | `tests-run` | *"EditMode टेस्ट चलाओ और जो फ़ेल हों उन्हें ठीक करो"* |
 | स्क्रीनशॉट | `screenshot-isolated` | *"मुझे Player मॉडल सामने से दिखाओ"* |
 | पैकेज और Asset Store | `package-*`, `assetstore-*` | *"Cinemachine इंस्टॉल करो"* |
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-प्रॉम्प्ट, रनटाइम (गेम के अंदर) टूल और पूरा उदाहरण: **[कस्टम टूल और रनटाइम](custom-tools.hi.md)**।
+केवल Editor वाले टूल `Editor` फ़ोल्डर में रखें; बाकी जगह उन्हें `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` में लपेटें, क्योंकि प्लेयर बिल्ड में डिफ़ॉल्ट रूप से Unity-MCP नहीं होता। प्रॉम्प्ट, रनटाइम (गेम के अंदर) टूल और पूरा उदाहरण: **[कस्टम टूल और रनटाइम](custom-tools.hi.md)**।
 
 ## क्लाइंट सेटअप
 
@@ -215,7 +215,7 @@ tool_timeout_sec = 300
 ✅ **Origin जाँच** — जिन ब्राउज़र अनुरोधों का `Origin` अनुमत नहीं है, वे हर auth मोड में अस्वीकार (403) होते हैं।\
 ✅ **Auth मोड** — `none` (लोकल डिफ़ॉल्ट), `token` (एक साझा सीक्रेट जिसे एजेंट और प्लगइन दोनों को भेजना होगा), `oauth` (ai-game.dev अकाउंट)।\
 ✅ **Cloud रिले** — एक stateless रिले: यह आपके एजेंट और Editor के बीच टूल कॉल पहुँचाता है, उनकी सामग्री की जाँच या संग्रह किए बिना, और बातचीत, सोर्स कोड, प्रोजेक्ट फ़ाइलें, एसेट या सीन डेटा एकत्र नहीं करता। यह MCP इवेंट मेटाडेटा (इवेंट का प्रकार, समय, स्थिति, सेशन पहचानकर्ता, टूल, प्रॉम्प्ट या रिसोर्स का नाम, त्रुटि विवरण) दर्ज करता है, जिसका उपयोग 90 दिनों की रोलिंग अवधि के भीतर होता है ([गोपनीयता नीति](https://ai-game.dev/legal/privacy))।\
-⚠️ **सुरक्षित नहीं** — `none` मोड में आपकी मशीन की कोई भी प्रोसेस जो पोर्ट तक पहुँचती है, टूल कॉल कर सकती है, और टूल Editor के अधिकारों के साथ चलते हैं (`script-execute` C# चलाता है)। साझा मशीनों पर `token` मोड इस्तेमाल करें।
+⚠️ **सुरक्षित नहीं** — `none` मोड में आपकी मशीन की कोई भी प्रोसेस जो पोर्ट तक पहुँचती है, टूल कॉल कर सकती है, और टूल Editor के अधिकारों के साथ चलते हैं (`csharp-exec` C# चलाता है)। साझा मशीनों पर `token` मोड इस्तेमाल करें।
 
 सर्वर विकल्प और Docker: [MCP सर्वर और कनेक्शन](mcp-server.hi.md)।
 

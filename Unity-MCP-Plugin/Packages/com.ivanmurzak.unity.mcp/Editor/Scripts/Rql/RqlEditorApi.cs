@@ -59,7 +59,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         {
             if (ValidateCreateGameObject(name, parent, primitive, position, rotation, scale) is string problem) throw new ArgumentException(problem);
             GameObject go;
-            if (Adapters.UnityEngine_Mesh_Adapter.TryParsePrimitive(primitive ?? "", out var type)) { go = GameObject.CreatePrimitive(type); go.name = name; }
+            if (Runtime.Rql.Adapters.UnityEngine_Mesh_Adapter.TryParsePrimitive(primitive ?? "", out var type)) { go = GameObject.CreatePrimitive(type); go.name = name; }
             else go = new GameObject(name);
             return Place(go, parent, position, rotation, scale, "RQL create " + name);
         }
@@ -75,10 +75,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
 
         // Called by RQL for every item before the first call (and on dry runs), so a bulk create fails whole or not at all.
         public string? ValidateCreateGameObject(string name, GameObject? parent, string? primitive, Vector3? position, Vector3? rotation, Vector3? scale) =>
-            Adapters.UnityEngine_GameObject_Adapter.ValidateName(name)
-            ?? (string.IsNullOrEmpty(primitive) || Adapters.UnityEngine_Mesh_Adapter.TryParsePrimitive(primitive!, out _)
+            Runtime.Rql.Adapters.UnityEngine_GameObject_Adapter.ValidateName(name)
+            ?? (string.IsNullOrEmpty(primitive) || Runtime.Rql.Adapters.UnityEngine_Mesh_Adapter.TryParsePrimitive(primitive!, out _)
                 ? null
-                : $"unknown primitive '{primitive}' ({Adapters.UnityEngine_Mesh_Adapter.Names})");
+                : $"unknown primitive '{primitive}' ({Runtime.Rql.Adapters.UnityEngine_Mesh_Adapter.Names})");
 
         public string? ValidateCreateGameObject(string name, RqlPlacement? placement) =>
             ValidateCreateGameObject(name, placement?.parent, placement?.primitive, placement?.position, placement?.rotation, placement?.scale);

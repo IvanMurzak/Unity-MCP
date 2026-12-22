@@ -1,0 +1,2 @@
+m_EditorVersion: 7000.0.0b1
+m_EditorVersionWithRevision: 7000.0.0b1 (6a6fc7a3751b)

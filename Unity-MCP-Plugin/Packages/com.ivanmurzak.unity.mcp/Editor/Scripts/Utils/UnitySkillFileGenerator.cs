@@ -9,6 +9,10 @@
 */
 
 #nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Skills;
@@ -25,11 +29,51 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
     /// </summary>
     public class UnitySkillFileGenerator : SkillFileGenerator
     {
+        readonly ILogger? logger;
+
         public UnitySkillFileGenerator() : base()
         {
         }
         public UnitySkillFileGenerator(ILogger? logger = null) : base(logger)
         {
+            this.logger = logger;
+        }
+
+        /// <summary>
+        /// Hidden aliases of renamed tools (<c>UnityMcpPlugin.RenamedTools</c>): no SKILL.md, so an agent never sees the tool
+        /// twice, and the one an older plugin wrote under the old name is deleted.
+        /// </summary>
+        public IEnumerable<string> HiddenAliases { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// The front-matter <c>metadata</c> of every SKILL.md the plugin writes. The AI Game Dev App hides a tool's page
+        /// (<c>ai-game-dev: exclude</c>: its agent has the tool itself) and shows the standalone knowledge skills
+        /// (<c>[AiSkill]</c>, e.g. <c>unity-rql</c>: <c>include</c>).
+        /// </summary>
+        public static void ApplySkillMetadata(ConnectionConfig config)
+        {
+            config.SkillMetadata["generated-by"] = "unity-mcp";
+            config.ToolSkillMetadata["ai-game-dev"] = "exclude";
+            config.StandaloneSkillMetadata["ai-game-dev"] = "include";
+        }
+
+        /// <inheritdoc/>
+        protected override bool GenerateFor(IRunTool tool, string skillsDir, string host, string skillName)
+        {
+            if (!HiddenAliases.Contains(tool.Name, StringComparer.OrdinalIgnoreCase))
+                return base.GenerateFor(tool, skillsDir, host, skillName);
+            var skillDir = Path.Combine(skillsDir, SanitizeSkillName(skillName));
+            try
+            {
+                if (Directory.Exists(skillDir))
+                    Directory.Delete(skillDir, recursive: true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex, "Failed to delete the skill of the renamed tool '{tool}' at '{path}'.", tool.Name, skillDir);
+                return false;
+            }
         }
 
         /// <summary>

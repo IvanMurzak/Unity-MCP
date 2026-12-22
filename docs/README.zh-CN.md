@@ -26,7 +26,7 @@
 
 **AI Game Developer**(Unity-MCP)把你的 AI 智能体连接到 Unity。Claude Code、Codex、Cursor、GitHub Copilot、Gemini 或任何其他 [MCP](https://modelcontextprotocol.io/) 客户端都可以在 **Unity 编辑器**中读取和修改场景、预制体、资源和 C# 代码,运行测试并截图,还能在**编译后的游戏内**调用你编写的工具。它以免费的 Unity 包(`com.ivanmurzak.unity.mcp`)、命令行工具(`unity-mcp-cli`)和可选扩展的形式提供。
 
-**状态:** [最新版本](https://github.com/IvanMurzak/Unity-MCP/releases/latest)和[更新日志](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。插件和 `unity-mcp-cli` 共用同一个版本号。已在 **Windows、macOS 和 Linux** 上测试并支持。需要 Unity **2022.3** 或更高版本;CI 在 Unity 2022.3、6000.0、6000.3 和 6000.6 上运行 EditMode、PlayMode 和独立构建测试。
+**状态:** [最新版本](https://github.com/IvanMurzak/Unity-MCP/releases/latest)和[更新日志](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md)。插件和 `unity-mcp-cli` 共用同一个版本号。已在 **Windows、macOS 和 Linux** 上测试并支持。需要 Unity **2022.3** 或更高版本;CI 在 Unity 2022.3、6000.0、6000.3、6000.6 和 6000.7 上运行 EditMode、PlayMode 和独立构建测试。
 
 ## 工作原理
 
@@ -51,7 +51,7 @@
 ✅ **C# 与测试** — 用 Roslyn 编译并运行 C#;运行 EditMode 和 PlayMode 测试\
 ✅ **Skills 或 MCP** — 一键生成 Skills,或作为 MCP 客户端连接\
 ✅ **任意智能体** — Claude Code、Codex、Cursor、Copilot、Gemini 及其他 MCP 客户端\
-✅ **运行时** — 在构建好的游戏中使用同样的工具:NPC 逻辑、实时调试\
+✅ **运行时** — 在构建好的游戏中使用同样的工具（需启用 `UNITY_MCP_RUNTIME`）:NPC 逻辑、实时调试\
 ✅ **自定义工具** — 任何 C# 方法加上 `[AiTool]` 特性即成为工具\
 ✅ **CLI** — 在终端或 CI 中安装、打开、查询、编译和测试\
 ✅ **扩展** — 可选工具包,从 Animation 到 Timeline
@@ -117,7 +117,7 @@ https://github.com/user-attachments/assets/228baf4d-4f00-4dce-939d-fb985ebdd8dd
 | 场景和 GameObject | `rql-query`、`rql-mutate` | *“列出当前打开场景中所有被禁用的 GameObject”* |
 | 资源和预制体 | `rql-query`、`rql-mutate` | *“创建一个红色材质并赋给所有立方体”* |
 | 控制台和编辑器状态 | `rql-query` | *“控制台里有哪些错误?”* |
-| 编辑器中的 C# | `script-execute` | *“运行 C#,在地形上的随机位置放置 100 棵树”* |
+| 编辑器中的 C# | `csharp-exec` | *“运行 C#,在地形上的随机位置放置 100 棵树”* |
 | 测试 | `tests-run` | *“运行 EditMode 测试并修复失败的部分”* |
 | 截图 | `screenshot-isolated` | *“给我看 Player 模型的正面”* |
 | 包和 Asset Store | `package-*`、`assetstore-*` | *“安装 Cinemachine”* |
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-提示词、运行时(游戏内)工具和完整示例:**[自定义工具与运行时](custom-tools.zh-CN.md)**。
+仅编辑器使用的工具请放在 `Editor` 文件夹中；其他位置请用 `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif` 包裹，因为玩家构建默认不包含 Unity-MCP。提示词、运行时(游戏内)工具和完整示例:**[自定义工具与运行时](custom-tools.zh-CN.md)**。
 
 ## 客户端设置
 
@@ -215,7 +215,7 @@ tool_timeout_sec = 300
 ✅ **来源检查** — 在所有认证模式下,带有不被允许的 `Origin` 的浏览器请求都会被拒绝(403)。\
 ✅ **认证模式** — `none`(本地默认)、`token`(智能体和插件都必须发送的同一个共享密钥)、`oauth`(ai-game.dev 账号)。\
 ✅ **Cloud 中继** — 无状态中继:它在你的智能体和编辑器之间转发工具调用,不检查也不持久保存其内容,也不收集对话、源代码、项目文件、资源或场景数据。它会记录 MCP 事件元数据(事件类型、时间、状态、会话标识符、工具、提示或资源名称、错误详情),这些数据在滚动的 90 天窗口内使用([隐私政策](https://ai-game.dev/legal/privacy))。\
-⚠️ **不受保护的情况** — 在 `none` 模式下,你电脑上任何能访问该端口的进程都可以调用工具,而工具以编辑器权限运行(`script-execute` 会运行 C#)。在共享电脑上请使用 `token` 模式。
+⚠️ **不受保护的情况** — 在 `none` 模式下,你电脑上任何能访问该端口的进程都可以调用工具,而工具以编辑器权限运行(`csharp-exec` 会运行 C#)。在共享电脑上请使用 `token` 模式。
 
 服务器选项和 Docker:[MCP 服务器与连接](mcp-server.zh-CN.md)。
 

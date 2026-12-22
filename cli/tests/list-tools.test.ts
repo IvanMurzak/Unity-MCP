@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import {
-  describeInputs, listTools, mcpEndpoint, parseHiddenToolNames, parseMcpMessage, readToolCache, summary, writeToolCache,
+  behaviourLabel, describeInputs, listTools, mcpEndpoint, pickAnnotations, parseHiddenToolNames, parseMcpMessage, readToolCache, summary, writeToolCache,
 } from '../src/lib/list-tools.js';
 import { resolveEditorConnection } from '../src/utils/connection.js';
 import type { RunToolResult } from '../src/lib/types.js';
@@ -55,7 +55,10 @@ describe('listTools', () => {
       calls.push(body.method ?? String(init?.method));
       const headers = new Headers({ 'mcp-session-id': 's1' });
       if (body.method === 'tools/list') {
-        return new Response('event: message\ndata: {"result":{"tools":[{"name":"rql-query","description":"Read.","inputSchema":{"type":"object"}}]}}\n', { headers });
+        return new Response('event: message\ndata: {"result":{"tools":[{"name":"rql-query","description":"Read.","inputSchema":{"type":"object"},'
+          + '"annotations":{"title":"RQL / Query","readOnlyHint":true,"destructiveHint":false,"idempotentHint":true}},'
+          + '{"name":"rql-mutate","description":"Change.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":true}},'
+          + '{"name":"no-hints","description":"Plain.","inputSchema":{"type":"object"},"annotations":{"title":"No hints"}}]}}\n', { headers });
       }
       return new Response('{"result":{}}', { headers });
     });
@@ -66,7 +69,12 @@ describe('listTools', () => {
     const result = await listTools({ baseUrl: 'http://localhost:1', fetchImpl: fetchImpl as unknown as typeof fetch, invoke });
     expect(result.kind).toBe('success');
     if (result.kind !== 'success') return;
-    expect(result.catalog.tools.map(t => t.name)).toEqual(['rql-query']);
+    expect(result.catalog.tools.map(t => t.name)).toEqual(['no-hints', 'rql-mutate', 'rql-query']);
+    const byName = Object.fromEntries(result.catalog.tools.map(t => [t.name, t]));
+    // The behaviour hints pass through (title is not a hint); a tool that declares none has no annotations.
+    expect(byName['rql-query'].annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
+    expect(byName['rql-mutate'].annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
+    expect(byName['no-hints'].annotations).toBeUndefined();
     expect(result.catalog.hidden).toEqual(['package-add']);
     expect(calls).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'DELETE']);
   });
@@ -173,6 +181,41 @@ describe('parseToolRecords', () => {
     expect(records[1].description).toBe('Run a read-only RQL query. Say "hi".');
     expect(records[1].inputSchema).toEqual({ type: 'object', properties: { query: { description: 'The RQL query.' } } });
     expect(records[0].inputSchema).toEqual({ type: 'object', properties: { packageId: {} } });
+    // A plugin before DEV-369 ignores includeHints: no hints, as before.
+    expect(records.map(r => r.annotations)).toEqual([undefined, undefined]);
+  });
+
+  it('reads the behaviour hints of the records a plugin with includeHints sends (DEV-369, sample from a live editor)', async () => {
+    const { parseToolRecords, behaviourLabel } = await import('../src/lib/list-tools.js');
+    const text = '3 results\n'
+      + '{$type:ToolInfoWithHintsData,Name:rql-mutate,Visible:true,Description:"Change the live Unity Editor scene with an RQL query whose last stage is set or call.",Inputs:[{Name:query,Description:"The RQL query."},{Name:dry_run,Description:null}],ReadOnlyHint:false,DestructiveHint:true}\n'
+      + '{$type:ToolInfoWithHintsData,Name:unity-tool-list,Visible:true,Description:"List all Unity-MCP tools [hidden ones included].",Inputs:[],ReadOnlyHint:true,DestructiveHint:false}\n'
+      + '{$type:ToolInfoWithHintsData,Name:tool-set-enabled-state,Visible:false,Description:"Show or hide MCP tools.",Inputs:[{Name:tools,Description:"RQL: [ToolToggleInput]"}],ReadOnlyHint:false,DestructiveHint:false}\n'
+      + '{$type:ToolInfoWithHintsData,Name:custom-tool,Visible:true,Description:"Declares no hint.",Inputs:[],ReadOnlyHint:null,DestructiveHint:null}';
+    const records = parseToolRecords(text);
+    expect(records.map(r => [r.name, r.visible, r.annotations])).toEqual([
+      ['rql-mutate', true, { readOnlyHint: false, destructiveHint: true }],
+      ['unity-tool-list', true, { readOnlyHint: true, destructiveHint: false }],
+      ['tool-set-enabled-state', false, { readOnlyHint: false, destructiveHint: false }],
+      ['custom-tool', true, undefined],
+    ]);
+    expect(records.map(r => behaviourLabel(r.annotations))).toEqual(['destructive', 'read-only', 'modifies', undefined]);
+    expect(records[0].inputSchema).toEqual({ type: 'object', properties: { query: { description: 'The RQL query.' }, dry_run: {} } });
+    expect(records[1].description).toBe('List all Unity-MCP tools [hidden ones included].');
+    expect(records[2].inputSchema).toEqual({ type: 'object', properties: { tools: { description: 'RQL: [ToolToggleInput]' } } });
+  });
+
+  it('keeps hint-like text inside an input description out of the hints, and a single declared hint', async () => {
+    const { parseToolRecords, behaviourLabel } = await import('../src/lib/list-tools.js');
+    const text = '{$type:ToolInfoWithHintsData,Name:a,Visible:true,Description:"A.",Inputs:[{Name:x,Description:"x],ReadOnlyHint:true,DestructiveHint:false}"}],ReadOnlyHint:false,DestructiveHint:true}\n'
+      + '{$type:ToolInfoWithHintsData,Name:b,Visible:true,Description:"B.",Inputs:[],ReadOnlyHint:null,DestructiveHint:false}';
+    const records = parseToolRecords(text);
+    expect(records.map(r => [r.name, r.annotations])).toEqual([
+      ['a', { readOnlyHint: false, destructiveHint: true }],
+      ['b', { destructiveHint: false }],
+    ]);
+    expect(records[0].inputSchema).toEqual({ type: 'object', properties: { x: { description: 'x],ReadOnlyHint:true,DestructiveHint:false}' } } });
+    expect(records.map(r => behaviourLabel(r.annotations))).toEqual(['destructive', 'modifies']);
   });
 
   it('through the cloud asks the plugin, not MCP tools/list', async () => {
@@ -184,6 +227,18 @@ describe('parseToolRecords', () => {
     const result = await listTools({ baseUrl: 'https://ai-game.dev/mcp', fetchImpl: fetchImpl as unknown as typeof fetch, invoke });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(result).toMatchObject({ kind: 'success', catalog: { tools: [{ name: 'rql-query' }], hidden: ['package-add'] } });
+    expect(invoke).toHaveBeenCalledWith(expect.objectContaining({ input: expect.objectContaining({ includeHints: true }) }));
+  });
+
+  it('through the cloud keeps the hints of the visible tools; hidden tools stay names', async () => {
+    const invoke = vi.fn(async (): Promise<RunToolResult> => ({
+      kind: 'success', success: true, endpoint: 'x', httpStatus: 200,
+      data: { status: 'success', content: [{ type: 'text', text: '2 results\n'
+        + '{$type:ToolInfoWithHintsData,Name:rql-query,Visible:true,Description:"Q.",Inputs:[],ReadOnlyHint:true,DestructiveHint:false}\n'
+        + '{$type:ToolInfoWithHintsData,Name:package-add,Visible:false,Description:"P.",Inputs:[],ReadOnlyHint:false,DestructiveHint:true}' }] },
+    }));
+    const result = await listTools({ baseUrl: 'https://ai-game.dev/mcp', invoke });
+    expect(result).toMatchObject({ kind: 'success', catalog: { tools: [{ name: 'rql-query', annotations: { readOnlyHint: true, destructiveHint: false } }], hidden: ['package-add'] } });
   });
 });
 
@@ -222,5 +277,26 @@ describe('resolveEditorConnection with a user editor open', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('behaviourLabel', () => {
+  it('names what a tool does to the project from its hints', () => {
+    expect(behaviourLabel({ readOnlyHint: true, destructiveHint: false })).toBe('read-only');
+    expect(behaviourLabel({ readOnlyHint: false, destructiveHint: true })).toBe('destructive');
+    expect(behaviourLabel({ destructiveHint: true })).toBe('destructive');
+    expect(behaviourLabel({ readOnlyHint: false, destructiveHint: false })).toBe('modifies');
+    expect(behaviourLabel({ destructiveHint: false })).toBe('modifies');
+    // The MCP defaults: not read-only and no destructiveHint means possibly destructive.
+    expect(behaviourLabel({ readOnlyHint: false })).toBe('destructive');
+    expect(behaviourLabel({ readOnlyHint: true, destructiveHint: true })).toBe('read-only');
+    expect(behaviourLabel({ idempotentHint: true })).toBeUndefined();
+    expect(behaviourLabel(undefined)).toBeUndefined();
+  });
+
+  it('keeps only boolean hints of an annotations object', () => {
+    expect(pickAnnotations({ title: 'T', readOnlyHint: true, openWorldHint: 'yes' })).toEqual({ readOnlyHint: true });
+    expect(pickAnnotations({ title: 'T' })).toBeUndefined();
+    expect(pickAnnotations(null)).toBeUndefined();
   });
 });

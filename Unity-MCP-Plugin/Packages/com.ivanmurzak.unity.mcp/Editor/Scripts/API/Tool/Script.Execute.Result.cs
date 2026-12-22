@@ -17,21 +17,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
     public static partial class Tool_Script
     {
         /// <summary>
-        /// Shapes a snippet's result before it is serialized: the result goes into the agent's context, so it is bounded
+        /// Shapes a snippet's result before RQL presents it: the result goes into the agent's context, so it is bounded
         /// (a 200 000-item list must not arrive whole; Code-Exec already clips a string), and values the serializer reads
         /// poorly are made readable (a dictionary as key / value entries instead of its interface properties, a LINQ query
         /// as its items instead of the iterator's state).
         /// </summary>
         internal static class ResultValue
         {
-            /// <summary>Most characters of a shaped result once serialized to JSON, beyond which only its beginning is returned.</summary>
+            /// <summary>Most characters of a result's agent text, beyond which only its beginning is returned.</summary>
             public const int MaxSerializedChars = 131072;
 
             /// <summary>Most items of a collection result.</summary>
             public const int MaxItems = 1000;
-
-            /// <summary>Fewest items a collection is cut to when its items are too large for <see cref="MaxSerializedChars"/>.</summary>
-            public const int MinItems = 10;
 
             public sealed class Entry
             {
@@ -60,9 +57,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 }
             }
 
-            /// <summary>A collection that knows its count (enumerating it again is cheap and has no side effects).</summary>
-            public static bool IsCounted(object? value) =>
-                value is IEnumerable && !(value is string) && !(value is UnityEngine.Object) && CountOf(value) != null;
 
             // ICollection, or a public int Count (HashSet<T> and other generic-only collections).
             static int? CountOf(object value) =>

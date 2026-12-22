@@ -4,9 +4,10 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { CLI_PATH } from './helpers/cli.js';
+import { closedPort } from './helpers/closed-port.js';
 import { formatEnvelope } from '../src/utils/output.js';
 import { EXIT_CODE_DESCRIPTIONS, ExitCode } from '../src/utils/exit-codes.js';
-import { canStartEditor, classifyToolFailure } from '../src/commands/run-tool-builder.js';
+import { canStartEditor, classifyToolFailure, failureHint } from '../src/commands/run-tool-builder.js';
 import { listDialogsScript, listEditorDialogs, parseDialogList, pressDialogScript, pressEditorDialogButton } from '../src/utils/editor-dialogs.js';
 import type { RunToolFailure } from '../src/lib/types.js';
 
@@ -36,7 +37,7 @@ describe('exit codes', () => {
     expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 502 }))).toEqual({ exitCode: 7, code: 'UNREACHABLE', httpStatus: 502 });
     expect(classifyToolFailure(failure({ reason: 'invalid-input' }))).toEqual({ exitCode: 2, code: 'USAGE' });
     // What the server answered in a live run: a failed snippet, and arguments rejected before the tool ran.
-    expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 422, data: { error: "Tool execution failed for 'Script / Execute': boom" } })))
+    expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 422, data: { error: "Tool execution failed for 'C# / Execute': boom" } })))
       .toEqual({ exitCode: 6, code: 'TOOL_FAILED', httpStatus: 422 });
     expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 422, data: { error: "[invalid_params] Invalid params for tool 'package-add'" } })))
       .toEqual({ exitCode: 2, code: 'USAGE', httpStatus: 422 });
@@ -46,6 +47,16 @@ describe('exit codes', () => {
     expect(classifyToolFailure(failure({ reason: 'http-error', httpStatus: 503, data: { error: 'No engine plugin is connected to this session, so the request was not sent.' } })))
       .toEqual({ exitCode: 7, code: 'UNREACHABLE', httpStatus: 503 });
     expect(classifyToolFailure(failure({ reason: 'unknown' }))).toEqual({ exitCode: 1, code: 'ERROR' });
+  });
+});
+
+describe('failureHint', () => {
+  it('an unknown tool points to the tool list and to RQL, which replaced the tools of versions before 1.0.0', () => {
+    const hint = failureHint(failure({ reason: 'http-error', httpStatus: 404, data: { error: "Tool with Name 'gameobject-find' not found." } }), 'gameobject-find');
+    expect(hint).toContain('No tool named "gameobject-find"');
+    expect(hint).toContain('unity-mcp-cli tools');
+    expect(hint).toMatch(/rql-query reads, rql-mutate changes/);
+    expect(hint).toContain('docs/default-mcp-tools.md#-tools-removed-in-100-and-their-rql-equivalents');
   });
 });
 
@@ -173,11 +184,13 @@ describe('CLI exit codes and formats', () => {
     expect(envelope.data.exitCodes.map((e: { code: number }) => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
-  it('status --format json on an unreachable project: one envelope on stdout, exit 7', () => {
+  it('status --format json on an unreachable project: one envelope on stdout, exit 7', async () => {
+    // A closed local port: without --url the live cloud is asked too, whose answer depends on this machine's account.
+    const port = await closedPort();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unity-mcp-status-json-'));
     try {
       fs.mkdirSync(path.join(dir, 'Assets'));
-      const { exitCode, stdout } = runCli(['status', dir, '--format', 'json', '--timeout', '300']);
+      const { exitCode, stdout } = runCli(['status', dir, '--url', `http://127.0.0.1:${port}`, '--format', 'json', '--timeout', '300']);
       expect(exitCode).toBe(7);
       const envelope = JSON.parse(stdout);
       expect(envelope).toMatchObject({ success: false, command: 'status', errors: [{ code: 'UNREACHABLE' }] });

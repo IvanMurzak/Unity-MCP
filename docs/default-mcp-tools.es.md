@@ -15,7 +15,7 @@ Unity-MCP ofrece a los modelos de IA un pequeño conjunto de herramientas para e
 | **RQL / Mutate** | `rql-mutate` | visible | Modificar datos del Editor o llamar a operaciones del Editor, p. ej. `editor \| call CreateGameObject({name: "Ground", primitive: "Plane"})`. |
 | **RQL / Schema** | `rql-schema` | visible | Describir fuentes, tipos, miembros y llamadas; `rql-schema "guide:<topic>"` muestra una guía. |
 
-Fuentes de RQL: `scenes`, `roots`, `objects` (todos los GameObject de las escenas cargadas), `selection`, `prefab` (el prefab abierto en modo prefab), `editor` (crear GameObjects, materiales, carpetas y escenas; abrir y guardar escenas y prefabs; copiar, mover y eliminar assets; ejecutar elementos de menú), `settings`, `console` (entradas de log del Editor capturadas), `shaders`, `componentTypes`, `tests`, `testResults`, `profiler`, `lighting`, `assetStore` (paquetes de Asset Store propios y descargados, con importación; `SignIn()` abre el inicio de sesión de Unity para el usuario cuando el Editor no tiene sesión iniciada). Los assets se direccionan por ruta con `unity.asset("Assets/…")`.
+Fuentes de RQL: `scenes`, `roots`, `objects` (todos los GameObject de las escenas cargadas), `selection`, `prefab` (el prefab abierto en modo prefab), `editor` (crear GameObjects, materiales, carpetas y escenas; abrir y guardar escenas y prefabs; copiar, mover y eliminar assets; ejecutar elementos de menú), `settings`, `console` (lo que muestra la ventana Console de Unity, incluidos los errores registrados antes de que arrancara el plugin, junto con el log del Editor capturado), `shaders`, `componentTypes`, `tests`, `testResults`, `profiler`, `lighting`, `assetStore` (paquetes de Asset Store propios y descargados, con importación; `SignIn()` abre el inicio de sesión de Unity para el usuario cuando el Editor no tiene sesión iniciada). Los assets se direccionan por ruta con `unity.asset("Assets/…")`.
 
 ## 📸 Capturas de pantalla
 | Herramienta | ID | Predeterminado | Descripción |
@@ -30,7 +30,7 @@ Las cuatro aceptan un `savePath` opcional, para cuando el usuario quiere la imag
 ## 📜 Scripting y pruebas
 | Herramienta | ID | Predeterminado | Descripción |
 | :--- | :--- | :--- | :--- |
-| **Script / Execute** | `script-execute` | visible | Compilar y ejecutar código C# dinámicamente con Roslyn. |
+| **C# / Execute** | `csharp-exec` | visible | Compilar y ejecutar código C# dinámicamente con Roslyn. El ID anterior `script-execute` sigue funcionando (alias oculto). |
 | **Script / Read** | `script-read` | oculta | Leer el contenido de un archivo de script. |
 | **Script / Update or Create** | `script-update-or-create` | oculta | Actualizar o crear un archivo de script con el código C# proporcionado. |
 | **Script / Delete** | `script-delete` | oculta | Eliminar archivo(s) de script. |

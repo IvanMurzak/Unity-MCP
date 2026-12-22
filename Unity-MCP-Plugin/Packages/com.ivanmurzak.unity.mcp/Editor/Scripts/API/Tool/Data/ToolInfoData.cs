@@ -38,4 +38,21 @@ namespace AIGD
         [Description("Tool input arguments.")]
         public ToolInputData[]? Inputs { get; set; }
     }
+
+    /// <summary>
+    /// <see cref="ToolInfoData"/> with the tool's MCP behaviour hints, listed when they are asked for (includeHints). A subclass
+    /// rather than two more members: the agent text shows every member, null ones too, and unity-mcp-cli before DEV-369 reads
+    /// only the four of <see cref="ToolInfoData"/>.
+    /// </summary>
+    [Description("MCP tool information with its behaviour hints.")]
+    public class ToolInfoWithHintsData : ToolInfoData
+    {
+        [JsonInclude, JsonPropertyName("readOnlyHint")]
+        [Description("MCP readOnlyHint: true = only reads, never changes the project. null when the tool does not declare it.")]
+        public bool? ReadOnlyHint { get; set; }
+
+        [JsonInclude, JsonPropertyName("destructiveHint")]
+        [Description("MCP destructiveHint: true = may delete or overwrite; false = only adds or updates. null when the tool does not declare it.")]
+        public bool? DestructiveHint { get; set; }
+    }
 }

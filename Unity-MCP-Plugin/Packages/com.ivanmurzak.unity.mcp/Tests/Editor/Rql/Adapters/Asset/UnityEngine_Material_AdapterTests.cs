@@ -143,20 +143,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         {
             var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             Assert.IsFalse(scene.isDirty);
-            var builtIn = UnityEngine_Material_Adapter.BuiltinMaterial(UnityEngine_Material_Adapter.DefaultMaterialName);
+            var builtIn = UnityEngine_Material_EditorAdapter.BuiltinMaterial(UnityEngine_Material_EditorAdapter.DefaultMaterialName);
             Assert.IsNotNull(builtIn);
             Assert.IsFalse(scene.isDirty, "resolving the default material dirtied the scene");
             Assert.AreEqual(0, scene.rootCount);
             var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            try { Assert.AreSame(probe.GetComponent<MeshRenderer>().sharedMaterial, builtIn, "not the material a new primitive gets"); }
+            // AreEqual, not AreSame: a material asset of a render pipeline can be reloaded behind another wrapper.
+            try { Assert.AreEqual(probe.GetComponent<MeshRenderer>().sharedMaterial, builtIn, "not the material a new primitive gets"); }
             finally { Object.DestroyImmediate(probe); }
         }
 
         [Test]
         public void EveryListedBuiltInMaterialExists()
         {
-            foreach (var name in UnityEngine_Material_Adapter.Builtins)
-                Assert.IsNotNull(UnityEngine_Material_Adapter.BuiltinMaterial(name), name);
+            foreach (var name in UnityEngine_Material_EditorAdapter.Builtins)
+                Assert.IsNotNull(UnityEngine_Material_EditorAdapter.BuiltinMaterial(name), name);
         }
 
         // color / mainTexture: the shader's main color and texture, the properties Material.color / mainTexture use.
@@ -223,7 +224,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
 
         [Test]
         public void ALegacyNameThatIsTheMainPropertyIsWrittenOnce() =>
-            Assert.IsNull(UnityEngine_Material_Adapter.LegacyAliasOf(_mat, "_Color"), "Standard renders _Color itself");
+            Assert.IsNull(Runtime.Rql.Adapters.UnityEngine_Material_Adapter.LegacyAliasOf(_mat, "_Color"), "Standard renders _Color itself");
 
         // Each case: a shader source, then a check on the material made with it.
         private void WithShader(string source, System.Action check)

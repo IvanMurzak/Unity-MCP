@@ -26,7 +26,7 @@
 
 **AI Game Developer** (Unity-MCP) connects your AI agent to Unity. Claude Code, Codex, Cursor, GitHub Copilot, Gemini or any other [MCP](https://modelcontextprotocol.io/) client can read and change scenes, prefabs, assets and C# code, run tests and take screenshots in the **Unity Editor**, and call tools you write **inside your compiled game**. It ships as a free Unity package (`com.ivanmurzak.unity.mcp`), a command-line tool (`unity-mcp-cli`) and optional extensions.
 
-**Status:** [latest release](https://github.com/IvanMurzak/Unity-MCP/releases/latest) and [changelog](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). The plugin and `unity-mcp-cli` share one version. Tested and supported on **Windows, macOS and Linux**. Requires Unity **2022.3** or newer; CI runs EditMode, PlayMode and standalone-build tests on Unity 2022.3, 6000.0, 6000.3 and 6000.6.
+**Status:** [latest release](https://github.com/IvanMurzak/Unity-MCP/releases/latest) and [changelog](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). The plugin and `unity-mcp-cli` share one version. Tested and supported on **Windows, macOS and Linux**. Requires Unity **2022.3** or newer; CI runs EditMode, PlayMode and standalone-build tests on Unity 2022.3, 6000.0, 6000.3, 6000.6 and 6000.7.
 
 ## How it works
 
@@ -51,7 +51,7 @@ The plugin registers its tools with an MCP server; your agent calls them through
 ✅ **C# and tests** — compile and run C# with Roslyn; run EditMode and PlayMode tests\
 ✅ **Skills or MCP** — generate Skills in one click, or connect as an MCP client\
 ✅ **Any agent** — Claude Code, Codex, Cursor, Copilot, Gemini and other MCP clients\
-✅ **Runtime** — the same tools inside your built game: NPC logic, live debugging\
+✅ **Runtime** — the same tools inside your built game (opt-in: `UNITY_MCP_RUNTIME`): NPC logic, live debugging\
 ✅ **Your own tools** — any C# method becomes a tool with one `[AiTool]` attribute\
 ✅ **CLI** — install, open, query, compile and test from the terminal or CI\
 ✅ **Extensions** — optional tool packs, from Animation to Timeline
@@ -117,7 +117,7 @@ Find every enemy prefab without a Rigidbody and add one
 | Scenes and GameObjects | `rql-query`, `rql-mutate` | *"List every disabled GameObject in the open scene"* |
 | Assets and prefabs | `rql-query`, `rql-mutate` | *"Create a red material and assign it to all cubes"* |
 | Console and Editor state | `rql-query` | *"What errors are in the console?"* |
-| C# in the Editor | `script-execute` | *"Run C# that places 100 trees at random points on the terrain"* |
+| C# in the Editor | `csharp-exec` | *"Run C# that places 100 trees at random points on the terrain"* |
 | Tests | `tests-run` | *"Run the EditMode tests and fix what fails"* |
 | Screenshots | `screenshot-isolated` | *"Show me the Player model from the front"* |
 | Packages and Asset Store | `package-*`, `assetstore-*` | *"Install Cinemachine"* |
@@ -152,7 +152,7 @@ public class Tool_Score
 }
 ```
 
-Prompts, runtime (in-game) tools and a full example: **[Custom tools and runtime](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/custom-tools.md)**.
+Keep editor-only tools in an `Editor` folder; elsewhere wrap them in `#if UNITY_EDITOR || UNITY_MCP_RUNTIME ... #endif`, because player builds leave Unity-MCP out by default. Prompts, runtime (in-game) tools and a full example: **[Custom tools and runtime](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/custom-tools.md)**.
 
 ## Client setup
 
@@ -215,7 +215,7 @@ Other agents and manual setup: [Installation guide](https://github.com/IvanMurza
 ✅ **Origin checks** — browser requests with a non-allowed `Origin` are rejected (403) in every auth mode.\
 ✅ **Auth modes** — `none` (local default), `token` (one shared secret the agent and the plugin must both send), `oauth` (ai-game.dev account).\
 ✅ **Cloud relay** — a stateless relay: it routes tool calls between your agent and the Editor without inspecting or persisting their contents, and does not collect conversations, source code, project files, assets or scene data. It records MCP event metadata (event type, timing, status, session identifiers, the tool, prompt or resource name, error details), used within a rolling 90-day window ([Privacy Policy](https://ai-game.dev/legal/privacy)).\
-⚠️ **Not protected** — in `none` mode any process on your machine that reaches the port can call tools, and tools run with Editor rights (`script-execute` runs C#). Use `token` mode on shared machines.
+⚠️ **Not protected** — in `none` mode any process on your machine that reaches the port can call tools, and tools run with Editor rights (`csharp-exec` runs C#). Use `token` mode on shared machines.
 
 Server options and Docker: [MCP server and connection](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/mcp-server.md).
 

@@ -485,7 +485,7 @@ unity-mcp-cli close ./MyGame
 المثبّتة — مع ما تفعله كل أداة ومدخلاتها، أو اعرض أداة واحدة بالتفصيل (الوصف الكامل، والمدخلات، ومثال
 استدعاء، ومخطط JSON لمدخلاتها). يشغّل محررًا دون واجهة إذا لم يكن أي محرر يعمل، مثل [`exec`](#exec). تُقرأ القائمة عبر MCP
 ‏(`tools/list`) وتُحفظ في المشروع (متجاهَلة في git)، لذا يجيب `--cached` فورًا بينما المحرر مغلق.
-الأدوات المخفية (غير المعروضة لعملاء MCP) تُسرد بأسمائها؛ ويظل `run-tool` قادرًا على استدعائها.
+الأدوات المخفية (غير المعروضة لعملاء MCP) تُسرد بأسمائها؛ ويظل `run-tool` قادرًا على استدعائها. تُوسَم كل أداة بـ `[read-only]` أو `[modifies]` أو `[destructive]` وفق تلميحات سلوك MCP الخاصة بها (عبر السحابة: `readOnlyHint` و`destructiveHint` فقط)؛ ولا تلميحات للأدوات المخفية.
 
 </div>
 
@@ -655,7 +655,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | لا | تجاوز عنوان URL للخادم؛ والعنوان المحلي يجعل أيضًا المحرر المشغَّل حديثًا يشغّل ذلك الخادم |
 | `--token <token>` | لا | تجاوز رمز Bearer |
 
-يستدعي `exec` الأداة `script-execute`، لذا تحتاج المقتطفات و`usings` و`include` إلى إصدار إضافة يدعم Code-Exec. خطأ الترجمة أو الاستثناء يخرج بالرمز 6 ويشير إلى أسطرك أنت.
+يستدعي `exec` الأداة `csharp-exec`، لذا تحتاج المقتطفات و`usings` و`include` إلى إصدار إضافة يدعم Code-Exec. خطأ الترجمة أو الاستثناء يخرج بالرمز 6 ويشير إلى أسطرك أنت.
 
 > **لم تسجّل الدخول؟** يبدأ المشروع الجديد في وضع الاتصال **Cloud**. بدون تسجيل دخول إلى ai-game.dev، تستخدم `exec`
 > و`run-tool` و`compile` و`tools` خادم MCP **المحلي** للمشروع بدلًا من ذلك (وتذكر ذلك على stderr): المحرر الذي
@@ -698,7 +698,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | لا | `text` أو `json` أو `ndjson` أو `github` |
 | `-- <args>` | لا | وسيطات إضافية للمحرر؛ وتُرفض الوسيطات التي يديرها `test` (`-batchmode`، `-runTests`، `-quit`، ...) |
 
-**رموز الخروج:** `0` نجح الكل (التشغيل بصفر اختبارات ينجح مع تحذير)، `8` فشلت اختبارات، `6` لا حكم (أخطاء
+**رموز الخروج:** `0` نجح الكل، `8` فشلت اختبارات، `6` لا حكم (`NO_TESTS_RAN`: لم يُشغَّل أي اختبار — لم يطابق أيٌّ المرشحات أو
+تُخطّيت كلها — فلم يُتحقق من شيء، وتكرر الرسالة المرشحات؛ أخطاء
 ترجمة — تُسرد بصيغة `file(line,col): error CS...` — أو مشكلة رخصة، أو انهيار، أو أن المشروع **مفتوح بالفعل في
 محرر**: لا يستطيع محرر ثانٍ فتحه، لذا استخدم `run-tool tests-run` على ذلك المحرر بدلًا من ذلك)، `14` انتهاء المهلة، `2` وسيطات
 خاطئة. كما يوقف Ctrl+C أو إلغاء مهمة CI المحرر.
@@ -1071,7 +1072,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 <div dir="rtl">
 
 ‏`errors[].code` رمز ثابت (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`،
-‏`BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`،
+‏`BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`،
 ‏`ERROR`، ...)؛ طابِقه هو، ولا تطابق الرسالة أبدًا.
 
 **استدعاء الأداة الذي لم ينجح** (`run-tool`، `run-system-tool`، `exec`، `rql`، `tools`) يُربط برمز الخروج نفسه

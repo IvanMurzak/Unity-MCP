@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 एक्सटेंशन जोड़ते हैं — हर टूल क्या करता है और उसके इनपुट सहित, या किसी एक टूल का विस्तृत विवरण दिखाएँ (पूरा विवरण, इनपुट, एक उदाहरण
 कॉल, उसका JSON input schema)। कोई एडिटर न चल रहा हो तो [`exec`](#exec) की तरह एक हेडलेस एडिटर शुरू करता है। सूची MCP पर पढ़ी जाती है
 (`tools/list`) और प्रोजेक्ट में सहेजी जाती है (git-ignored), इसलिए एडिटर बंद होने पर भी `--cached` तुरंत उत्तर देता है।
-छिपे हुए टूल्स (जो MCP क्लाइंट्स को पेश नहीं किए जाते) नाम से सूचीबद्ध होते हैं; `run-tool` उन्हें फिर भी कॉल करता है।
+छिपे हुए टूल्स (जो MCP क्लाइंट्स को पेश नहीं किए जाते) नाम से सूचीबद्ध होते हैं; `run-tool` उन्हें फिर भी कॉल करता है। हर टूल को उसके MCP व्यवहार संकेतों के आधार पर `[read-only]`, `[modifies]` या `[destructive]` चिह्नित किया जाता है (क्लाउड के माध्यम से: केवल `readOnlyHint` और `destructiveHint`); छिपे हुए टूल्स के कोई संकेत नहीं होते।
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -517,7 +517,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--url <url>` | नहीं | सर्वर URL ओवरराइड; लोकल URL नए शुरू किए गए एडिटर से वह सर्वर भी शुरू करवाता है |
 | `--token <token>` | नहीं | Bearer token ओवरराइड |
 
-`exec` `script-execute` टूल को कॉल करता है, इसलिए snippets, `usings` और `include` के लिए Code-Exec समर्थन वाला प्लगइन वर्ज़न चाहिए। कंपाइल एरर या एक्सेप्शन कोड 6 के साथ बाहर निकलता है और आपकी अपनी पंक्तियों की ओर इशारा करता है।
+`exec` `csharp-exec` टूल को कॉल करता है, इसलिए snippets, `usings` और `include` के लिए Code-Exec समर्थन वाला प्लगइन वर्ज़न चाहिए। कंपाइल एरर या एक्सेप्शन कोड 6 के साथ बाहर निकलता है और आपकी अपनी पंक्तियों की ओर इशारा करता है।
 
 > **साइन इन नहीं हैं?** नया प्रोजेक्ट **Cloud** कनेक्शन मोड में शुरू होता है। ai-game.dev साइन-इन के बिना, `exec`,
 > `run-tool`, `compile` और `tools` इसके बजाय प्रोजेक्ट के **लोकल** MCP सर्वर का उपयोग करते हैं (वे stderr पर ऐसा बताते हैं): जिस एडिटर को
@@ -556,7 +556,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | नहीं | `text`, `json`, `ndjson` या `github` |
 | `-- <args>` | नहीं | अतिरिक्त एडिटर आर्ग्युमेंट; जिन्हें `test` प्रबंधित करता है (`-batchmode`, `-runTests`, `-quit`, ...) वे अस्वीकार किए जाते हैं |
 
-**एग्ज़िट कोड:** `0` सभी पास (शून्य टेस्ट वाला रन चेतावनी के साथ पास होता है), `8` टेस्ट विफल, `6` कोई निर्णय नहीं (कंपाइल
+**एग्ज़िट कोड:** `0` सभी पास, `8` टेस्ट विफल, `6` कोई निर्णय नहीं (`NO_TESTS_RAN`: कोई टेस्ट नहीं चला — कोई फ़िल्टर से मेल नहीं
+खाया या सभी स्किप हुए — इसलिए कुछ भी सत्यापित नहीं हुआ, और संदेश फ़िल्टर दोहराता है; कंपाइल
 एरर — `file(line,col): error CS...` के रूप में सूचीबद्ध — लाइसेंस समस्या, क्रैश, या प्रोजेक्ट **पहले से किसी
 एडिटर में खुला है**: दूसरा एडिटर इसे नहीं खोल सकता, इसलिए उस एडिटर पर `run-tool tests-run` का उपयोग करें), `14` टाइमआउट, `2` गलत
 आर्ग्युमेंट। Ctrl+C या रद्द किया गया CI जॉब भी एडिटर को रोक देता है।
@@ -853,7 +854,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 ```
 
 `errors[].code` एक स्थिर टोकन है (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); इसी से मिलान करें, कभी संदेश से नहीं।
 
 **सफल न होने वाली टूल कॉल** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) तीनों CLIs में एक ही एग्ज़िट कोड

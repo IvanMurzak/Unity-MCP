@@ -48,7 +48,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             var filter = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshFilter>();
             filter.gameObject.name = "Pillar";
             AssertFails(M(Filter + " | set sharedMesh = \"Pyramid\""), "coercion-failed", "Cylinder");
-            AssertFails(M(Filter + " | set sharedMesh = \"2\""), "coercion-failed", "neither an asset path nor a primitive");
+            AssertFails(M(Filter + " | set sharedMesh = \"2\""), "coercion-failed", "not a primitive's name");
             // an asset path keeps its own message (the Object adapter)
             AssertFails(M(Filter + " | set sharedMesh = \"Assets/NoSuch/Rock.fbx\""), "coercion-failed", "no asset at");
             Assert.AreEqual("Cube", filter.sharedMesh.name);

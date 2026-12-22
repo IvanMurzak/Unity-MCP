@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — `open` no longer calls a batch run "already running"
+
+A `-batchmode` Unity on the project (a build, a test run) was taken for the open editor: `open` (and the library's
+`openProject`) reported success and opened nothing. It now fails and says that Unity is running the project in batch mode,
+with its PID, because Unity lets one process use a project. A headless editor the CLI started is still closed first.
+`open --headless` and `exec` fail the same way, at once, beside a build or a test run. `close` no longer ends one, also when
+only the project's lockfile names it, and says that it left it running; it no longer signals another program or another
+project's editor that a stale lockfile names.
+On macOS and Linux an editor of a project in a folder with spaces, or started with `-projectpath` in another case, is found.
+An editor of a project in a folder with a non-Latin name is found too (Windows PowerShell's code page and a C-locale `ps`
+lost the name). `status` says when the running Unity is in batch mode (`editor.batchMode` in `--format json`).
+
+### Changed — `test` fails when no test ran
+
+A run that executed no test (none matched `--filter` / `--category` / `--assembly`, the project has none for the mode,
+or every one was skipped) now exits `6` with the error code `NO_TESTS_RAN` and verdict `no-tests`, and the message and
+`data.selection` echo the mode and filters; it used to exit `0` with a warning. The library's `runTests` returns that
+verdict with a `message`; its completed result no longer has `warnings` (they only ever carried the zero-test warning).
+
+### Added — `tools` shows whether a tool reads or changes the project
+
+`tools` keeps each tool's MCP behaviour hints from `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+`openWorldHint`): the list marks a tool `[read-only]`, `[modifies]` or `[destructive]`, `tools <name>` prints the hints,
+and `--format json` and the saved `tools.json` carry them (`annotations`), so a harness can gate mutating tools without
+a hand-made list (DEV-361). A tool that is not read-only and does not say `destructiveHint: false` counts as
+destructive, as in the MCP spec. Through the cloud the list comes from the plugin's `unity-tool-list`, which now carries
+`readOnlyHint` and `destructiveHint` when asked with `includeHints` (DEV-369), so the cloud shows the same marks; a plugin
+before that change shows none there. Hidden tools are listed by name only, without hints. `run-tool` of an unknown tool
+adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the old-id table.
+
+### Changed — `exec` and `compile` call `csharp-exec`
+
+The plugin renamed `script-execute` to `csharp-exec` (DEV-314). `exec`, `compile` and the library's `execCode` /
+`compileProject` call `csharp-exec`; a plugin from before the rename answers that it has no such tool, and the call is
+sent again as `script-execute`. The library exports `buildCSharpExecInput`; `buildScriptExecuteInput` stays as a
+deprecated alias.
+
 ### Added — library: `installUnityEditor` installs a Unity Editor version
 
 `installUnityEditor({ version, hubPath?, onProgress?, signal? })` is the library form of `install-unity`: an editor

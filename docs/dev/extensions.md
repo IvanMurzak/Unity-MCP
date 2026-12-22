@@ -9,6 +9,14 @@ only for that core version (`UNITY_MCP_CORE_MATCH`). With any other core Unity s
 broken) and reports nothing: its tools are simply absent. So every core release re-releases all
 modules for itself (see "Published versions" below).
 
+Every assembly a module compiles into players (its Runtime asmdef and its PlayMode tests) also carries
+the player opt-in constraint `UNITY_EDITOR || UNITY_MCP_RUNTIME`, like the core's Runtime assembly: a
+player build without `UNITY_MCP_RUNTIME` leaves the core's Runtime assembly out, and a module Runtime
+assembly without the constraint would then fail that build (CS0246).
+`Tests~/EngineFree/PlayerOptInTests.cs` checks it for the core, every module and the template. A
+third-party extension names no core release, so the gate generation moved with it (see
+`NuGetConfig.DependencyGenerationDefine`): one built before is skipped, not compiled into such a player.
+
 Why the core version and not only the gate defines: the defines live in the consumer's
 `ProjectSettings` and outlive a core update. Until the new core's resolver has run they still satisfy
 a module built for the previous core, so after a core-only update (Package Manager, a manifest edit,
@@ -38,7 +46,9 @@ Unity-MCP/
     ├── 2022.3.62f3/                                  shared core + all extensions
     ├── 6000.0.85f1/                                  separate project/Library
     ├── 6000.3.27f1/                                   separate project/Library
-    └── 6000.6.7f1/                                   separate project/Library
+    ├── 6000.6.7f1/                                   separate project/Library
+    ├── 6000.7.0f1/                                   separate project/Library
+    └── 7000.0.0b1/                                   separate project/Library
 ```
 
 ## Tests and isolation
@@ -50,20 +60,25 @@ python commands/extensions.py prepare --project Unity-Tests/2022.3.62f3
 ```
 
 This adds local UPM packages, their `testables` entries and the original installer test assets.
+It defines `UNITY_MCP_RUNTIME`, so players include Unity-MCP; with `--players-without-mcp` it removes it (the
+default of a consumer project). CI builds the standalone player of every Unity version both ways (`without-mcp` legs on `base`), and
+`tests/player-build` checks what each player holds.
 It sets the current NuGet assembly gate after checking the bundled DLLs exist, disables
 installer self-installation in the test project, and materializes platform-specific fixture
 newlines. It preserves newer Unity package versions already selected by a project. Tests that render
 (screenshots, editor views) are marked `[RequiresGraphicsDevice]` (category `Graphics`): with
 `-nographics` they are ignored, so run the suite without it to cover them.
 
-The four SDKs, both platform images and the original extension modes EditMode, PlayMode and
+The four released SDKs, both platform images and the original extension modes EditMode, PlayMode and
 Standalone remain covered. The core's 16 existing editor legs stay; eight shared PlayMode legs
 restore the coverage present in the old extension repositories. There are 24 editor legs for the
 entire monorepo, rather than 16 core legs plus 24 for each extension (256 total). Each leg launches
 one shared editor for core and every extension. EditMode legs run with `-nographics`: the runners
 render on the CPU, where each new scene costs seconds. One more EditMode leg per Unity version (on
 `base`) runs only the `Graphics` category with the renderer. Standalone retains player build/runtime checks.
-There is no per-extension editor matrix. The four projects never share a Library directory.
+There is no per-extension editor matrix. Unity 7 adds the same modes on `base` only: game-ci publishes no image of
+its pre-releases (7000.0.0b1, a beta), so each leg builds one from Unity's own Linux editor
+(`.github/actions/unity-editor-image`). The five projects never share a Library directory.
 
 The EditMode isolation test uses the running editor's actual compilation graph, resolved UPM
 package graph, source files, defines and bundled Roslyn compiler. It recompiles every extension

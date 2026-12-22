@@ -108,7 +108,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// target not reachable via <see cref="BuildTargetGroup"/>).
         /// Returns the names of targets the modifier reported as changed.
         /// </summary>
-        static List<string> ForEachTarget(Func<NamedBuildTarget, bool> modify)
+        internal static List<string> ForEachTarget(Func<NamedBuildTarget, bool> modify)
         {
             var changed = new List<string>();
 

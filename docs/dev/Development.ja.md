@@ -239,11 +239,10 @@ Unity 環境に統合されます。`Unity-MCP-Common` を使用して、リフ�
    - Unity の Update ループでのキューベース実行
    - スレッドセーフな MCP 操作実行のための重要なコンポーネント
 
-3. **Unity 型のシリアライゼーション** ([Converter/Reflection/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Reflection/)、[Converter/Json/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Converter/Json/))
-   - Unity 型（GameObject、Component、Transform、Vector3、Quaternion など）のカスタム JSON シリアライゼーション
-   - instanceID トラッキングによる Unity オブジェクトの参照形式（`GameObjectRef`、`ComponentRef`）への変換
-   - オブジェクト内省とコンポーネントシリアライゼーションのための ReflectorNet との統合
-   - MCP プロトコル型定義のための JSON スキーマを提供
+3. **ツールの値: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
+   - ツールのスキーマ、引数、結果は RQL の値です（`RqlToolBinding`）。Editor でもゲームビルドでも同じです
+   - Unity の型（GameObject、Component、Transform、Vector3、Color、Scene など）の型アダプターは Editor とプレイヤーで共有され、Editor は Undo、プレハブ、アセットのメンバーを追加します
+   - McpPlugin がツールメソッドを呼び出します。`UnityRqlHost` がその RQL 層（McpPlugin.Rql）に Unity のことを伝えます
 
 4. **ロギング & 診断** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/)、[Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging を色分けされたレベルで Unity Console にブリッジ
@@ -484,7 +483,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # テストの実行
 
-テストは4つの Unity バージョン（2022.3、6000.0、6000.3、6000.6）と2つの OS（Windows、Ubuntu）の組み合わせで3つのモードをカバーし、合計24の組み合わせがあります。
+テストは5つの Unity バージョン（2022.3、6000.0、6000.3、6000.6、6000.7）と2つの OS（Windows、Ubuntu）の組み合わせで3つのモードをカバーし、合計30の組み合わせがあります。
 
 ## ローカルでの実行
 
@@ -572,7 +571,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **バージョンチェック** - [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) からバージョンを抽出。本番実行は `main` 以外、またはリリースタグが既に存在する場合に失敗し、ドライランは警告して続行
 2. **Unity Installer のビルド** - Unity パッケージインストーラーをテストしてエクスポート（`AI-Game-Dev-Installer.unitypackage`）
 4. **Unity プラグインテスト** - 以下の組み合わせで包括的なテストを実行:
-   - 4種類の Unity バージョン: `2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`
+   - 6種類の Unity バージョン: `2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`、`6000.7.0f1`、`7000.0.0b1`
    - 3種類のテストモード: `editmode`、`playmode`、`standalone`
    - 2種類の OS: `windows-latest`、`ubuntu-latest`
    - 合計: **18のテストマトリックスの組み合わせ**

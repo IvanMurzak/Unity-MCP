@@ -9,6 +9,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { EXIT_CODES } from '@baizor/gamedev-cli-core';
 import { runCliAsync } from './helpers/cli.js';
+import { closedPort } from './helpers/closed-port.js';
 import { writeCliSkills } from '../src/lib/setup-skills.js';
 import { buildGuideFiles, buildInstallGuide, EXIT_CODE_ACTIONS } from '../src/lib/skill-guides.js';
 import { RQL_LANGUAGE, RQL_RECIPES } from '../src/lib/cli-guide.js';
@@ -16,22 +17,13 @@ import { RQL_LANGUAGE, RQL_RECIPES } from '../src/lib/cli-guide.js';
 const FILES = ['unity-mcp-cli/SKILL.md', 'unity-mcp-cli/references/rql.md', 'unity-mcp-cli/references/install.md', 'ai-game-dev-app/SKILL.md'];
 const skillMd = () => buildGuideFiles().find((f) => f.relativePath === 'unity-mcp-cli/SKILL.md')!.content;
 
-/** A loopback port nothing listens on (an editor that is closed). */
-async function closedPort(): Promise<number> {
-  const server = net.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as net.AddressInfo).port;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
-}
-
 describe('the unity-mcp-cli skill', () => {
   it('is the CLI skill, its on-demand references and the App guide', () => {
     expect(buildGuideFiles().map((f) => f.relativePath)).toEqual(FILES);
     for (const file of buildGuideFiles().filter((f) => f.relativePath.endsWith('SKILL.md'))) {
       const name = file.relativePath.split('/')[0];
       expect(file.content.startsWith(`---\nname: ${name}\ndescription: "`)).toBe(true);
-      expect(file.content).toContain('metadata:\n  generated-by: unity-mcp\n  ai-game-dev: exclude\n---');
+      expect(file.content).toContain('metadata:\n  generated-by: unity-mcp\n  ai-game-dev: include\n---');
     }
   });
 

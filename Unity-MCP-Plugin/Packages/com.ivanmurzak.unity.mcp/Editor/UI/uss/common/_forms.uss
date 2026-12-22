@@ -44,6 +44,12 @@
     padding-left: -10px;
 }
 
+/* A label longer than the form column (the toggle is found by this text) */
+.content-item.wide-label .unity-label {
+    width: auto;
+    max-width: none;
+}
+
 .content-item .unity-enum-field {
     width: 80px;
 }
