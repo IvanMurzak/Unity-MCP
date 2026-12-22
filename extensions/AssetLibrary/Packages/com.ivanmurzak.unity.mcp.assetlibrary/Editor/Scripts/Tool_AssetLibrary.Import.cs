@@ -10,6 +10,7 @@
 
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,6 +24,13 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
     {
         /// <summary>How long a call waits for a download before it answers 'importing'. Shorter than MCP clients' own limits (60 s).</summary>
         internal static TimeSpan ImportWait = TimeSpan.FromSeconds(45);
+
+        /// <summary>
+        /// Imports whose outcome no call has returned yet, by asset id. A call joins the running one, and the outcome of
+        /// a download that outlived its call waits here: without it a failure would only start the download again.
+        /// </summary>
+        internal static readonly Dictionary<string, (string? folder, Task<AssetLibraryImport> task)> Imports
+            = new Dictionary<string, (string? folder, Task<AssetLibraryImport> task)>();
 
         [AiTool(ImportToolId, Title = "Asset Library / Import", ReadOnlyHint = false, DestructiveHint = false, IdempotentHint = true, OpenWorldHint = true, Visible = true)]
         [Description("Download an Asset Library asset and import it into the project. Returns the path of its main asset and its files. " +
@@ -42,17 +50,28 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
             var target = NormalizeFolder(folder);
             return MainThread.Instance.RunAsync(async () =>
             {
-                if (EditorApplication.isPlayingOrWillChangePlaymode)
-                    throw new InvalidOperationException("importing is not possible in Play Mode (editor | set isPlaying = false)");
-                if (EditorApplication.isCompiling)
-                    throw new InvalidOperationException("scripts are compiling: retry the import when they finished");
+                var isJoined = Imports.TryGetValue(id, out var import) && !IsOutdated(import.task);
+                if (!isJoined)
+                {
+                    if (EditorApplication.isPlayingOrWillChangePlaymode)
+                        throw new InvalidOperationException("importing is not possible in Play Mode (editor | set isPlaying = false)");
+                    if (EditorApplication.isCompiling)
+                        throw new InvalidOperationException("scripts are compiling: retry the import when they finished");
+                    import = (target, Gateway.Import(id, target, allowScripts));
+                    Imports[id] = import;
+                }
+                if (await Task.WhenAny(import.task, Task.Delay(ImportWait)) == import.task)
+                {
+                    if (Imports.TryGetValue(id, out var last) && last.task == import.task)
+                        Imports.Remove(id);
+                    var result = await import.task;
+                    if (isJoined && import.folder != target)
+                        result.Notes.Add("an earlier call started this import and chose the folder; the folder of this call was not used");
+                    return result;
+                }
 
-                var import = Gateway.Import(id, target, allowScripts);
-                if (await Task.WhenAny(import, Task.Delay(ImportWait)) == import)
-                    return await import;
-
-                // Nobody waits for this task any more; the next call joins it, or finds the asset in the project.
-                _ = import.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                // Nobody waits for this task now: the next call returns its outcome.
+                _ = import.task.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 return new AssetLibraryImport
                 {
                     AssetId = id,
@@ -62,6 +81,10 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
             }).Unwrap();
         }
 
+        /// <summary>A finished import whose files were deleted since: the asset has to be imported again.</summary>
+        static bool IsOutdated(Task<AssetLibraryImport> import)
+            => import.Status == TaskStatus.RanToCompletion && import.Result.AssetPath != null && !System.IO.File.Exists(import.Result.AssetPath);
+
         /// <summary>The folder as the library expects it, "Assets/A/B"; null for its default one.</summary>
         internal static string? NormalizeFolder(string? folder)
         {
@@ -69,9 +92,11 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
                 return null;
             var parts = folder!.Trim().Replace('\\', '/').TrimEnd('/').Split('/');
             var isValid = parts[0] == "Assets"
-                && parts.All(p => p.Length > 0 && p.Trim() == p && p.Trim('.').Length > 0 && p.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) < 0);
+                // Unity does not import folders named ".x", "x~" or "cvs".
+                && parts.All(p => p.Length > 0 && p.Trim() == p && p[0] != '.' && !p.EndsWith("~") && !p.Equals("cvs", StringComparison.OrdinalIgnoreCase)
+                    && p.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) < 0);
             if (!isValid)
-                throw new ArgumentException($"folder '{folder}' is not a project folder: pass a path like \"Assets/Art/Props\"");
+                throw new ArgumentException($"folder '{folder}' is not a folder Unity imports: pass a path like \"Assets/Art/Props\"");
             return string.Join("/", parts);
         }
     }

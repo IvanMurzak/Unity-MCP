@@ -30,6 +30,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Installer
 #else
             // Unity's Asset Library package needs Unity 6: with it in the manifest no package of this project would resolve.
             Debug.LogError($"[Installer] {PackageId} needs Unity 6000.0 or newer; this project runs {Application.unityVersion}. Nothing was installed.");
+            DeleteSelf();
 #endif
 #endif
         }

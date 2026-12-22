@@ -338,24 +338,6 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
             StringAssert.Contains("another asset already uses that path", error!.Message);
             Assert.IsNull(_installer.MovedTo);
         }
-
-        [Test]
-        public async Task Import_SecondCall_JoinsTheRunningOne()
-        {
-            _content.Details.Files.Add(new ContentAssetFile { Path = "Barrel.prefab" });
-            var download = new TaskCompletionSource<bool>();
-            _installer.Download = download.Task;
-
-            var first = _gateway.Import("id", null, false);
-            var second = _gateway.Import("id", null, false);
-            Assert.AreSame(first, second);
-            Assert.IsFalse(first.IsCompleted);
-            download.SetResult(true);
-            await first;
-
-            Assert.AreEqual(1, _installer.Installs);
-            Assert.AreNotSame(first, _gateway.Import("id", null, false));
-        }
     }
 }
 #endif

@@ -38,7 +38,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
             [Description("Find assets that look like this one: a project asset (\"Assets/Props/Barrel.prefab\", a prefab, model or " +
                 "texture) or the path of an active scene GameObject (\"Props/Barrel\"). Replaces query.")]
             string? similarTo = null,
-            [Description("Asset type. Default: Any.")]
+            [Description("Asset type. Default: Any. The likeness search of similarTo ignores it.")]
             AssetLibraryType type = AssetLibraryType.Any,
             [Description("Where to search. Default: All.")]
             AssetLibrarySource source = AssetLibrarySource.All,

@@ -28,7 +28,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
         Task<AssetLibraryPreview> GetPreview(string assetId, string? view);
 
         /// <summary>
-        /// Joins an import of the same asset that already runs. The task ends with the import, however long it takes.
+        /// The task ends with the import, however long it takes. Not called for an asset whose import still runs.
         /// </summary>
         /// <param name="folder">Where the files go, e.g. "Assets/Props"; null for the library's own folder.</param>
         Task<AssetLibraryImport> Import(string assetId, string? folder, bool allowScripts);

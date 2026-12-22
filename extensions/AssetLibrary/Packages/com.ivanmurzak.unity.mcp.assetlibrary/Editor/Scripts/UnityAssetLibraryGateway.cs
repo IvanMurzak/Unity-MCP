@@ -52,7 +52,6 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
 
         /// <summary>Search results by asset id: details alone carry neither the ownership nor the main picture.</summary>
         readonly Dictionary<string, ContentItem> _found = new Dictionary<string, ContentItem>();
-        readonly Dictionary<string, Task<AssetLibraryImport>> _imports = new Dictionary<string, Task<AssetLibraryImport>>();
 
         internal UnityAssetLibraryGateway(IAuthenticationService authentication, IContentProvider content, IContentInstaller installer,
             IContentImageProvider images, IObjectPreviewGenerator previews, IAssemblyLock assemblyLock)
@@ -168,19 +167,9 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
             };
         }
 
-        public Task<AssetLibraryImport> Import(string assetId, string? folder, bool allowScripts)
-        {
-            if (_imports.TryGetValue(assetId, out var running))
-                return running;
-            var import = ImportNew(assetId, folder, allowScripts);
-            if (!import.IsCompleted)
-                _imports[assetId] = import;
-            return import;
-        }
-
         public byte[]? RenderReference(UnityEngine.Object source) => _previews.Generate(source);
 
-        async Task<AssetLibraryImport> ImportNew(string assetId, string? folder, bool allowScripts)
+        public async Task<AssetLibraryImport> Import(string assetId, string? folder, bool allowScripts)
         {
             var hasScripts = false;
             try
@@ -199,7 +188,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
                             "that runs in the Editor: ask the user first, then pass allowScripts: true");
                     hasScripts = scripts.Count > 0;
                     await Install(item);
-                    // The import may have refreshed the details to a newer version of the asset.
+                    // Install refreshes the details, with the files as it imported them.
                     details = await Request(() => _content.GetContentItemDetails(item));
                     if (folder != null)
                         await Request(async () => { await _installer.MoveToFolder(item, folder); return true; });
@@ -208,7 +197,6 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
             }
             finally
             {
-                _imports.Remove(assetId);
                 if (hasScripts)
                     ResumeCompilation();
             }
@@ -233,7 +221,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
                 _installer.InstallEnded -= OnInstallEnded;
             }
             if (error is OperationCanceledException)
-                throw new InvalidOperationException("the import was cancelled in the Editor (Progress window): ask the user before trying again");
+                throw new InvalidOperationException("the import stopped before it finished: someone cancelled it in the Editor's Progress window, or the service did not answer in time. Ask the user before trying again");
             if (error != null)
                 throw Explain(error);
         }
@@ -281,7 +269,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor
                 result.Notes.Add($"its files are made for the Built-in render pipeline, but this project renders with {pipeline}: the materials may show magenta until converted");
             if (folder != null && folder != DefaultFolder)
             {
-                var left = files.Count(p => p.StartsWith(DefaultFolder + "/", StringComparison.Ordinal));
+                var left = files.Count(p => p.StartsWith(DefaultFolder + "/", StringComparison.Ordinal) && !p.StartsWith(folder + "/", StringComparison.Ordinal));
                 if (left > 0)
                     result.Notes.Add($"{left} file(s) stayed in {DefaultFolder}: {folder} already has files with these names, or the project had them before");
             }

@@ -11,6 +11,7 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEditor;
@@ -27,6 +28,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
             public AssetLibraryQuery? Query;
             public AssetLibrarySearchResult Found = new AssetLibrarySearchResult();
             public (string id, string? folder, bool allowScripts)? Imported;
+            public int Imports;
             public Task<AssetLibraryImport> ImportTask = Task.FromResult(new AssetLibraryImport { Status = AssetLibraryImport.Imported });
             public byte[]? Rendered = { 1, 2, 3 };
 
@@ -46,6 +48,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
             public Task<AssetLibraryImport> Import(string assetId, string? folder, bool allowScripts)
             {
                 Imported = (assetId, folder, allowScripts);
+                Imports++;
                 return ImportTask;
             }
             public byte[]? RenderReference(UnityEngine.Object source) => Rendered;
@@ -67,6 +70,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
         {
             Tool_AssetLibrary.ImportWait = _importWait;
             Tool_AssetLibrary.Gateway = null!;
+            Tool_AssetLibrary.Imports.Clear();
         }
 
         static T Result<T>(Task<T> task)
@@ -168,6 +172,9 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
         [TestCase("Assets/../Library")]
         [TestCase("Assets/./Props")]
         [TestCase("Assets//Props")]
+        [TestCase("Assets/.hidden")]
+        [TestCase("Assets/Art~/Props")]
+        [TestCase("Assets/CVS")]
         [TestCase("Packages/com.example")]
         [TestCase("C:/Project/Assets")]
         public void Import_FolderOutsideAssets_IsRefused(string folder)
@@ -187,7 +194,59 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Editor.Tests
 
             Assert.AreEqual(AssetLibraryImport.Importing, result.Status);
             Assert.AreEqual("id", result.AssetId);
-            download.SetResult(new AssetLibraryImport());
+
+            download.SetResult(new AssetLibraryImport { Status = AssetLibraryImport.Imported });
+            var next = await _tool.Import("id");
+
+            Assert.AreEqual(AssetLibraryImport.Imported, next.Status);
+            Assert.AreEqual(1, _gateway.Imports);
+            Assert.IsEmpty(Tool_AssetLibrary.Imports);
+        }
+
+        [Test]
+        public async Task Import_LongDownloadThatFails_TellsTheNextCallOnce()
+        {
+            Tool_AssetLibrary.ImportWait = TimeSpan.Zero;
+            var download = new TaskCompletionSource<AssetLibraryImport>();
+            _gateway.ImportTask = download.Task;
+            await _tool.Import("id");
+            download.SetException(new InvalidOperationException("no space left"));
+
+            var error = Assert.Throws<InvalidOperationException>(() => Result(_tool.Import("id")));
+            Assert.AreEqual("no space left", error!.Message);
+            Assert.AreEqual(1, _gateway.Imports);
+
+            _gateway.ImportTask = Task.FromResult(new AssetLibraryImport { Status = AssetLibraryImport.Imported });
+            Assert.AreEqual(AssetLibraryImport.Imported, (await _tool.Import("id")).Status);
+            Assert.AreEqual(2, _gateway.Imports);
+        }
+
+        [Test]
+        public async Task Import_JoinedWithAnotherFolder_SaysWhichFolderWins()
+        {
+            Tool_AssetLibrary.ImportWait = TimeSpan.Zero;
+            var download = new TaskCompletionSource<AssetLibraryImport>();
+            _gateway.ImportTask = download.Task;
+            await _tool.Import("id");
+            download.SetResult(new AssetLibraryImport { Status = AssetLibraryImport.Imported });
+
+            var result = await _tool.Import("id", "Assets/Props");
+
+            StringAssert.Contains("the folder of this call was not used", result.Notes.Single());
+        }
+
+        [Test]
+        public async Task Import_LateResultWhoseFilesAreGone_ImportsAgain()
+        {
+            Tool_AssetLibrary.ImportWait = TimeSpan.Zero;
+            var download = new TaskCompletionSource<AssetLibraryImport>();
+            _gateway.ImportTask = download.Task;
+            await _tool.Import("id");
+            download.SetResult(new AssetLibraryImport { AssetPath = "Assets/deleted since.prefab" });
+
+            await _tool.Import("id");
+
+            Assert.AreEqual(2, _gateway.Imports);
         }
     }
 }
