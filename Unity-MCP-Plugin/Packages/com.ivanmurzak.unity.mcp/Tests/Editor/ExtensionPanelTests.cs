@@ -73,6 +73,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.AreEqual(new[] { $"{InputSystem}@2.1.1" }, specs);
         }
 
+        [TestCase("6000.0.85f1", "6000.0", true)]
+        [TestCase("7000.0.0b1", "6000.0", true)]
+        [TestCase("6000.0.85f1", "6000.10", false)]
+        [TestCase("2022.3.62f3", "6000.0", false)]
+        [TestCase("2022.3.62f3", null, true)]
+        public void IsSupportedBy_ComparesTheEditorRelease(string unityVersion, string? minUnityVersion, bool expected)
+        {
+            Assert.AreEqual(expected, ExtensionPanel.IsSupportedBy(unityVersion, minUnityVersion));
+        }
+
         [Test]
         public void AddToManifest_SeveralExtensions_KeepsEachOneAndRegistry()
         {

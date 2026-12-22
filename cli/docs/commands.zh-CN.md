@@ -90,7 +90,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-将 Unity-MCP 扩展之一——为 Animation、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap 和 Timeline 添加 MCP 工具的可选工具包——安装到 Unity 项目的 `Packages/manifest.json` 中。这是 *AI Game Developer* 编辑器窗口中 **Extensions** 部分的命令行等价操作，并且从同一份共享目录中安装。
+将 Unity-MCP 扩展之一——为 Animation、Asset Library、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap 和 Timeline 添加 MCP 工具的可选工具包——安装到 Unity 项目的 `Packages/manifest.json` 中。这是 *AI Game Developer* 编辑器窗口中 **Extensions** 部分的命令行等价操作，并且从同一份共享目录中安装。
 
 ```bash
 # See what is installable (no project and no network required)

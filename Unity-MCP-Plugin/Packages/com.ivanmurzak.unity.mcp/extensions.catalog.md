@@ -1,6 +1,6 @@
 # `extensions.catalog.json` — the shared extension catalogue
 
-`extensions.catalog.json` (this file's sibling) is the **single source of truth** for the ten shipped
+`extensions.catalog.json` (this file's sibling) is the **single source of truth** for the eleven shipped
 Unity-MCP extensions. It ships **inside this UPM package**, so it reaches every Unity user through
 OpenUPM, and it is mirrored into the `unity-mcp-cli` npm package so that CLI stays self-contained.
 
@@ -39,14 +39,22 @@ Both live in the CLI's vitest suite — they need no Unity licence and run on ev
 gate rather than a nicety.
 
 - **`cli/tests/extensions-catalog-parity.test.ts`** — `json ↔ TypeScript mirror`. Deep-equals the
-  normalised JSON against `EXTENSIONS_CATALOG`, all six fields including `version`.
+  normalised JSON against `EXTENSIONS_CATALOG`, every field including `version`.
 - **`cli/tests/extensions-catalog-csharp-parity.test.ts`** — `json ↔ C# array`. Parses the
-  `_extensions` initialiser out of the C# source and deep-equals it against the JSON on the five
+  `_extensions` initialiser out of the C# source and deep-equals it against the JSON on the six
   fields the C# `ExtensionData` struct carries (`name`, `description`, `packageId`, `gitUrl`,
-  `tools[]`).
+  `tools[]`, `minUnityVersion`).
 
 Adding, removing, or editing an extension therefore means editing **the JSON and both code
 artifacts**; either test fails until all three agree.
+
+## `minUnityVersion`
+
+Optional, "major.minor": the oldest Unity release the extension works with, when that is newer than the
+plugin's own minimum. It equals the `unity` field of the extension's `package.json`
+(`commands/extensions.py validate`). The editor does not offer the extension in an older editor, and
+`installExtension` refuses it: a Unity package it depends on does not exist there, and one such manifest entry
+stops Package Manager from resolving any package of the project.
 
 ## `version` is `null` on every entry, on purpose
 
@@ -57,7 +65,7 @@ via `UpdateChecker.FetchExtensionVersionAsync`. A catalogue that pinned versions
 very next extension release: an extension can be released again for the same plugin.
 
 `version` has no counterpart in the C# `ExtensionData` struct, which is why the `json ↔ C#` test
-compares five fields rather than six. That is not a gap: the editor has no version field *because* it
+leaves it out. That is not a gap: the editor has no version field *because* it
 always resolves latest live, which is exactly what `version: null` encodes on the CLI side. A stray
 pin in the JSON is still caught — by the `json ↔ TypeScript` test, and by a dedicated assertion in
 the parity suite that every entry's `version` is `null`.

@@ -46,6 +46,7 @@ interface CatalogEntry {
   packageId: string;
   gitUrl: string | null;
   tools: { name: string; description: string }[];
+  minUnityVersion: string | null;
 }
 
 /**
@@ -90,7 +91,7 @@ function extractExtensionsBlock(source: string): string {
 }
 
 const ENTRY_RE =
-  /new\(\s*name:\s*"((?:[^"\\]|\\.)*)"\s*,\s*description:\s*"((?:[^"\\]|\\.)*)"\s*,\s*packageId:\s*"((?:[^"\\]|\\.)*)"\s*,\s*gitUrl:\s*"((?:[^"\\]|\\.)*)"\s*,\s*tools:\s*new\[\]\s*\{([\s\S]*?)\}\s*\)/g;
+  /new\(\s*name:\s*"((?:[^"\\]|\\.)*)"\s*,\s*description:\s*"((?:[^"\\]|\\.)*)"\s*,\s*packageId:\s*"((?:[^"\\]|\\.)*)"\s*,\s*gitUrl:\s*"((?:[^"\\]|\\.)*)"\s*,\s*tools:\s*new\[\]\s*\{([\s\S]*?)\}\s*(?:,\s*minUnityVersion:\s*"((?:[^"\\]|\\.)*)"\s*)?\)/g;
 const TOOL_RE = /\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
 
 /** Unescape the C# string escapes actually reachable in this file's literals. */
@@ -128,6 +129,7 @@ function parseCSharpCatalog(): { entries: CatalogEntry[]; newCount: number } {
       packageId: unescapeCSharp(m[3]),
       gitUrl: unescapeCSharp(m[4]),
       tools,
+      minUnityVersion: m[6] === undefined ? null : unescapeCSharp(m[6]),
     });
   }
   return { entries, newCount };
@@ -141,6 +143,7 @@ function readJsonCatalog(): CatalogEntry[] {
       packageId?: string;
       gitUrl?: string | null;
       tools?: { name?: string; description?: string }[];
+      minUnityVersion?: string;
     }[];
   };
   return (raw.extensions ?? []).map((e) => ({
@@ -152,6 +155,7 @@ function readJsonCatalog(): CatalogEntry[] {
       name: (t.name ?? '').trim(),
       description: (t.description ?? '').trim(),
     })),
+    minUnityVersion: e.minUnityVersion ?? null,
   }));
 }
 

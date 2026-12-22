@@ -90,7 +90,7 @@ Outside a project it updates only the CLI. Installs from `file:` or git are left
 
 ## `install-extension`
 
-Install one of the Unity-MCP extensions — the optional tool packs that add MCP tools for Animation, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap, and Timeline — into a Unity project's `Packages/manifest.json`. This is the command-line equivalent of the **Extensions** section in the *AI Game Developer* editor window, and it installs from the same shared catalogue.
+Install one of the Unity-MCP extensions — the optional tool packs that add MCP tools for Animation, Asset Library, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap, and Timeline — into a Unity project's `Packages/manifest.json`. This is the command-line equivalent of the **Extensions** section in the *AI Game Developer* editor window, and it installs from the same shared catalogue.
 
 ```bash
 # See what is installable (no project and no network required)

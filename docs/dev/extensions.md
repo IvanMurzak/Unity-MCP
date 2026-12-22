@@ -38,8 +38,8 @@ Unity-MCP/
 │   │   │   ├── Editor/, Runtime/, Tests/             separate asmdefs
 │   │   ├── Installer/                                installer sources and tests
 │   │   ├── README.md
-│   │   └── migration-source.json                     pinned old commit and file hashes
-│   └── … nine other modules
+│   │   └── migration-source.json                     pinned old commit and file hashes (migrated modules only)
+│   └── … ten other modules
 ├── templates/extension/                              inert authoring scaffold
 ├── tests/extensions/Editor/                          isolated compiler + sibling canary
 └── Unity-Tests/
@@ -255,7 +255,8 @@ cloned to install it.
 Add a module from the inert scaffold under `templates/extension/`, register its package in
 `extensions/manifest.json` and the shared editor/CLI catalog, and generate new `.meta` files in
 Unity. Never duplicate an existing module's GUIDs. Shared test preparation includes the new
-module automatically; publish its OpenUPM registration with the matching tag/asset prefixes.
+module automatically, in the test projects whose editor its `package.json` `unity` field allows (AssetLibrary: Unity 6
+only; name the field in the catalogue as `minUnityVersion` too); publish its OpenUPM registration with the matching tag/asset prefixes.
 For a new installer, remove metadata only from the new copy before the editor generates unique
 GUIDs, then run `python commands/extensions.py collect-metas --project Unity-Tests/2022.3.62f3`
 to retain the generated installer metadata in its module. Existing GUIDs are never overwritten.

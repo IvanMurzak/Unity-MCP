@@ -16,6 +16,20 @@
       ]
     },
     {
+      "name": "AssetLibrary",
+      "description": "Find, preview and import single assets from Unity's Asset Library: the assets you own and free Asset Store assets.",
+      "packageId": "com.ivanmurzak.unity.mcp.assetlibrary",
+      "version": null,
+      "minUnityVersion": "6000.0",
+      "gitUrl": "https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md",
+      "tools": [
+        { "name": "assetlibrary-search", "description": "Search 3D models, sprites, textures and sounds by text or likeness" },
+        { "name": "assetlibrary-details", "description": "Inspect triangles, materials, files, scripts and import state" },
+        { "name": "assetlibrary-preview", "description": "See the picture of an asset before importing it" },
+        { "name": "assetlibrary-import", "description": "Download an asset and import it into the project" }
+      ]
+    },
+    {
       "name": "Cinemachine",
       "description": "AI-assisted Cinemachine camera setup and configuration tools.",
       "packageId": "com.ivanmurzak.unity.mcp.cinemachine",

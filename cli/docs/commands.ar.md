@@ -116,7 +116,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-ثبّت إحدى إضافات Unity-MCP — حزم الأدوات الاختيارية التي تضيف أدوات MCP لكلٍّ من Animation وCinemachine وInput System وNavigation وParticle System وProBuilder وSplines وTerrain وTilemap وTimeline — في ملف `Packages/manifest.json` لمشروع Unity. هذا هو مكافئ سطر الأوامر لقسم **Extensions** في نافذة المحرر *AI Game Developer*، ويثبّت من الفهرس المشترك نفسه.
+ثبّت إحدى إضافات Unity-MCP — حزم الأدوات الاختيارية التي تضيف أدوات MCP لكلٍّ من Animation وAsset Library وCinemachine وInput System وNavigation وParticle System وProBuilder وSplines وTerrain وTilemap وTimeline — في ملف `Packages/manifest.json` لمشروع Unity. هذا هو مكافئ سطر الأوامر لقسم **Extensions** في نافذة المحرر *AI Game Developer*، ويثبّت من الفهرس المشترك نفسه.
 
 </div>
 

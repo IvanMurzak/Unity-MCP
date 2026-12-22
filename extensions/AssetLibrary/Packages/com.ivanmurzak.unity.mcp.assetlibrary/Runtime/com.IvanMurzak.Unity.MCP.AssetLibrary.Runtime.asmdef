@@ -1,0 +1,29 @@
+{
+    "name": "com.IvanMurzak.Unity.MCP.AssetLibrary.Runtime",
+    "references": [
+        "com.IvanMurzak.Unity.MCP.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_MCP_READY",
+        "UNITY_MCP_DEPS_63",
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
+        "UNITY_EDITOR || UNITY_MCP_RUNTIME",
+        "UNITY_MCP_CORE_MATCH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.ivanmurzak.unity.mcp",
+            "expression": "[2.1.1]",
+            "define": "UNITY_MCP_CORE_MATCH"
+        }
+    ],
+    "noEngineReferences": false
+}

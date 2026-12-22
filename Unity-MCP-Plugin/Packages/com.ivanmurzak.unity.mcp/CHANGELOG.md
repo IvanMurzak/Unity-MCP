@@ -4,6 +4,10 @@
 
 ### Added
 
+- **Extension AI Asset Library** (`com.ivanmurzak.unity.mcp.assetlibrary`, Unity 6000.0 or newer) in the Extensions section:
+  find, preview and import single assets (3D models, sprites, textures, sounds) from Unity's Asset Library with
+  `assetlibrary-search`, `-details`, `-preview` and `-import`. In an older editor the section shows the Unity version it
+  needs instead of Install.
 - A call of a tool removed in 1.0.0 (`gameobject-find`, `scene-open` …) answers what to use instead, for MCP and HTTP
   callers alike: "Tool 'gameobject-find' was removed; use `rql-query`: … instead." (still not found). The table is the
   one in `docs/default-mcp-tools.md` (DEV-372).

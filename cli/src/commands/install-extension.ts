@@ -29,7 +29,7 @@ export const installExtensionCommand = new Command('install-extension')
     if (options.list) {
       ui.heading('Installable Unity-MCP extensions');
       for (const ext of EXTENSIONS_CATALOG) {
-        ui.label(ext.name, ext.packageId);
+        ui.label(ext.name, ext.minUnityVersion ? `${ext.packageId} (Unity ${ext.minUnityVersion}+)` : ext.packageId);
       }
       ui.info(
         `${EXTENSIONS_CATALOG.length} extensions. Install one with: unity-mcp-cli install-extension <id> [path]`,
