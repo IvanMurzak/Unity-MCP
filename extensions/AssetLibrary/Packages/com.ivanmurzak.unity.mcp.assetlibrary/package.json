@@ -21,7 +21,8 @@
   "description": "MCP Tools for Unity's Asset Library - find, inspect, preview and import ready-made assets with AI. Search the assets you own and free Asset Store assets by text or by likeness to an object of your project, look at a preview, and bring a single 3D model, sprite, texture or sound into the project.",
   "dependencies": {
     "com.ivanmurzak.unity.mcp": "2.1.1",
-    "com.unity.asset-library": "0.1.0-exp.1"
+    "com.unity.asset-library": "0.1.0-exp.1",
+    "com.unity.cloud.gltfast": "6.21.0"
   },
   "scopedRegistries": [
     {
