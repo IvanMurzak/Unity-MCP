@@ -115,10 +115,12 @@ class PackageBoundaryTests(unittest.TestCase):
         row = self.rows[0]
         package = self.root / row['package'] / 'package.json'
         notes = package.with_name('CHANGELOG.md')
-        scaffold = notes.read_bytes()
         version = extensions.next_version(extensions.read(package)['version'])
-        extensions.bump(row['name'], version, self.root)
-        self.assertEqual(scaffold, notes.read_bytes())  # no [Unreleased] heading
+        before = package.read_bytes()
+        notes.write_bytes(b'# Changelog\n')
+        with self.assertRaisesRegex(ValueError, 'Unreleased'):
+            extensions.bump(row['name'], version, self.root)
+        self.assertEqual(before, package.read_bytes())
         notes.write_bytes(b'# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- New.\r\n')
         released = extensions.next_version(version)
         extensions.bump(row['name'], released, self.root)
@@ -130,6 +132,14 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertRegex(content.replace('\r\n', '\n'),
                          rf'\A# Changelog\n\n## \[Unreleased\]\n\n## \[{re.escape(rebuilt)}\] - \S+\n\n- Rebuilt for [^\n]+\n\n'
                          rf'## \[{re.escape(released)}\] - \S+\n\n- New\.\n\Z')
+
+    def test_every_module_ships_a_changelog_of_its_released_versions(self):
+        for row in extensions.inventory():
+            package = extensions.ROOT / row['package']
+            text = (package / 'CHANGELOG.md').read_text(encoding='utf-8')
+            self.assertTrue(extensions.changelog.UNRELEASED_RE.search(text), row['name'])
+            self.assertEqual(extensions.read(package / 'package.json')['version'],
+                             re.findall(r'^## \[(\d[^]]*)\] - \d{4}-\d\d-\d\d$', text, re.MULTILINE)[0], row['name'])
 
     def test_sync_core_is_selected_local_idempotent_and_dry_run_writes_nothing(self):
         path = self.root / self.rows[0]['package'] / 'package.json'
