@@ -27,7 +27,7 @@ on the same generation define), so the core pins above are their NuGet pins too.
 
 Usage:
     python commands/release_dependency_guard.py [--root <repo>]
-Exit 0 = every pin is a published release; exit 1 = problems listed (file:line: message).
+Exit 0 = no blocked pin; exit 1 = problems listed (file:line: message).
 """
 from __future__ import annotations
 
@@ -190,9 +190,12 @@ def check_unity_prerelease(pin: Pin, fetch: Fetch) -> list[Problem]:
     """An excepted pre-release must be the version Unity's registry lists (no answer = fail)."""
     try:
         body = fetch(UNITY_REGISTRY_URL.format(id=pin.package))
-    except RegistryError as error:
+        listed = {} if body is None else json.loads(body.decode("utf-8"))["versions"]
+        if not isinstance(listed, dict):
+            raise ValueError("unexpected answer")
+    except (RegistryError, ValueError, KeyError, TypeError) as error:
         return [Problem(pin.file, pin.line, f"{pin.package} {pin.version}: cannot verify in Unity's registry ({error})")]
-    if body is None or pin.version not in json.loads(body.decode("utf-8")).get("versions", {}):
+    if pin.version not in listed:
         return [Problem(pin.file, pin.line, f"{pin.package} {pin.version} is not published in Unity's registry")]
     return []
 
@@ -202,7 +205,7 @@ def check_pins(pins: list[Pin], registry: NuGetRegistry, root: Path, unity_fetch
     for pin in pins:
         prerelease = is_prerelease(pin.version) if pin.ecosystem == "nuget" else bool(NPM_PRERELEASE_RE.search(pin.version))
         if prerelease:
-            if (rel(pin.file, root), pin.package, pin.version) in UNITY_PRERELEASES:
+            if (pin.file.relative_to(root).as_posix(), pin.package, pin.version) in UNITY_PRERELEASES:
                 problems += check_unity_prerelease(pin, unity_fetch)
             else:
                 problems.append(Problem(pin.file, pin.line, f"{pin.package} {pin.version} is a pre-release version"))

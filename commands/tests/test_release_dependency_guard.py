@@ -150,6 +150,12 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(missing, problems(path, version, versions=None))
         self.assertEqual([f"{package} {version}: cannot verify in Unity's registry (offline)"],
                          problems(path, version, fail=True))
+        for body in (b"", b"<html>", b"\xff", b"[]", b"null", b"{}", b'{"versions": null}',
+                     json.dumps({"versions": f"x{version}0"}).encode()):
+            with self.subTest(body=body):
+                found = guard.run(self.root, fake_registry(), lambda _: body)[1]
+                self.assertEqual(1, len(found))
+                self.assertIn("cannot verify in Unity's registry", found[0].message)
         # Another version, or the same pin in another package, stays blocked.
         self.assertEqual([f"{package} 0.1.0-exp.2 is a pre-release version"], problems(path, "0.1.0-exp.2"))
         self.write(path, "{}")
