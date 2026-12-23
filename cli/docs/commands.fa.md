@@ -116,7 +116,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-یکی از افزونه‌های Unity-MCP — بسته‌های ابزار اختیاری که ابزارهای MCP برای Animation، Cinemachine، Input System، Navigation، Particle System، ProBuilder، Splines، Terrain، Tilemap و Timeline اضافه می‌کنند — را در `Packages/manifest.json` یک پروژه Unity نصب می‌کند. این دستور معادل خط فرمانِ بخش **Extensions** در پنجره ویرایشگر *AI Game Developer* است و از همان کاتالوگ مشترک نصب می‌کند.
+یکی از افزونه‌های Unity-MCP — بسته‌های ابزار اختیاری که ابزارهای MCP برای Animation، Asset Library، Cinemachine، Input System، Navigation، Particle System، ProBuilder، Splines، Terrain، Tilemap و Timeline اضافه می‌کنند — را در `Packages/manifest.json` یک پروژه Unity نصب می‌کند. این دستور معادل خط فرمانِ بخش **Extensions** در پنجره ویرایشگر *AI Game Developer* است و از همان کاتالوگ مشترک نصب می‌کند.
 
 </div>
 

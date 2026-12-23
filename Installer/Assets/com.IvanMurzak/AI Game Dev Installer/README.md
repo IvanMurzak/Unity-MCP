@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | Extension | Adds | Requires |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClips and AnimatorControllers |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | Ready-made assets: find, preview and import from Unity's Asset Library | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | Virtual cameras, targets and the camera pipeline | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | Input action assets, maps, actions and bindings | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh surfaces, baking, agents and links | `com.unity.ai.navigation` 1.1.7+ |

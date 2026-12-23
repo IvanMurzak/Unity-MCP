@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | 拡張 | 追加されるもの | 必要なもの |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClip と AnimatorController |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | 既製アセット: Unity の Asset Library から検索、プレビュー、インポート | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | バーチャルカメラ、ターゲット、カメラパイプライン | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | 入力アクションアセット、マップ、アクション、バインディング | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh サーフェス、ベイク、エージェント、リンク | `com.unity.ai.navigation` 1.1.7+ |

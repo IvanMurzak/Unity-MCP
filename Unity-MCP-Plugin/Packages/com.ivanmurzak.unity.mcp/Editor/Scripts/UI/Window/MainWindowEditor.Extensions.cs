@@ -42,6 +42,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 }
             ),
             new(
+                name:        "AssetLibrary",
+                description: "Find, preview and import single assets from Unity's Asset Library: the assets you own and free Asset Store assets.",
+                packageId:   "com.ivanmurzak.unity.mcp.assetlibrary",
+                gitUrl:      "https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md",
+                tools: new[]
+                {
+                    ("assetlibrary-search",  "Search 3D models, sprites, textures and sounds by text or likeness"),
+                    ("assetlibrary-details", "Inspect triangles, materials, files, scripts and import state"),
+                    ("assetlibrary-preview", "See the picture of an asset before importing it"),
+                    ("assetlibrary-import",  "Download an asset and import it into the project"),
+                },
+                minUnityVersion: "6000.0"
+            ),
+            new(
                 name:        "Cinemachine",
                 description: "AI-assisted Cinemachine camera setup and configuration tools.",
                 packageId:   "com.ivanmurzak.unity.mcp.cinemachine",

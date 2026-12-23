@@ -18,7 +18,7 @@ import extension_release as release
 
 def copy_components(root):
     """Two real components (package, installer, migration record) and their inventory under `root`."""
-    rows = extensions.inventory()[:2]
+    rows = [row for row in extensions.inventory() if row['name'] in ('Animation', 'Cinemachine')]
     for row in rows:
         source = extensions.ROOT / row['package']
         destination = root / row['package']
@@ -608,6 +608,34 @@ class WorkflowCoverageTests(unittest.TestCase):
                 line = re.search(r'(?m)^  scriptingDefineSymbols:\n(?:    .*\n)*?    Standalone: (.*)$', (project / 'ProjectSettings/ProjectSettings.asset').read_text())
                 self.assertEqual(not excluded, extensions.RUNTIME_DEFINE in line[1].split(';'))
                 self.assertTrue((project / 'Assets/PlayerBuild/UnityMcp.PlayerBuild.Tests.asmdef').is_file())
+
+    def test_prepare_leaves_out_a_module_the_editor_is_too_old_for(self):
+        module = 'com.ivanmurzak.unity.mcp.assetlibrary'
+        for version, included in (('2022.3.62f3', False), ('6000.0.85f1', True)):
+            source = extensions.ROOT / 'Unity-Tests' / version
+            with tempfile.TemporaryDirectory() as folder:
+                project = Path(folder) / version
+                for name in ('Packages', 'ProjectSettings', 'Assets/Plugins'):
+                    shutil.copytree(source / name, project / name)
+                extensions.prepare(project)
+                manifest = extensions.read(project / 'Packages/manifest.json')
+                for present in (module in manifest['dependencies'], module in manifest['testables'],
+                                'com.unity.asset-library' in manifest['dependencies'],
+                                (project / 'Assets/com.IvanMurzak/AI Asset Library Installer').is_dir()):
+                    self.assertEqual(included, present, version)
+
+    def test_catalog_names_the_unity_version_a_module_needs(self):
+        extensions.validate()
+        catalog = extensions.CORE_PACKAGE + '/extensions.catalog.json'
+        read = extensions.read
+        def without_minimum(path):
+            data = read(path)
+            if str(path).endswith(catalog):
+                for entry in data['extensions']:
+                    entry.pop('minUnityVersion', None)
+            return data
+        with patch.object(extensions, 'read', without_minimum), self.assertRaisesRegex(ValueError, 'AssetLibrary.*minUnityVersion'):
+            extensions.validate()
 
     def check_matrix(self, text, filename):
         parts = re.split(r'(?m)^  ([a-z][a-z0-9-]*):\s*$', text)

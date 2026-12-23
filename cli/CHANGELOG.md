@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — `install-extension AssetLibrary`
+
+The catalogue has an eleventh extension, AI Asset Library (`com.ivanmurzak.unity.mcp.assetlibrary`): find, preview and
+import single assets from Unity's Asset Library. It needs Unity 6000.0 or newer. `ExtensionDescriptor` has the optional
+`minUnityVersion` for that; `install-extension` (`installExtension`) refuses such an extension in an older project before it
+changes anything, and `--list` shows the requirement.
+
 ### Fixed — `open` no longer calls a batch run "already running"
 
 A `-batchmode` Unity on the project (a build, a test run) was taken for the open editor: `open` (and the library's

@@ -106,7 +106,10 @@ def validate(root=ROOT):
                 owner = owners.get(reference)
                 if owner and owner != row['packageId'] and owner not in dependencies:
                     raise ValueError(f'{path}: undeclared sibling dependency {owner}')
-        baseline = read(package.parents[1] / 'migration-source.json')['sourceFiles']
+        # Only the modules that came from their own repositories have one.
+        migration = package.parents[1] / 'migration-source.json'
+        migrated = read(migration) if migration.is_file() else {}
+        baseline = migrated.get('sourceFiles', {})
         actual = {p.relative_to(package).as_posix() for p in package.rglob('*.cs')}
         expected = {name for name in baseline if name.endswith('.cs')}
         if not expected.issubset(actual):
@@ -124,7 +127,7 @@ def validate(root=ROOT):
                     source = source.replace(b'"McpPlugin.Rql.dll"', b'"ReflectorNet.dll"')
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
-        installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})
+        installer = migrated.get('installerFiles', {})
         for name, digest in installer.items():
             if '/Tests/' in '/' + name and name.endswith(('.cs', '.asmdef')):
                 source = package.parents[1] / 'Installer/Assets' / name
@@ -133,7 +136,22 @@ def validate(root=ROOT):
     policy_path = root / 'Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/extensions.compatibility.json'
     if policy_path.is_file():
         validate_compatibility(root, rows)
+    catalog_path = root / CORE_PACKAGE / 'extensions.catalog.json'
+    if catalog_path.is_file():
+        catalog = {entry['packageId']: entry.get('minUnityVersion') for entry in read(catalog_path)['extensions']}
+        core_unity = read(root / CORE_PACKAGE / 'package.json')['unity']
+        for row in rows:
+            unity = read(root / row['package'] / 'package.json')['unity']
+            expected = unity if unity_release(unity) > unity_release(core_unity) else None
+            if row['packageId'] not in catalog or catalog[row['packageId']] != expected:
+                raise ValueError(f'{row["name"]}: extensions.catalog.json must list it with minUnityVersion {expected}, '
+                                 'the oldest Unity its package.json allows (none when that is the core\'s)')
     return rows
+
+
+def unity_release(version):
+    """(major, minor) of a Unity version, "6000.0" or "6000.0.85f1"."""
+    return tuple(map(int, version.split('.')[:2]))
 
 
 def validate_compatibility(root=ROOT, rows=None):
@@ -211,6 +229,8 @@ def prepare(project: Path, root=ROOT, players_without_mcp=False):
     if not editor_match:
         raise ValueError('Cannot read test project editor version')
     editor = tuple(map(int, editor_match.groups()))
+    # A Unity package such a module depends on does not exist for an older editor: nothing would resolve.
+    rows = [row for row in rows if unity_release(read(root / row['package'] / 'package.json')['unity']) <= editor]
     for row in rows:
         package = root / row['package']
         dependencies[row['packageId']] = 'file:' + os.path.relpath(package, project / 'Packages').replace('\\', '/')

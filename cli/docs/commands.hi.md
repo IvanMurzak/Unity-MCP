@@ -90,7 +90,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-Unity-MCP एक्सटेंशन में से किसी एक को — वैकल्पिक टूल पैक जो Animation, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap और Timeline के लिए MCP टूल्स जोड़ते हैं — किसी Unity प्रोजेक्ट की `Packages/manifest.json` में इंस्टॉल करें। यह *AI Game Developer* एडिटर विंडो के **Extensions** सेक्शन का कमांड-लाइन समकक्ष है, और यह उसी साझा कैटलॉग से इंस्टॉल करता है।
+Unity-MCP एक्सटेंशन में से किसी एक को — वैकल्पिक टूल पैक जो Animation, Asset Library, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap और Timeline के लिए MCP टूल्स जोड़ते हैं — किसी Unity प्रोजेक्ट की `Packages/manifest.json` में इंस्टॉल करें। यह *AI Game Developer* एडिटर विंडो के **Extensions** सेक्शन का कमांड-लाइन समकक्ष है, और यह उसी साझा कैटलॉग से इंस्टॉल करता है।
 
 ```bash
 # See what is installable (no project and no network required)

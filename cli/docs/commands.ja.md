@@ -90,7 +90,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-Unity-MCP の拡張機能 (Animation、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap、Timeline 向けの MCP ツールを追加する任意のツールパック) の 1 つを、Unity プロジェクトの `Packages/manifest.json` にインストールします。これは *AI Game Developer* エディターウィンドウの **Extensions** セクションに相当するコマンドラインで、同じ共有カタログからインストールします。
+Unity-MCP の拡張機能 (Animation、Asset Library、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap、Timeline 向けの MCP ツールを追加する任意のツールパック) の 1 つを、Unity プロジェクトの `Packages/manifest.json` にインストールします。これは *AI Game Developer* エディターウィンドウの **Extensions** セクションに相当するコマンドラインで、同じ共有カタログからインストールします。
 
 ```bash
 # See what is installable (no project and no network required)

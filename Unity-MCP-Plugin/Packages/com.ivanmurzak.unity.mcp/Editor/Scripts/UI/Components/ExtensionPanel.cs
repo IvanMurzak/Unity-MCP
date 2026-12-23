@@ -121,7 +121,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             if (installedVersion == null)
             {
-                ShowAsInstall();
+                if (IsSupportedBy(Application.unityVersion, _data.MinUnityVersion))
+                    ShowAsInstall();
+                else
+                    ShowAsUnsupported();
                 return;
             }
 
@@ -157,6 +160,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             _actionBtn.RegisterCallback<ClickEvent>(OnActionClicked);
             SetState(PanelState.Install);
+        }
+
+        /// <summary>
+        /// Installing it would not only leave its tools out: a Unity package it depends on does not exist for this
+        /// editor, and with one such entry Package Manager resolves no package of the project.
+        /// </summary>
+        private void ShowAsUnsupported()
+        {
+            _actionBtn.text = $"Unity {_data.MinUnityVersion}+";
+            _actionBtn.tooltip = $"{_data.Name} needs Unity {_data.MinUnityVersion} or newer; this project runs {Application.unityVersion}.";
+            _actionBtn.RemoveFromClassList("btn-primary");
+            _actionBtn.AddToClassList("btn-secondary");
+            _actionBtn.style.display = DisplayStyle.Flex;
+            _actionBtn.SetEnabled(false);
+            SetState(PanelState.Unsupported);
+        }
+
+        /// <summary>Whether <paramref name="unityVersion"/> ("6000.3.1f1") is at least <paramref name="minUnityVersion"/> ("6000.0"; null: any).</summary>
+        internal static bool IsSupportedBy(string unityVersion, string? minUnityVersion)
+        {
+            if (minUnityVersion == null)
+                return true;
+            var match = System.Text.RegularExpressions.Regex.Match(unityVersion, @"^\d+\.\d+");
+            return !match.Success || System.Version.Parse(match.Value) >= System.Version.Parse(minUnityVersion);
         }
 
         private void ShowAsUpdate(string installedVersion, string targetVersion, bool isSkipped)
@@ -449,6 +476,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             Update,
             Installed,
             Inactive,
+            Unsupported,
             Busy
         }
 
@@ -462,14 +490,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             public string PackageId { get; }
             public string GitUrl { get; }
             public (string name, string description)[] Tools { get; }
+            /// <summary>The oldest Unity release it works with, "major.minor"; null: every release the plugin supports.</summary>
+            public string? MinUnityVersion { get; }
 
-            public ExtensionData(string name, string description, string packageId, string gitUrl, (string name, string description)[] tools)
+            public ExtensionData(string name, string description, string packageId, string gitUrl, (string name, string description)[] tools,
+                string? minUnityVersion = null)
             {
                 Name = name;
                 Description = description;
                 PackageId = packageId;
                 GitUrl = gitUrl;
                 Tools = tools;
+                MinUnityVersion = minUnityVersion;
             }
         }
     }
