@@ -138,8 +138,9 @@ class PackageBoundaryTests(unittest.TestCase):
             package = extensions.ROOT / row['package']
             text = (package / 'CHANGELOG.md').read_text(encoding='utf-8')
             self.assertTrue(extensions.changelog.UNRELEASED_RE.search(text), row['name'])
-            self.assertEqual(extensions.read(package / 'package.json')['version'],
-                             re.findall(r'^## \[(\d[^]]*)\] - \d{4}-\d\d-\d\d$', text, re.MULTILINE)[0], row['name'])
+            newest = re.search(r'^## \[(\d[^]]*)\] - \d{4}-\d\d-\d\d$', text, re.MULTILINE)
+            self.assertIsNotNone(newest, f'{row["name"]}: no released version; run `extensions.py bump`')
+            self.assertEqual(extensions.read(package / 'package.json')['version'], newest.group(1), row['name'])
 
     def test_sync_core_is_selected_local_idempotent_and_dry_run_writes_nothing(self):
         path = self.root / self.rows[0]['package'] / 'package.json'

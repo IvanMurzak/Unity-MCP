@@ -25,7 +25,6 @@
 ## [2.1.11] - 2026-12-01
 
 - Rebuilt for Unity-MCP 2.0.0.
-- The README no longer lists the removed `cinemachine-modify` tool.
 
 ## [2.1.10] - 2026-11-29
 
@@ -71,6 +70,7 @@
 ### Fixed
 
 - Works with Unity-MCP 1.13.0: Unity skipped version 2.1.1 with every Unity-MCP after 1.7.1.
+- The package depends on Unity-MCP 1.13.0. Version 2.1.1 named 1.6.2, which was never released.
 
 ## [2.1.1] - 2026-11-07
 

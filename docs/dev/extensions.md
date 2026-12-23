@@ -144,7 +144,8 @@ python commands/extension_release.py plan --only Terrain
 
 The bump updates only that package's version, installer constant and pinned README download, and turns
 the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
-without that heading stops the bump).
+without that heading stops the bump). The first version of a new module needs a bump too. An entry for a
+version that is bumped but not yet published goes into the section of that version, not under `[Unreleased]`.
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.

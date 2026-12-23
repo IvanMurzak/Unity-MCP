@@ -70,6 +70,7 @@
 ### Fixed
 
 - Works with Unity-MCP 1.13.0: Unity skipped version 2.1.1 with every Unity-MCP after 1.7.1.
+- The package depends on Unity-MCP 1.13.0. Version 2.1.1 named 1.6.2, which was never released.
 
 ## [2.1.1] - 2026-11-07
 
@@ -94,6 +95,7 @@
 ### Fixed
 
 - When `Create` and `CreateSignal` cannot save the asset, the folders created for it are removed again.
+- `Create` and `CreateSignal` fail when Unity could not save the asset. They returned an unsaved one before.
 - Unity skips the extension instead of failing to compile when the NuGet packages of Unity-MCP are of another version.
 - No "will not be compiled, because it has no scripts" warning on every compilation.
 
