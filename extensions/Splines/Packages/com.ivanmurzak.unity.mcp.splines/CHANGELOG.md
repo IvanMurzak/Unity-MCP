@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.1.16] - 2026-12-23
+
 - This changelog lists the released versions.
 
 ## [2.1.15] - 2026-12-23
