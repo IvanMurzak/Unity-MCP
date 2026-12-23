@@ -132,6 +132,30 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(1, len(self.problems()))
         self.assertIn("is not a registry version", self.problems()[0][1])
 
+    def test_only_the_excepted_unity_prerelease_passes(self):
+        path, package, version = next(iter(guard.UNITY_PRERELEASES))
+
+        def problems(manifest, spec, versions=(version,), fail=False):
+            def fetch(url):
+                self.assertEqual(f"https://packages.unity.com/{package}", url)
+                if fail:
+                    raise guard.RegistryError("offline")
+                return None if versions is None else json.dumps({"versions": dict.fromkeys(versions, {})}).encode()
+            self.write(manifest, json.dumps({"dependencies": {package: spec}}, indent=2))
+            return [p.message for p in guard.run(self.root, fake_registry(), fetch)[1]]
+
+        self.assertEqual([], problems(path, version))
+        missing = [f"{package} {version} is not published in Unity's registry"]
+        self.assertEqual(missing, problems(path, version, versions=("0.2.0",)))
+        self.assertEqual(missing, problems(path, version, versions=None))
+        self.assertEqual([f"{package} {version}: cannot verify in Unity's registry (offline)"],
+                         problems(path, version, fail=True))
+        # Another version, or the same pin in another package, stays blocked.
+        self.assertEqual([f"{package} 0.1.0-exp.2 is a pre-release version"], problems(path, "0.1.0-exp.2"))
+        self.write(path, "{}")
+        other = "extensions/Animation/Packages/com.ivanmurzak.unity.mcp.animation/package.json"
+        self.assertEqual([f"{package} {version} is a pre-release version"], problems(other, version))
+
     def test_missing_shipped_file_fails(self):
         (self.root / guard.CODE_EXEC_VENDORED).unlink()
         self.assertEqual([(guard.CODE_EXEC_VENDORED.as_posix(),

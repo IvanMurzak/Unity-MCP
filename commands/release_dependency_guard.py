@@ -18,7 +18,9 @@ What it checks (everything the core, extension and CLI releases ship):
   * the vendored Code-Exec sources (`Editor/Scripts/CodeExec/VENDORED.md`): the recorded release must
     be a published `com.IvanMurzak.CodeExec` version (`release **<version>**`), not a pre-release;
   * the UPM dependencies of the core package and of every extension package
-    (`extensions/*/Packages/*/package.json`): pre-release or non-registry (`file:`, git) specs fail;
+    (`extensions/*/Packages/*/package.json`): pre-release or non-registry (`file:`, git) specs fail,
+    except the exact pins in `UNITY_PRERELEASES`: Unity's own packages without a stable release, which must
+    be listed in Unity's registry (from there every consumer project restores them);
   * the npm dependencies of `unity-mcp-cli` (`cli/package.json`) the same way.
 Extensions ship no NuGet DLLs of their own: they compile against the core's resolver set (asmdefs gated
 on the same generation define), so the core pins above are their NuGet pins too.
@@ -44,6 +46,14 @@ from typing import Callable, Optional
 ROOT = Path(__file__).resolve().parents[1]
 NUGET_INDEX_URL = "https://api.nuget.org/v3-flatcontainer/{id}/index.json"
 
+UNITY_REGISTRY_URL = "https://packages.unity.com/{id}"
+# (shipped file, package, version): add one only when Unity has no stable release of the package, and only with
+# the owner's approval; drop it when Unity ships one.
+UNITY_PRERELEASES = frozenset({
+    ("extensions/AssetLibrary/Packages/com.ivanmurzak.unity.mcp.assetlibrary/package.json",
+     "com.unity.asset-library", "0.1.0-exp.1"),
+})
+
 NPM_PRERELEASE_RE = re.compile(r"\d+\.\d+\.\d+-")
 # A registry semver spec (`1.2.3`, `^1.2`, `~1`, `>=1 <2`, `v1.2.3`); dist-tags, paths, git and URLs are not.
 NPM_REGISTRY_SPEC_RE = re.compile(r"^\s*[0-9^~<>=v]")
@@ -68,7 +78,7 @@ class Problem:
 
 
 class RegistryError(Exception):
-    """nuget.org could not be queried (network / HTTP error other than 404)."""
+    """A package registry could not be queried (network / HTTP error other than 404)."""
 
 
 class NuGetRegistry:
@@ -95,7 +105,7 @@ class NuGetRegistry:
 
 
 def _http_get(url: str) -> Optional[bytes]:
-    """GET with retries; None on 404; RegistryError when nuget.org stays unreachable."""
+    """GET with retries; None on 404; RegistryError when the registry stays unreachable."""
     last: Exception | None = None
     for attempt in range(3):
         try:
@@ -173,10 +183,25 @@ def scan_package_json(path: Path) -> tuple[list[Pin], list[Problem]]:
     return pins, problems
 
 
-def check_pins(pins: list[Pin], registry: NuGetRegistry) -> list[Problem]:
+def check_unity_prerelease(pin: Pin, fetch: Callable[[str], Optional[bytes]]) -> list[Problem]:
+    """An excepted pre-release must be the version Unity's registry lists (no answer = fail)."""
+    try:
+        body = fetch(UNITY_REGISTRY_URL.format(id=pin.package))
+    except RegistryError as error:
+        return [Problem(pin.file, pin.line, f"{pin.package} {pin.version}: cannot verify in Unity's registry ({error})")]
+    if body is None or pin.version not in json.loads(body.decode("utf-8")).get("versions", {}):
+        return [Problem(pin.file, pin.line, f"{pin.package} {pin.version} is not published in Unity's registry")]
+    return []
+
+
+def check_pins(pins: list[Pin], registry: NuGetRegistry, root: Path,
+               unity_fetch: Callable[[str], Optional[bytes]] = _http_get) -> list[Problem]:
     problems: list[Problem] = []
     for pin in pins:
         prerelease = is_prerelease(pin.version) if pin.ecosystem == "nuget" else bool(NPM_PRERELEASE_RE.search(pin.version))
+        if prerelease and (rel(pin.file, root), pin.package, pin.version) in UNITY_PRERELEASES:
+            problems += check_unity_prerelease(pin, unity_fetch)
+            continue
         if prerelease:
             problems.append(Problem(pin.file, pin.line, f"{pin.package} {pin.version} is a pre-release version"))
             continue
@@ -253,10 +278,11 @@ def collect(root: Path) -> tuple[list[Pin], list[Problem]]:
     return pins, problems
 
 
-def run(root: Path, registry: NuGetRegistry) -> tuple[list[Pin], list[Problem]]:
+def run(root: Path, registry: NuGetRegistry,
+        unity_fetch: Callable[[str], Optional[bytes]] = _http_get) -> tuple[list[Pin], list[Problem]]:
     pins, problems = collect(root)
     pins = list(dict.fromkeys(pins))
-    problems += check_pins(pins, registry)
+    problems += check_pins(pins, registry, root, unity_fetch)
     unique = sorted(set(problems), key=lambda p: (rel(p.file, root), p.line, p.message))
     return pins, unique
 
@@ -272,7 +298,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     for name in files:
         print(f"  {name}")
     if not problems:
-        print("OK: every dependency pin is a published release.")
+        print("OK: every dependency pin is published.")
         return 0
     annotate = os.environ.get("GITHUB_ACTIONS") == "true"
     print(f"\nFAIL: {len(problems)} problem(s); this release would ship dependencies users cannot restore:")
