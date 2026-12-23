@@ -6,6 +6,9 @@ Updates the single shared semver across all version-bearing files: the Installer
 `Version` constants, the UPM package.json and the cli npm package (`package.json` plus the two
 root-level `unity-mcp-cli` entries of `package-lock.json`). `--what-if` previews without writing.
 
+The entries under `## [Unreleased]` of the plugin's and the CLI's CHANGELOG.md become the section of the
+new version, dated today (UTC). A pre-release version leaves them there for the stable release.
+
 NOTE: the MCP server is NOT bumped here: it lives in the shared GameDev-MCP-Server repo and is
 consumed via the pinned McpServerManager.ServerVersion constant (updated manually when a new
 shared-server release should be consumed).
@@ -27,6 +30,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_JSON = "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json"
@@ -60,6 +66,13 @@ VERSION_FILES = (
     VersionFile("cli/package.json", re.compile(r'"version":\s*"[\d\.]+' + SEMVER_SUFFIX + '"', re.IGNORECASE),
                 '"version": "{VERSION}"', "CLI npm package version"),
 )
+
+# path -> the text of a version without entries (None: such a version gets no section).
+CHANGELOGS = {
+    "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md":
+        "- Maintenance release (no user-visible changes).",
+    "cli/CHANGELOG.md": None,
+}
 
 
 @dataclass
@@ -115,6 +128,29 @@ def plan_changes(root: Path, new_version: str) -> List[Change]:
     return changes
 
 
+def plan_changelogs(root: Path, new_version: str) -> List[Change]:
+    if "-" in new_version.split("+")[0]:
+        print("[skip] Changelogs: a pre-release keeps its entries under [Unreleased]")
+        return []
+    changes: List[Change] = []
+    for rel, when_empty in CHANGELOGS.items():
+        path = root / rel
+        if not path.is_file():
+            print(f"[warn] File not found: {rel}")
+            continue
+        content = read_text(path)
+        try:
+            new_content = changelog.release(content, new_version, changelog.today(), when_empty)
+        except ValueError as exc:
+            raise RuntimeError(f"{rel}: {exc}") from exc
+        if new_content == content:
+            print(f"[skip] {rel}: nothing to release, or {new_version} already has a section")
+            continue
+        changes.append(Change(path, 0, new_content))
+        print(f"[edit] {rel}: section [{new_version}]")
+    return changes
+
+
 def bump_lock_file(root: Path, new_version: str) -> None:
     path = root / LOCK_FILE
     if not path.is_file():
@@ -149,6 +185,7 @@ def run(root: Path, new_version: str, what_if: bool) -> int:
     if not changes:
         print("[fail] No version references found to update!")
         return 1
+    changes += plan_changelogs(root, new_version)
 
     total = sum(c.matches for c in changes)
     if what_if:

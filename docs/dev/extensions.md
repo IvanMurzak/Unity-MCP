@@ -142,7 +142,9 @@ python commands/extensions.py bump --only Terrain --version 2.0.2
 python commands/extension_release.py plan --only Terrain
 ```
 
-The bump updates only that package's version, installer constant and pinned README download.
+The bump updates only that package's version, installer constant and pinned README download, and turns
+the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
+without that heading is left alone).
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.

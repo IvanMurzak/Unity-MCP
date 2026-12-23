@@ -5,7 +5,11 @@ All notable changes to `unity-mcp-cli` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+The CLI is released with the plugin, at the same version. A version without a section here has no recorded CLI changes.
+
 ## [Unreleased]
+
+## [2.2.0] - 2026-12-23
 
 ### Added — `install-extension AssetLibrary`
 
@@ -13,6 +17,8 @@ The catalogue has an eleventh extension, AI Asset Library (`com.ivanmurzak.unity
 import single assets from Unity's Asset Library. It needs Unity 6000.0 or newer. `ExtensionDescriptor` has the optional
 `minUnityVersion` for that; `install-extension` (`installExtension`) refuses such an extension in an older project before it
 changes anything, and `--list` shows the requirement.
+
+## [2.1.1] - 2026-12-20
 
 ### Fixed — `open` no longer calls a batch run "already running"
 
@@ -25,6 +31,8 @@ project's editor that a stale lockfile names.
 On macOS and Linux an editor of a project in a folder with spaces, or started with `-projectpath` in another case, is found.
 An editor of a project in a folder with a non-Latin name is found too (Windows PowerShell's code page and a C-locale `ps`
 lost the name). `status` says when the running Unity is in batch mode (`editor.batchMode` in `--format json`).
+
+## [2.1.0] - 2026-12-15
 
 ### Changed — `test` fails when no test ran
 
@@ -44,12 +52,16 @@ destructive, as in the MCP spec. Through the cloud the list comes from the plugi
 before that change shows none there. Hidden tools are listed by name only, without hints. `run-tool` of an unknown tool
 adds that the tools of versions before 1.0.0 were replaced by RQL, with a link to the old-id table.
 
+## [1.15.0] - 2026-11-28
+
 ### Changed — `exec` and `compile` call `csharp-exec`
 
 The plugin renamed `script-execute` to `csharp-exec` (DEV-314). `exec`, `compile` and the library's `execCode` /
 `compileProject` call `csharp-exec`; a plugin from before the rename answers that it has no such tool, and the call is
 sent again as `script-execute`. The library exports `buildCSharpExecInput`; `buildScriptExecuteInput` stays as a
 deprecated alias.
+
+## [1.12.0] - 2026-11-18
 
 ### Added — library: `installUnityEditor` installs a Unity Editor version
 
@@ -68,6 +80,8 @@ command now runs on the same Hub install core; its terminal output is unchanged.
 
 `install-unity` saves the Hub as `~/Applications/UnityHub.AppImage`, but only `~/Applications/Unity Hub.AppImage` was
 looked for, so every later command installed the Hub again. Both names are found now.
+
+## [1.11.2] - 2026-11-14
 
 ### Fixed — finding the installed Unity editor no longer blocks on Unity Hub
 
@@ -91,12 +105,16 @@ copy's `close`, `open` and `run-tests` never close that editor: the lease is sta
 vitest 5 and `@baizor/gamedev-cli-core` 0.11.1 already require Node.js 22 or later (cli-core: 22.14). CI tests the CLI on
 Node.js 22, 24 and 26.
 
+## [1.11.1] - 2026-11-12
+
 ### Changed — dependencies: chalk 6, commander 15, TypeScript 7, vitest 5
 
 Help text, colours, exit codes and the JSON envelope are unchanged, except that a "too many arguments" usage error now
 names the extra arguments (`Expected 1 argument but got 3: a, b, c.`, on stderr and in the envelope `message`; still
 exit 2 `USAGE`), and a negative number such as `-1` given as a command argument (or as `rql --schema -1`) is now read
 as that value instead of being rejected as `unknown option '-1'`. chalk 6 and commander 15 declare Node.js >= 22.
+
+## [1.11.0] - 2026-11-12
 
 ### Fixed — a connection dropped mid-call exits 7 `UNREACHABLE`
 
@@ -114,7 +132,6 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 `@baizor/gamedev-cli-core` ^0.11.0, so all three engine CLIs give the same exit code and error code (table in the README,
 `errorCodes` in `commands --format json`). The envelope error carries the server's HTTP status:
 `errors[{code, message, httpStatus}]`. Behaviour changes:
-
 - `tools <name>` with no matching tool, and `tools --cached` with no saved list: exit **2** `NOT_FOUND` (was 6).
 - A failed `tools` read is classified by the same table as `run-tool` (401 → 6 `NOT_AUTHENTICATED`, 503 → 17 `BUSY`,
   a timeout → 14, the cloud's "no game engine connected" → 7, ...) instead of always 7 `UNREACHABLE`.
@@ -123,33 +140,6 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 - A call that failed for an unclassified reason: exit **1** `ERROR` (was 6 `TOOL_FAILED`).
 - A `--path` / path argument that does not exist or is not a Unity project (no `Assets` folder): exit **2** `NOT_FOUND`
   (was 1), as in the other two CLIs.
-
-### Fixed
-
-- **A fresh project no longer hangs `tools` / `exec` / `run-tool` / `compile`.** A project the plugin has not configured
-  yet (no `UserSettings/AI-Game-Developer-Config.json`, or one without `connectionMode`) is in the plugin's default Cloud
-  mode, but it was resolved as a local server with no fallback: on a machine never signed in, the started editor dialed
-  ai-game.dev and the CLI waited on a local port nobody served until `--ready-timeout`. It now takes the same local-server
-  fallback as a project saved in Cloud mode.
-- **`dialog --press` checks that the dialog closed.** A click sent to an inactive dialog could be lost while the command
-  reported success; it now falls back to the dialog's own button notification and fails when the dialog stays open.
-- The launch-error auto-dismiss runs PowerShell with the user's temp folder, like `dialog` (`Add-Type` fails under
-  `C:\Windows\Temp`).
-
-### Changed
-
-- **`setup-skills` works without an editor.** It always writes the `unity-mcp-cli` skill offline (cold-start
-  workflow, every `rql` recipe, `compile` / `test`, `--format json`, exit codes and `dialog`; `references/` for depth;
-  rendered from `src/lib/cli-guide.ts`, the source of the root `--help`) and `ai-game-dev-app`, then asks a running
-  editor for the plugin's per-tool skills as before. A closed editor, a rejected token or an old plugin is now a
-  note, not exit 1; `--offline` skips the editor. It never starts a Cloud login any more (that opened a browser
-  and signed the machine in from a setup step): a Cloud project without a sign-in gets the CLI skill and the
-  steps for the plugin's skills. `references/rql.md` holds the stages, operators, sources and members; the skill's
-  description says to read it before the first editor command and that editing scripts alone needs only `compile`.
-- **The exit codes, `--format`, the result envelope, the `commands` manifest and the local-server fallback rule
-  now come from `@baizor/gamedev-cli-core` 0.9.0** (one contract for the three engine CLIs). `commands --format json` names the exit codes by their `ExitCode` key (`CommandFailed`, was `COMMAND_FAILED`) and adds option `choices`; a failure envelope no command handled names the program when no command is on the command line. An unreadable
-  sign-in no longer prints PowerShell's DPAPI exception, and a forced close of an editor unity-mcp-cli started also kills its
-  child processes.
 
 ### Added
 
@@ -194,24 +184,72 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 
 ### Changed
 
+- **`setup-skills` works without an editor.** It always writes the `unity-mcp-cli` skill offline (cold-start
+  workflow, every `rql` recipe, `compile` / `test`, `--format json`, exit codes and `dialog`; `references/` for depth;
+  rendered from `src/lib/cli-guide.ts`, the source of the root `--help`) and `ai-game-dev-app`, then asks a running
+  editor for the plugin's per-tool skills as before. A closed editor, a rejected token or an old plugin is now a
+  note, not exit 1; `--offline` skips the editor. It never starts a Cloud login any more (that opened a browser
+  and signed the machine in from a setup step): a Cloud project without a sign-in gets the CLI skill and the
+  steps for the plugin's skills. `references/rql.md` holds the stages, operators, sources and members; the skill's
+  description says to read it before the first editor command and that editing scripts alone needs only `compile`.
+- **The exit codes, `--format`, the result envelope, the `commands` manifest and the local-server fallback rule
+  now come from `@baizor/gamedev-cli-core` 0.9.0** (one contract for the three engine CLIs). `commands --format json` names the exit codes by their `ExitCode` key (`CommandFailed`, was `COMMAND_FAILED`) and adds option `choices`; a failure envelope no command handled names the program when no command is on the command line. An unreadable
+  sign-in no longer prints PowerShell's DPAPI exception, and a forced close of an editor unity-mcp-cli started also kills its
+  child processes.
 - `run-tool` prints the tool's own answer (not a banner plus an escaped JSON envelope; that stays `--raw` /
   `--format json`), a failed call prints the server's error text, and `test` writes its reports to
   `<project>/Logs/` by default. Spinner and progress lines go to stderr.
-
 - **Exit codes follow one table shared with `unreal-mcp-cli` and `godot-cli`:** 2 bad arguments (commander parse
   errors and bad flag values, previously 1), 6 the command ran and failed, 7 editor unreachable, 8 tests failed,
   14 timeout, 17 busy, 18 awaiting input. Notably `run-tool` / `exec` now exit 6 (not 0) when the tool answers with an
   error, `wait-for-ready` exits 14 on timeout and `status` 7 when the server does not answer.
 
+### Fixed
+
+- **A fresh project no longer hangs `tools` / `exec` / `run-tool` / `compile`.** A project the plugin has not configured
+  yet (no `UserSettings/AI-Game-Developer-Config.json`, or one without `connectionMode`) is in the plugin's default Cloud
+  mode, but it was resolved as a local server with no fallback: on a machine never signed in, the started editor dialed
+  ai-game.dev and the CLI waited on a local port nobody served until `--ready-timeout`. It now takes the same local-server
+  fallback as a project saved in Cloud mode.
+- **`dialog --press` checks that the dialog closed.** A click sent to an inactive dialog could be lost while the command
+  reported success; it now falls back to the dialog's own button notification and fails when the dialog stays open.
+- The launch-error auto-dismiss runs PowerShell with the user's temp folder, like `dialog` (`Add-Type` fails under
+  `C:\Windows\Temp`).
+
+## [1.9.0] - 2026-11-08
+
+### Added
+
 - **`update` updates everything.** `update [path]` brings the project's MCP plugin and installed extensions to their
   latest versions, then updates the CLI itself. From a subfolder it finds the project; outside a project it updates only
   the CLI. `--check` reports (exit 2 when something is outdated); `--no-self`, `--no-project` and `--no-extensions` skip a
   step. `file:`/git installs are left alone and nothing is downgraded. Library: `updateProject`.
+
+## [1.6.0] - 2026-10-31
+
+### Added
+
 - **`openProject` `spawnImpl`** (type `EditorSpawnImpl`): an embedder starts the editor its own way. It gets the
   editor path, arguments and full environment, and returns the started process or a promise of the editor's pid,
   which `openProject` waits for before `editor-launched` and `editorPid`; a rejection fails the open. Not used by
   `headless`. The `editor-launched` line (and `open`'s output) names the pid once known and never says
   `PID: unknown`.
+
+### Changed
+
+- `install-plugin --with-server` fetches GameDev-MCP-Server 9.3.0 by default (`DEFAULT_SERVER_VERSION`, was
+  9.2.17), in lockstep with the plugin's `ServerVersion`: built on McpPlugin 8.14.0 / ReflectorNet 5.5.1.
+
+## [1.4.0] - 2026-10-22
+
+### Changed
+
+- `install-plugin --with-server` fetches GameDev-MCP-Server 9.2.14 by default (`DEFAULT_SERVER_VERSION`, was
+  9.2.13), in lockstep with the plugin's `ServerVersion`: a rebuild on ReflectorNet 5.5.0.
+
+## [1.3.0] - 2026-10-20
+
+### Added
 
 - **Editor sessions (lease + start lock) for `exec` and `open --headless`**, on `@baizor/gamedev-cli-core`'s
   `EditorSession` (dependency bumped to `^0.7.1`). An editor the CLI starts is recorded in
@@ -236,23 +274,6 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 - **`open --headless` waits until the editor's MCP server answers** (`--ready-timeout`, default 300000 ms) and
   reports the URL; its `--idle-timeout` is sent as `AIGD_SESSION_IDLE_SECONDS`. A windowed `open --idle-timeout`
   still sets `UNITY_MCP_IDLE_TIMEOUT`.
-
-### Changed
-
-- `install-plugin --with-server` fetches GameDev-MCP-Server 9.3.0 by default (`DEFAULT_SERVER_VERSION`, was
-  9.2.17), in lockstep with the plugin's `ServerVersion`: built on McpPlugin 8.14.0 / ReflectorNet 5.5.1.
-
-- `install-plugin --with-server` fetches GameDev-MCP-Server 9.2.14 by default (`DEFAULT_SERVER_VERSION`, was
-  9.2.13), in lockstep with the plugin's `ServerVersion`: a rebuild on ReflectorNet 5.5.0.
-
-- `exec` waits 310000 ms by default (was 180000; `--timeout` and `ExecCodeOptions.timeoutMs`; exported as
-  `DEFAULT_EXEC_TIMEOUT_MS`): longer than the MCP server's default `tool-timeout` (300000, McpPlugin 8.11.0+), so
-  the CLI never gives up on a call the server is still waiting for.
-
-- `wait-for-ready` / `waitForReady` use cli-core's readiness probe: a 401/403 now counts as a server that is up (the
-  next call reports the auth problem). `WaitForReadyOptions.probeImpl` is replaced by `fetchImpl`.
-- `execCode`'s test seam `deps` is now `{ session, invoke }`; failures carry `sessionReason`.
-
 - **`exec` command.** `unity-mcp-cli exec '<C#>'` runs a snippet through the `script-execute` tool and prints the
   result. It reuses an editor that is already open for the project (window or headless) and never closes it;
   otherwise it starts a headless editor (`--window` for a windowed one) that stays warm and quits by itself after
@@ -264,6 +285,19 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 - **`execCode` and `waitForReady` library functions** (exported from the package root), the code behind `exec` and
   `wait-for-ready`. `runTool` accepts `tokenFromCloudStore` so a caller-resolved machine-store Bearer is refreshed once
   on 401, as when the library resolves the connection itself.
+
+### Changed
+
+- `exec` waits 310000 ms by default (was 180000; `--timeout` and `ExecCodeOptions.timeoutMs`; exported as
+  `DEFAULT_EXEC_TIMEOUT_MS`): longer than the MCP server's default `tool-timeout` (300000, McpPlugin 8.11.0+), so
+  the CLI never gives up on a call the server is still waiting for.
+- `wait-for-ready` / `waitForReady` use cli-core's readiness probe: a 401/403 now counts as a server that is up (the
+  next call reports the auth problem). `WaitForReadyOptions.probeImpl` is replaced by `fetchImpl`.
+- `execCode`'s test seam `deps` is now `{ session, invoke }`; failures carry `sessionReason`.
+
+## [0.72.0] - 2026-05-10
+
+### Added
 
 - **`runTool` / `runSystemTool` library functions.** The HTTP-tool
   invocation paths previously available only as the `run-tool` /

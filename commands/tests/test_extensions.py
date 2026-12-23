@@ -111,6 +111,24 @@ class PackageBoundaryTests(unittest.TestCase):
                 self.assertEqual(content.count(b'\r\n'), content.count(b'\n') if newline == b'\r\n' else 0, path.name)
             self.assertEqual(lines, package.read_bytes().count(b'\n'))
 
+    def test_bump_releases_a_changelog_kept_with_an_unreleased_section(self):
+        row = self.rows[0]
+        package = self.root / row['package'] / 'package.json'
+        notes = package.with_name('CHANGELOG.md')
+        scaffold = notes.read_bytes()
+        version = extensions.next_version(extensions.read(package)['version'])
+        extensions.bump(row['name'], version, self.root)
+        self.assertEqual(scaffold, notes.read_bytes())  # no [Unreleased] heading
+        notes.write_bytes(b'# Changelog\n\n## [Unreleased]\n\n- New.\n')
+        released = extensions.next_version(version)
+        extensions.bump(row['name'], released, self.root)
+        extensions.bump(row['name'], released, self.root)  # the same version again changes nothing
+        rebuilt = extensions.next_version(released)
+        extensions.bump(row['name'], rebuilt, self.root)
+        self.assertRegex(notes.read_text(encoding='utf-8'),
+                         rf'\A# Changelog\n\n## \[Unreleased\]\n\n## \[{re.escape(rebuilt)}\] - \S+\n\n- Rebuilt for [^\n]+\n\n'
+                         rf'## \[{re.escape(released)}\] - \S+\n\n- New\.\n\Z')
+
     def test_sync_core_is_selected_local_idempotent_and_dry_run_writes_nothing(self):
         path = self.root / self.rows[0]['package'] / 'package.json'
         untouched = self.root / self.rows[1]['package'] / 'package.json'
