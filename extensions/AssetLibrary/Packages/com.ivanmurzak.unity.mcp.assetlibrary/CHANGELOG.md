@@ -1,6 +1,16 @@
 # Changelog
 
-## [0.1.0]
+## [Unreleased]
+
+## [0.1.2] - 2026-12-23
+
+- This changelog lists every released version.
+
+## [0.1.1] - 2026-12-23
+
+- Rebuilt for Unity-MCP 2.2.0 (no other changes).
+
+## [0.1.0] - 2026-12-23
 
 ### Added
 

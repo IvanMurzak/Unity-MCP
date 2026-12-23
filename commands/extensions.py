@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 
+import changelog
+
 ROOT = Path(__file__).resolve().parents[1]
 CORE = 'com.ivanmurzak.unity.mcp'
 CORE_PACKAGE = 'Unity-MCP-Plugin/Packages/' + CORE
@@ -21,6 +23,9 @@ RUNTIME_DEFINE = 'UNITY_MCP_RUNTIME'
 # Set by Unity for an extension assembly only while the installed core is the release the extension is
 # published for (an asmdef `versionDefines` entry on the core package).
 CORE_MATCH_DEFINE = 'UNITY_MCP_CORE_MATCH'
+# The changelog text of a component version without entries. It names no core version: `settle` may still
+# move an unpublished component version to a later core.
+REBUILT = '- Rebuilt for the Unity-MCP version named in `package.json`.'
 
 
 def read(path):
@@ -211,6 +216,12 @@ def bump(name, version, root=ROOT):
             # As bytes: every other byte of the file, newlines included, stays as it is.
             readme.write_bytes(readme.read_bytes().replace(f'{row["packageId"]}%2F{previous}'.encode(),
                                                            f'{row["packageId"]}%2F{version}'.encode()))
+        notes = package.with_name('CHANGELOG.md')
+        # Only a changelog kept with an [Unreleased] section: the older modules still ship a scaffold one.
+        if notes.is_file():
+            text = notes.read_bytes().decode('utf-8')
+            if changelog.UNRELEASED_RE.search(text):
+                notes.write_bytes(changelog.release(text, version, changelog.today(), REBUILT).encode('utf-8'))
         print(f'{row["name"]}: {previous} -> {version}')
 
 

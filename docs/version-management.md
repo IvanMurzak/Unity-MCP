@@ -26,6 +26,10 @@ The script automatically finds and replaces version strings in:
 3.  **`Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/UnityMcpPlugin.cs`**: Updates the runtime plugin version constant.
 4.  **`cli/package.json`**: Updates the `unity-mcp-cli` npm package version.
 5.  **`cli/package-lock.json`**: Updates the two root-level `unity-mcp-cli` version fields.
+6.  **`Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md`** and **`cli/CHANGELOG.md`**: The entries under
+    `## [Unreleased]` become the section of the new version, dated today (UTC). Without entries the plugin's version gets
+    a "Maintenance release" section and the CLI's gets none. A pre-release version leaves the entries under `[Unreleased]`.
+    Add an entry merged between the bump and the release to the version's section by hand.
 
 > **MCP server version is separate.** The MCP server is no longer part of this repo and is NOT
 > bumped with the plugin. The plugin consumes the shared

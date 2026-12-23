@@ -15,6 +15,7 @@ from the plugin version). Bumping the consumed server = changing that constant; 
 ## Build / run
 
 - Bump version: `python commands/bump_version.py --new-version <version>` (`--what-if` to preview).
+- Changelogs (the package's and `cli/`'s): write entries under `## [Unreleased]`; the bump makes them the version's section.
 - Releases happen only by manually dispatching `.github/workflows/release.yml`; merging a version
   bump publishes nothing.
 - Unity `.meta` files: never hand-write them; Unity generates them on asset refresh.
