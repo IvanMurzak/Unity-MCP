@@ -25,7 +25,7 @@ RUNTIME_DEFINE = 'UNITY_MCP_RUNTIME'
 CORE_MATCH_DEFINE = 'UNITY_MCP_CORE_MATCH'
 # The changelog text of a component version without entries. It names no core version: `settle` may still
 # move an unpublished component version to a later core.
-REBUILT = '- Rebuilt for the Unity-MCP version named in `package.json` (no other changes).'
+REBUILT = '- Rebuilt for the Unity-MCP version named in `package.json`.'
 
 
 def read(path):
