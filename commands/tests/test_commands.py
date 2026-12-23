@@ -178,6 +178,24 @@ class BumpVersionTests(TempTree):
         self.assertEqual(self.bump("--new-version", "0.71.0")[0], 0)
         self.assertIn("## [0.71.0] - ", self.read(PLUGIN_CHANGELOG))
 
+    def test_build_metadata_is_not_a_prerelease(self):
+        self.assertEqual(self.bump("--new-version", "0.71.0+a-b")[0], 0)
+        self.assertIn("## [0.71.0+a-b] - ", self.read(CLI_CHANGELOG))
+
+    def test_a_run_that_failed_half_way_can_be_repeated(self):
+        write = bump_version.write_text
+
+        def failing(path, content):
+            if path.name == "CHANGELOG.md":
+                raise OSError("disk full")
+            write(path, content)
+        with mock.patch.object(bump_version, "write_text", failing):
+            self.assertEqual(self.bump("--new-version", "0.71.0")[0], 1)
+        code, out = self.bump("--new-version", "0.71.0")
+        self.assertEqual(code, 0, out)
+        for rel in REPO_FILES:
+            self.assertIn("0.71.0", self.read(rel), rel)
+
     def test_a_changelog_without_unreleased_fails_before_anything_is_written(self):
         (self.root / CLI_CHANGELOG).write_text("# Changelog\n", encoding="utf-8")
         code, out = self.bump("--new-version", "0.71.0")

@@ -119,13 +119,15 @@ class PackageBoundaryTests(unittest.TestCase):
         version = extensions.next_version(extensions.read(package)['version'])
         extensions.bump(row['name'], version, self.root)
         self.assertEqual(scaffold, notes.read_bytes())  # no [Unreleased] heading
-        notes.write_bytes(b'# Changelog\n\n## [Unreleased]\n\n- New.\n')
+        notes.write_bytes(b'# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- New.\r\n')
         released = extensions.next_version(version)
         extensions.bump(row['name'], released, self.root)
         extensions.bump(row['name'], released, self.root)  # the same version again changes nothing
         rebuilt = extensions.next_version(released)
         extensions.bump(row['name'], rebuilt, self.root)
-        self.assertRegex(notes.read_text(encoding='utf-8'),
+        content = notes.read_bytes().decode('utf-8')
+        self.assertEqual(content.count('\r\n'), content.count('\n'))
+        self.assertRegex(content.replace('\r\n', '\n'),
                          rf'\A# Changelog\n\n## \[Unreleased\]\n\n## \[{re.escape(rebuilt)}\] - \S+\n\n- Rebuilt for [^\n]+\n\n'
                          rf'## \[{re.escape(released)}\] - \S+\n\n- New\.\n\Z')
 

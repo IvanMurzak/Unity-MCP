@@ -195,9 +195,10 @@ def run(root: Path, new_version: str, what_if: bool) -> int:
         print("\nPreview completed. Use without --what-if to apply changes.")
         return 0
 
-    for change in changes:
-        write_text(change.path, change.content)
     bump_lock_file(root, new_version)
+    # package.json last: it holds the current version, so a run that failed half-way can be repeated.
+    for change in sorted(changes, key=lambda c: c.path == root / PACKAGE_JSON):
+        write_text(change.path, change.content)
 
     print("\nVersion bump completed successfully!")
     print(f"   Updated {len(changes)} files")

@@ -218,7 +218,7 @@ def bump(name, version, root=ROOT):
                                                            f'{row["packageId"]}%2F{version}'.encode()))
         notes = package.with_name('CHANGELOG.md')
         # Only a changelog kept with an [Unreleased] section: the older modules still ship a scaffold one.
-        if previous != version and notes.is_file():
+        if notes.is_file():
             text = notes.read_bytes().decode('utf-8')
             if changelog.UNRELEASED_RE.search(text):
                 notes.write_bytes(changelog.release(text, version, changelog.today(), REBUILT).encode('utf-8'))

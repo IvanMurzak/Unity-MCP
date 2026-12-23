@@ -112,7 +112,8 @@ Node.js 22, 24 and 26.
 Help text, colours, exit codes and the JSON envelope are unchanged, except that a "too many arguments" usage error now
 names the extra arguments (`Expected 1 argument but got 3: a, b, c.`, on stderr and in the envelope `message`; still
 exit 2 `USAGE`), and a negative number such as `-1` given as a command argument (or as `rql --schema -1`) is now read
-as that value instead of being rejected as `unknown option '-1'`. chalk 6 and commander 15 declare Node.js >= 22.
+as that value instead of being rejected as `unknown option '-1'`. chalk 6 and commander 15 declare Node.js >= 22; Node.js 20
+still works but is no longer supported upstream.
 
 ## [1.11.0] - 2026-11-12
 
@@ -132,6 +133,7 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 `@baizor/gamedev-cli-core` ^0.11.0, so all three engine CLIs give the same exit code and error code (table in the README,
 `errorCodes` in `commands --format json`). The envelope error carries the server's HTTP status:
 `errors[{code, message, httpStatus}]`. Behaviour changes:
+
 - `tools <name>` with no matching tool, and `tools --cached` with no saved list: exit **2** `NOT_FOUND` (was 6).
 - A failed `tools` read is classified by the same table as `run-tool` (401 → 6 `NOT_AUTHENTICATED`, 503 → 17 `BUSY`,
   a timeout → 14, the cloud's "no game engine connected" → 7, ...) instead of always 7 `UNREACHABLE`.
@@ -244,7 +246,7 @@ A failed `run-tool`, `run-system-tool`, `exec`, `rql` or `tools` call is classif
 
 ### Changed
 
-- `install-plugin --with-server` fetches GameDev-MCP-Server 9.2.14 by default (`DEFAULT_SERVER_VERSION`, was
+- `install-plugin --with-server` fetches GameDev-MCP-Server 9.2.15 by default (`DEFAULT_SERVER_VERSION`, was
   9.2.13), in lockstep with the plugin's `ServerVersion`: a rebuild on ReflectorNet 5.5.0.
 
 ## [1.3.0] - 2026-10-20

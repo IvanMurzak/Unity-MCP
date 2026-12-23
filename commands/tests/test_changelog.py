@@ -1,5 +1,6 @@
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -37,6 +38,11 @@ class ReleaseTests(unittest.TestCase):
                          "## [Unreleased]\n\n## [1.1.0] - 2026-02-02\n\n- New.\n")
         crlf = TEXT.replace("\n", "\r\n")
         self.assertEqual(self.release(crlf), self.release(TEXT).replace("\n", "\r\n"))
+
+    def test_today_is_the_iso_date_in_utc(self):
+        before = datetime.now(timezone.utc).date()
+        day = datetime.strptime(changelog.today(), "%Y-%m-%d").date()
+        self.assertTrue(before <= day <= datetime.now(timezone.utc).date())
 
     def test_no_unreleased_heading_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "Unreleased"):
