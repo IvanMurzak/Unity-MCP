@@ -15,7 +15,7 @@
     "MCP",
     "Unity MCP"
   ],
-  "version": "0.1.1",
+  "version": "0.1.2",
   "unity": "6000.0",
   "license": "MIT",
   "description": "MCP Tools for Unity's Asset Library - find, inspect, preview and import ready-made assets with AI. Search the assets you own and free Asset Store assets by text or by likeness to an object of your project, look at a preview, and bring a single 3D model, sprite, texture or sound into the project.",

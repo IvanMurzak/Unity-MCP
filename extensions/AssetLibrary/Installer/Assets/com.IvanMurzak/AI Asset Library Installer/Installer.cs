@@ -19,7 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetLibrary.Installer
     public static partial class Installer
     {
         public const string PackageId = "com.ivanmurzak.unity.mcp.assetlibrary";
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
 
         static Installer()
         {
