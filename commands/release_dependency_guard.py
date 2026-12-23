@@ -58,6 +58,9 @@ NPM_PRERELEASE_RE = re.compile(r"\d+\.\d+\.\d+-")
 # A registry semver spec (`1.2.3`, `^1.2`, `~1`, `>=1 <2`, `v1.2.3`); dist-tags, paths, git and URLs are not.
 NPM_REGISTRY_SPEC_RE = re.compile(r"^\s*[0-9^~<>=v]")
 
+# GET a URL: the body, None on 404; raises RegistryError.
+Fetch = Callable[[str], Optional[bytes]]
+
 
 @dataclass(frozen=True)
 class Pin:
@@ -84,7 +87,7 @@ class RegistryError(Exception):
 class NuGetRegistry:
     """Listed versions per package id from the nuget.org flat container (cached; 404 = unknown package)."""
 
-    def __init__(self, fetch: Optional[Callable[[str], Optional[bytes]]] = None) -> None:
+    def __init__(self, fetch: Optional[Fetch] = None) -> None:
         self._fetch = fetch or _http_get
         self._cache: dict[str, Optional[set[str]] | RegistryError] = {}
 
@@ -183,7 +186,7 @@ def scan_package_json(path: Path) -> tuple[list[Pin], list[Problem]]:
     return pins, problems
 
 
-def check_unity_prerelease(pin: Pin, fetch: Callable[[str], Optional[bytes]]) -> list[Problem]:
+def check_unity_prerelease(pin: Pin, fetch: Fetch) -> list[Problem]:
     """An excepted pre-release must be the version Unity's registry lists (no answer = fail)."""
     try:
         body = fetch(UNITY_REGISTRY_URL.format(id=pin.package))
@@ -194,16 +197,15 @@ def check_unity_prerelease(pin: Pin, fetch: Callable[[str], Optional[bytes]]) ->
     return []
 
 
-def check_pins(pins: list[Pin], registry: NuGetRegistry, root: Path,
-               unity_fetch: Callable[[str], Optional[bytes]] = _http_get) -> list[Problem]:
+def check_pins(pins: list[Pin], registry: NuGetRegistry, root: Path, unity_fetch: Fetch) -> list[Problem]:
     problems: list[Problem] = []
     for pin in pins:
         prerelease = is_prerelease(pin.version) if pin.ecosystem == "nuget" else bool(NPM_PRERELEASE_RE.search(pin.version))
-        if prerelease and (rel(pin.file, root), pin.package, pin.version) in UNITY_PRERELEASES:
-            problems += check_unity_prerelease(pin, unity_fetch)
-            continue
         if prerelease:
-            problems.append(Problem(pin.file, pin.line, f"{pin.package} {pin.version} is a pre-release version"))
+            if (rel(pin.file, root), pin.package, pin.version) in UNITY_PRERELEASES:
+                problems += check_unity_prerelease(pin, unity_fetch)
+            else:
+                problems.append(Problem(pin.file, pin.line, f"{pin.package} {pin.version} is a pre-release version"))
             continue
         if pin.ecosystem != "nuget":
             continue
@@ -278,8 +280,7 @@ def collect(root: Path) -> tuple[list[Pin], list[Problem]]:
     return pins, problems
 
 
-def run(root: Path, registry: NuGetRegistry,
-        unity_fetch: Callable[[str], Optional[bytes]] = _http_get) -> tuple[list[Pin], list[Problem]]:
+def run(root: Path, registry: NuGetRegistry, unity_fetch: Fetch = _http_get) -> tuple[list[Pin], list[Problem]]:
     pins, problems = collect(root)
     pins = list(dict.fromkeys(pins))
     problems += check_pins(pins, registry, root, unity_fetch)
@@ -298,7 +299,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     for name in files:
         print(f"  {name}")
     if not problems:
-        print("OK: every dependency pin is published.")
+        print("OK: no blocked dependency pin.")
         return 0
     annotate = os.environ.get("GITHUB_ACTIONS") == "true"
     print(f"\nFAIL: {len(problems)} problem(s); this release would ship dependencies users cannot restore:")
