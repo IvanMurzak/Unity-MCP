@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The local server's start line no longer logs the local token.** In `auth=token` mode the
+  launch arguments carry the shared secret as `token=<local-secret>`, and "Starting MCP server: …"
+  printed them in full to the Unity Console / Editor.log. The logged line now shows `token=***`
+  (as the environment-override line already did); the arguments passed to the server process are
+  unchanged.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

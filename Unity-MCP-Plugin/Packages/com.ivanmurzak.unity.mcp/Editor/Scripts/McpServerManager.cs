@@ -1437,7 +1437,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                     var executablePath = ExecutableFullPath;
                     var arguments = BuildArguments();
 
-                    _logger.LogInformation("Starting MCP server: {path} {args}", executablePath, arguments);
+                    _logger.LogInformation("Starting MCP server: {path} {args}", executablePath, RedactArgumentsForLog(arguments));
 
                     var startInfo = new ProcessStartInfo
                     {
@@ -1824,6 +1824,39 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         /// </summary>
         internal static string WithToolTimeout(string arguments, int toolTimeoutMs)
             => $"{arguments} {Args.ToolTimeout}={toolTimeoutMs}";
+
+        /// <summary>
+        /// The launch arguments as they may be logged: in <c>auth=token</c> mode they carry the
+        /// local shared secret as <c>token=&lt;local-secret&gt;</c>, and the start line goes to the
+        /// Unity Console / Editor.log, which users share when asking for help. Mask that one
+        /// value, as <c>EnvironmentUtils</c> already masks the same token in its override line;
+        /// the arguments handed to the server process are unchanged.
+        /// </summary>
+        internal static string RedactArgumentsForLog(string arguments)
+        {
+            const string tokenKey = "token=";
+            var result = arguments;
+            var searchFrom = 0;
+            while (true)
+            {
+                var keyIndex = result.IndexOf(tokenKey, searchFrom, StringComparison.OrdinalIgnoreCase);
+                if (keyIndex < 0)
+                    return result;
+                // Only a standalone argument counts, so a key merely ending in "token"
+                // (and the "auth=token" mode itself, which has no value of its own) is left alone.
+                if (keyIndex > 0 && !char.IsWhiteSpace(result[keyIndex - 1]))
+                {
+                    searchFrom = keyIndex + tokenKey.Length;
+                    continue;
+                }
+                var valueStart = keyIndex + tokenKey.Length;
+                var valueEnd = valueStart;
+                while (valueEnd < result.Length && !char.IsWhiteSpace(result[valueEnd]))
+                    valueEnd++;
+                result = result.Substring(0, valueStart) + "***" + result.Substring(valueEnd);
+                searchFrom = valueStart + "***".Length;
+            }
+        }
 
         static string BuildSharedArguments()
         {
