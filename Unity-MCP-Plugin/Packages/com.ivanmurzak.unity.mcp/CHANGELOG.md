@@ -14,6 +14,11 @@
 - RQL changes a part of a curve, a gradient or an array of plain values that a Unity property returns as a copy:
   `set widthCurve.keys[1].value = 5` on a `LineRenderer` or `TrailRenderer`, `colorGradient.colorKeys[0].color`,
   `layerCullDistances[3]` on a `Camera`. Before, it answered success and changed nothing (DEV-1172).
+- **The local server's start line no longer logs the local token.** In `auth=token` mode the
+  launch arguments carry the shared secret as `token=<local-secret>`, and "Starting MCP server: …"
+  printed them in full to the Unity Console / Editor.log. The logged line now shows `token=***`
+  (as the environment-override line already did); the arguments passed to the server process are
+  unchanged.
 
 ## [2.3.0] - 2026-12-27
 

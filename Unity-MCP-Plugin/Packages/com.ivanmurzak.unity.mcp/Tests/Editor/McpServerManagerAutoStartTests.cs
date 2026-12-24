@@ -157,6 +157,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         }
 
         [Test]
+        public void RedactArgumentsForLog_MasksTheLocalToken()
+        {
+            var redacted = McpServerManager.RedactArgumentsForLog(
+                "port=8080 auth=token token=s3cr3t-local-value plugin-timeout=10000 tool-timeout=450000");
+
+            Assert.AreEqual(
+                "port=8080 auth=token token=*** plugin-timeout=10000 tool-timeout=450000",
+                redacted);
+            StringAssert.DoesNotContain("s3cr3t-local-value", redacted);
+        }
+
+        [TestCase("port=8080 auth=none plugin-timeout=10000")]
+        [TestCase("port=8080 auth=oauth auth-issuer=https://example.invalid public-url=http://localhost:8080")]
+        [TestCase("port=8080 auth=token")]
+        public void RedactArgumentsForLog_LeavesArgumentsWithoutATokenAlone(string arguments)
+        {
+            Assert.AreEqual(arguments, McpServerManager.RedactArgumentsForLog(arguments));
+        }
+
+        [Test]
         public void LaunchArguments_CarryBothTimeouts()
         {
             var arguments = McpServerManager.BuildArguments();
