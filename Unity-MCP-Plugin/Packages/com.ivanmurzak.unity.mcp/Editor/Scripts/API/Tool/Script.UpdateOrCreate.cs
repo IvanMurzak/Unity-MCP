@@ -71,6 +71,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (!filePath.EndsWith(".cs"))
                 return ResponseCallTool.Error(Error.FilePathMustEndsWithCs()).SetRequestID(requestId);
 
+            var pathError = ValidateScriptPath(filePath);
+            if (pathError != null)
+                return ResponseCallTool.Error(pathError).SetRequestID(requestId);
+
             if (!ScriptUtils.IsValidCSharpSyntax(content, out var errors))
                 return ResponseCallTool.Error($"[Error] Invalid C# syntax:\n{string.Join("\n", errors)}").SetRequestID(requestId);
 

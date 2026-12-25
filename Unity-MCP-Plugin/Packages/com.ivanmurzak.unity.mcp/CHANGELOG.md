@@ -14,6 +14,10 @@
 - RQL changes a part of a curve, a gradient or an array of plain values that a Unity property returns as a copy:
   `set widthCurve.keys[1].value = 5` on a `LineRenderer` or `TrailRenderer`, `colorGradient.colorKeys[0].color`,
   `layerCullDistances[3]` on a `Camera`. Before, it answered success and changed nothing (DEV-1172).
+- **Script tools stay inside the project**: `script-read`, `script-update-or-create` and `script-delete`
+  refuse absolute or `..`-traversing paths and anything outside `Assets/` or `Packages/`, matching
+  Skills/Create and the RQL asset API. Before, they would read, overwrite or delete any `.cs` file the
+  editor process could reach.
 
 ## [2.3.0] - 2026-12-27
 
