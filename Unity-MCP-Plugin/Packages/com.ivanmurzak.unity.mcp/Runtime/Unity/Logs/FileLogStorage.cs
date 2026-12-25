@@ -188,7 +188,19 @@ namespace com.IvanMurzak.Unity.MCP
                 var tempPath = _sequenceFilePath + ".tmp";
                 File.WriteAllText(tempPath, value.ToString());
                 if (File.Exists(_sequenceFilePath))
-                    File.Replace(tempPath, _sequenceFilePath, null);
+                {
+                    try
+                    {
+                        File.Replace(tempPath, _sequenceFilePath, null);
+                    }
+                    catch (IOException)
+                    {
+                        // ReplaceFileW can fail transiently during domain reloads. Copy still updates
+                        // the small sequence file when the destination itself is readable.
+                        File.Copy(tempPath, _sequenceFilePath, overwrite: true);
+                        File.Delete(tempPath);
+                    }
+                }
                 else
                     File.Move(tempPath, _sequenceFilePath);
             }
