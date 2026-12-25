@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Script tools stay inside the project**: `script-read`, `script-update-or-create` and `script-delete`
+  refuse absolute or `..`-traversing paths and anything outside `Assets/` or `Packages/`, matching
+  Skills/Create and the RQL asset API. Before, they would read, overwrite or delete any `.cs` file the
+  editor process could reach.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

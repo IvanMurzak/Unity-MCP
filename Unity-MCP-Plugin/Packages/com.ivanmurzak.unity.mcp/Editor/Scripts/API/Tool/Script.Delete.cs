@@ -71,6 +71,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (!files.All(f => f.EndsWith(".cs")))
                 return ResponseCallTool.Error(Error.FilePathMustEndsWithCs()).SetRequestID(requestId);
 
+            var pathError = files.Select(ValidateScriptPath).FirstOrDefault(e => e != null);
+            if (pathError != null)
+                return ResponseCallTool.Error(pathError).SetRequestID(requestId);
+
             var invalidFiles = files.Where(f => !File.Exists(f)).ToArray();
             if (invalidFiles.Length > 0)
                 return ResponseCallTool.Error(Error.ScriptFileNotFound(invalidFiles)).SetRequestID(requestId);

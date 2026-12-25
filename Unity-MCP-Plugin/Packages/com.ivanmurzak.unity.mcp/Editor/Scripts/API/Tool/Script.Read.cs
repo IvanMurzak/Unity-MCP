@@ -60,6 +60,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (!filePath.EndsWith(".cs"))
                 throw new ArgumentException(Error.FilePathMustEndsWithCs(), nameof(filePath));
 
+            var pathError = ValidateScriptPath(filePath);
+            if (pathError != null)
+                throw new ArgumentException(pathError, nameof(filePath));
+
             if (!File.Exists(filePath))
                 throw new FileNotFoundException(Error.ScriptFileNotFound(filePath), filePath);
 
