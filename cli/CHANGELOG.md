@@ -20,15 +20,13 @@ For scripts:
 
 - The error code of `status` is `NO_EDITOR_CONNECTED`, `SERVER_ERROR` or `UNREACHABLE` (exit `7`; it was always `UNREACHABLE`), or
   `NOT_AUTHENTICATED` with exit `6` (was `7`) when the server refused the sign-in.
-  The error has `httpStatus` when the server answered. Like the tool commands, both commands first renew a stored sign-in once,
-  within their time limit; a renewal already sent is saved first, for up to 35 seconds more, so that the sign-in is not lost.
+  The error has `httpStatus` when the server answered.
 - Each entry of `data.servers` also has `reachable` (the server answered), `state` and `httpStatus`. `wait-for-ready` has
   `data.ready`, and `data.servers` on a timeout.
 - `wait-for-ready` no longer reports ready on a 401 or 403: tools cannot be called, so it keeps waiting and names the refusal at
   the timeout; a sign-in or a token saved meanwhile is used. The library's `waitForReady` is unchanged.
 - An HTTP 200 that is not a ping answer (another web server on the URL) is not ready.
-- The token of a remote server or the ai-game.dev sign-in is no longer sent to the project's local server, which got it in the
-  check of both servers: it is asked with the project's own local token, or none. A `--token` without `--url` in Cloud mode still goes to both.
+- In Cloud mode without a sign-in, the local server is asked with the project's own token, as the tool commands do.
 - The advice for a sign-in that cannot be used is `login --force`, in the tool commands too: plain `login` does nothing then.
 - A token with a line break is a usage error (exit `2`) that does not print the token.
 

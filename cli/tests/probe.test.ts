@@ -1,14 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import http from 'http';
 import type { AddressInfo } from 'net';
 import { spawn } from 'child_process';
 import { pathToFileURL } from 'url';
-import { MachineCredentialLock } from '@baizor/gamedev-cli-core';
-import { cloudTokenWithin, refreshCloudAccessToken, settleCloudTokens } from '../src/utils/cloud-credentials.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
-import { createProber, describeProbeFailure as describeFailure, probe, probeServerData, probeTargets, type ProbeFailure } from '../src/utils/probe.js';
+import { describeProbeFailure as describeFailure, probe, probeServerData, probeTargets, type ProbeFailure } from '../src/utils/probe.js';
 import { CLOUD_SERVER_URL } from '../src/utils/config.js';
 import { SIGNED_IN_BUT_UNUSABLE_MESSAGE } from '../src/utils/connection.js';
 import { generatePortFromDirectory } from '../src/utils/port.js';
@@ -20,7 +18,7 @@ const NO_EDITOR = 'No engine plugin is connected to this session, so the request
 const PONG = '{"status":"success","structured":{"result":"pong"}}';
 const WINDOW = { commandLine: '/opt/Unity/Editor/Unity -projectPath /p' };
 const BATCH = { commandLine: '/opt/Unity/Editor/Unity -batchmode -projectPath /p' };
-const CUSTOM = { localFallback: false, overrideUrl: undefined };
+const CUSTOM = { tokenFromCloudStore: false, localFallback: false, overrideUrl: undefined };
 /** The advice for the temp home, made a Unity project, or for `projectPath`. */
 const describeProbeFailure = (
   failed: ProbeFailure, conn: Parameters<typeof describeFailure>[1], proc: { commandLine: string } | null, projectPath = home.dir,
@@ -163,139 +161,9 @@ describe('probeTargets', () => {
       .toEqual([{ kind: 'local', url: local, token: 't' }, { kind: 'config', url: 'http://127.0.0.1:1', token: 't' }]);
   });
 
-  it('sends the token of a remote server or the cloud sign-in to that server only', () => {
-    const sent = (dir: string, url: string, options = {}): (string | undefined)[] =>
-      probeTargets(dir, { url, token: 'remote', localFallback: false }, options).map(t => t.token);
-    const remote = 'https://mcp.example.com';
-    const cloud = project('Cloud', { connectionMode: 'Cloud', token: 'local-tok' });
-    expect(sent(cloud, CLOUD_SERVER_URL)).toEqual(['local-tok', 'remote']);
-    expect(sent(cloud, remote, { url: remote, token: 'remote' })).toEqual(['local-tok', 'remote']);
-    expect(sent('/proj', CLOUD_SERVER_URL)).toEqual([undefined, 'remote']);
-    // The config's token is the remote host's own.
-    expect(sent(project('Remote', { connectionMode: 'Custom', host: remote, token: 'remote' }), remote)).toEqual([undefined, 'remote']);
-    // A token fetch would quote in its error is not sent at all.
-    expect(sent(project('Bad', { connectionMode: 'Cloud', token: 'a\nb' }), CLOUD_SERVER_URL)).toEqual([undefined, 'remote']);
-    // --token alone names no server: a local editor started with it must stay ready.
-    expect(sent(cloud, CLOUD_SERVER_URL, { token: 'remote' })).toEqual(['remote', 'remote']);
-  });
-
   it('never sends the local token to ai-game.dev', () => {
     expect(probeTargets('/proj', { url: local, token: 'local-tok', localFallback: true }))
       .toEqual([{ kind: 'local', url: local, token: 'local-tok' }, { kind: 'config', url: CLOUD_SERVER_URL, token: undefined }]);
-  });
-});
-
-describe('createProber', () => {
-  let secured: http.Server;
-  let auth: http.Server;
-  let conn: { url: string; tokenFromCloudStore: boolean };
-  let asked: (string | undefined)[] = [];
-  let renewals = 0;
-  let renew: (res: http.ServerResponse) => void;
-  let credentials: { store: MachineCredentialStore; serverBaseUrl: string };
-  const target = () => ({ kind: 'config', url: conn.url, token: 'stale' }) as const;
-  const grant = (token: string) => (res: http.ServerResponse): void => {
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ access_token: token, refresh_token: 'rotated', expires_in: 3600, token_type: 'Bearer' }));
-  };
-  const stored = () => credentials.store.read();
-
-  beforeEach(async () => {
-    asked = [];
-    renewals = 0;
-    renew = grant('fresh');
-    secured = http.createServer((req, res) => {
-      asked.push(req.headers.authorization);
-      const ok = req.headers.authorization === 'Bearer fresh';
-      res.writeHead(ok ? 200 : 401);
-      res.end(ok ? PONG : '');
-    });
-    auth = http.createServer((req, res) => {
-      req.resume();
-      req.on('end', () => { renewals++; renew(res); });
-    });
-    conn = { url: await listen(secured), tokenFromCloudStore: true };
-    const serverBaseUrl = await listen(auth);
-    const store = new MachineCredentialStore(fs.mkdtempSync(path.join(home.dir, 'store-')));
-    store.write({
-      version: 1, accessToken: 'stale', refreshToken: 'first', expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-      clientId: 'unity-mcp-cli', serverTarget: serverBaseUrl,
-    });
-    credentials = { store, serverBaseUrl };
-  });
-
-  afterEach(async () => {
-    for (const s of [secured, auth]) {
-      s.closeAllConnections();
-      await new Promise((r) => s.close(r));
-    }
-  });
-
-  it('renews a stored sign-in on a 401 and asks again', async () => {
-    expect(await createProber(5000, () => 5000, credentials)(target(), conn)).toMatchObject({ ok: true });
-    expect(asked).toEqual(['Bearer stale', 'Bearer fresh']);
-    expect(stored()?.refreshToken).toBe('rotated');
-  });
-
-  it('renews once, and only the sign-in of the connection', async () => {
-    renew = grant('still-refused');
-    const probeIt = createProber(5000, () => 5000, credentials);
-    for (let i = 0; i < 3; i++) expect(await probeIt(target(), conn)).toMatchObject({ state: 'sign-in-refused' });
-    expect(renewals).toBe(1);
-    for (const other of [{ ...conn, tokenFromCloudStore: false }, { ...conn, url: 'https://elsewhere' }]) {
-      expect(await createProber(5000, () => 5000, credentials)(target(), other)).toMatchObject({ state: 'sign-in-refused' });
-    }
-    expect(renewals).toBe(1);
-  });
-
-  it('a credential store that throws leaves the 401', async () => {
-    const file = path.join(home.dir, 'a-file');
-    fs.writeFileSync(file, '');
-    // ENOTDIR from the lock: not one of the errors cli-core knows.
-    credentials.store = Object.create(credentials.store, { baseDirectory: { value: path.join(file, 'dir') } });
-    await expect(refreshCloudAccessToken(credentials)).rejects.toThrow('ENOTDIR');
-    expect(await createProber(5000, () => 5000, credentials)(target(), conn)).toMatchObject({ state: 'sign-in-refused', httpStatus: 401 });
-  });
-
-  it('a store locked by another process: the 401 at the time limit, and nothing is sent afterwards', async () => {
-    const lock = new MachineCredentialLock(credentials.store.baseDirectory);
-    await lock.acquire();
-    const started = Date.now();
-    expect(await createProber(5000, () => 200, credentials)(target(), conn)).toMatchObject({ state: 'sign-in-refused' });
-    expect(Date.now() - started).toBeLessThan(2000);
-    lock.release();
-    await new Promise((r) => setTimeout(r, 1200)); // the abandoned call gets the lock now
-    expect(renewals).toBe(0);
-    expect(stored()?.refreshToken).toBe('first');
-  });
-
-  it('a renewal already sent is saved, past the time limit', async () => {
-    renew = (res) => void setTimeout(() => grant('fresh')(res), 800);
-    expect(await createProber(5000, () => 100, credentials)(target(), conn)).toMatchObject({ ok: true });
-    expect(stored()?.refreshToken).toBe('rotated');
-  });
-
-  it('settleCloudTokens waits for a renewal that was sent, not for one that was not', async () => {
-    renew = (res) => void setTimeout(() => grant('fresh')(res), 500);
-    const sent = cloudTokenWithin(refreshCloudAccessToken, 60_000, credentials);
-    await vi.waitFor(() => expect(renewals).toBe(1));
-    await settleCloudTokens();
-    expect(stored()?.refreshToken).toBe('rotated');
-    expect(await sent).toBe('fresh');
-
-    const lock = new MachineCredentialLock(credentials.store.baseDirectory);
-    await lock.acquire();
-    const waiting = cloudTokenWithin(refreshCloudAccessToken, 60_000, credentials);
-    await settleCloudTokens();
-    expect(await waiting).toBeUndefined();
-    lock.release();
-  });
-
-  it('a server that never answers a renewal is left after the settle time', async () => {
-    renew = () => undefined;
-    const started = Date.now();
-    expect(await cloudTokenWithin(refreshCloudAccessToken, 100, credentials, 300)).toBeUndefined();
-    expect(Date.now() - started).toBeLessThan(3000);
   });
 });
 
@@ -308,6 +176,7 @@ describe('describeProbeFailure', () => {
     expect(custom.error.message).toContain('--token');
     expect(custom.error.message).not.toContain('login');
     const cloud = { ...refused, baseUrl: CLOUD_SERVER_URL };
+    expect(describeProbeFailure(cloud, { ...CUSTOM, tokenFromCloudStore: true }, null).error.message).toContain('`run-tool` tries to renew');
     expect(describeProbeFailure(cloud, CUSTOM, null).error.message).toContain('`unity-mcp-cli login --force`');
     expect(describeProbeFailure(cloud, { ...CUSTOM, signInRequired: SIGNED_IN_BUT_UNUSABLE_MESSAGE }, null).error.message)
       .toContain(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
@@ -340,9 +209,9 @@ describe('describeProbeFailure', () => {
     expect(message(CUSTOM, WINDOW)).toContain('press Start');
     expect(message({ ...CUSTOM, overrideUrl: deadUrl })).toContain(`\`unity-mcp-cli open "${home.dir}" --url ${deadUrl} --keep-connected --start-server true\``);
     // `open` would dial ai-game.dev, not this server.
-    expect(message({ localFallback: true, overrideUrl: deadUrl })).toContain('`unity-mcp-cli login`');
-    expect(message({ localFallback: true, overrideUrl: deadUrl })).not.toContain('unity-mcp-cli open');
-    expect(message({ localFallback: true, overrideUrl: deadUrl }, BATCH)).toContain('`unity-mcp-cli login`');
+    expect(message({ ...CUSTOM, localFallback: true, overrideUrl: deadUrl })).toContain('`unity-mcp-cli login`');
+    expect(message({ ...CUSTOM, localFallback: true, overrideUrl: deadUrl })).not.toContain('unity-mcp-cli open');
+    expect(message({ ...CUSTOM, localFallback: true, overrideUrl: deadUrl }, BATCH)).toContain('`unity-mcp-cli login`');
     // With --url the folder may be no Unity project: `open` would refuse it.
     expect(describeProbeFailure(dead, CUSTOM, null, project('No Version', {})).error.message).not.toContain('unity-mcp-cli open');
     expect(describeProbeFailure(dead, { ...CUSTOM, overrideUrl: deadUrl }, null, '/no/project').error.message).not.toContain('unity-mcp-cli open');
@@ -454,14 +323,32 @@ describe('status / wait-for-ready with a server that answers an error', () => {
     }
   });
 
+  it('wait-for-ready goes on with the old connection while the config cannot be read', async () => {
+    let dir = '';
+    const broken = stub(() => {
+      fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'), '{"connectionMode":');
+      return [401, ''];
+    });
+    const host = await listen(broken);
+    dir = project('Broken Config', { connectionMode: 'Custom', host });
+    try {
+      const { stdout, exitCode } = await runCli(['wait-for-ready', dir, '--timeout', '900', '--interval', '300', '--format', 'json']);
+      expect(exitCode).toBe(14);
+      expect(JSON.parse(stdout)).toMatchObject({
+        errors: [{ code: 'TIMEOUT' }],
+        data: { servers: [{ kind: 'local', state: 'unreachable' }, { kind: 'config', url: host, state: 'sign-in-refused' }] },
+      });
+    } finally {
+      await new Promise((r) => broken.close(r));
+    }
+  });
+
   describe('Cloud mode', () => {
-    /** The CLI's environment with `code` run first; ai-game.dev is always answered here, with 401. */
-    function cloudEnv(name: string, code = ''): NodeJS.ProcessEnv {
+    /** The CLI's environment, where ai-game.dev is answered here, with 401. */
+    function cloudEnv(name: string): NodeJS.ProcessEnv {
       const preload = path.join(home.dir, `${name}.mjs`);
-      fs.writeFileSync(preload, `import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';
-        const real = globalThis.fetch;
-        globalThis.fetch = async (url, init) => String(url).startsWith('https://ai-game.dev') ? new Response('', { status: 401 }) : real(url, init);
-        ${code}`);
+      fs.writeFileSync(preload, `const real = globalThis.fetch;
+        globalThis.fetch = async (url, init) => String(url).startsWith('https://ai-game.dev') ? new Response('', { status: 401 }) : real(url, init);`);
       const dir = path.join(home.dir, `home-${name}`);
       fs.mkdirSync(dir);
       return { ...home.env, HOME: dir, USERPROFILE: dir, NODE_OPTIONS: `--import ${pathToFileURL(preload).href}` };
@@ -481,22 +368,21 @@ describe('status / wait-for-ready with a server that answers an error', () => {
       expect(JSON.parse(wait.stdout).errors[0].message).toContain('run `unity-mcp-cli login`');
     });
 
-    it.each([['valid', 3_600_000], ['expired', -60_000]])('a %s sign-in on a read-only disk: the refusal, no raw error', async (kind, ttl) => {
-      const env = cloudEnv(kind, `const open = fs.openSync;
-        fs.openSync = (p, ...rest) => { if (String(p).endsWith('credentials.lock')) throw Object.assign(new Error('EROFS: read-only'), { code: 'EROFS' }); return open(p, ...rest); };
-        syncBuiltinESMExports();`);
-      new MachineCredentialStore(path.join(env['HOME']!, '.ai-game-dev')).write({
-        version: 1, accessToken: 'stale', refreshToken: 'first', expiresAt: new Date(Date.now() + ttl).toISOString(), clientId: 'unity-mcp-cli', serverTarget: 'https://ai-game.dev',
+    it('a refused stored sign-in is reported as it is, without renewing it', async () => {
+      const env = cloudEnv('signed-in');
+      const store = new MachineCredentialStore(path.join(env['HOME']!, '.ai-game-dev'));
+      store.write({
+        version: 1, accessToken: 'stale', refreshToken: 'first', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), clientId: 'unity-mcp-cli', serverTarget: 'https://ai-game.dev',
       });
-      const dir = project(`Signed In ${kind}`, { connectionMode: 'Cloud' });
+      const dir = project('Signed In', { connectionMode: 'Cloud' });
       const status = await runCli(['status', dir, '--format', 'json'], env);
       expect(status.exitCode).toBe(6);
-      expect(JSON.parse(status.stdout).errors).toMatchObject([{ code: 'NOT_AUTHENTICATED' }]);
-      expect(status.stderr).not.toContain('EROFS');
+      expect(JSON.parse(status.stdout).errors).toMatchObject([{ code: 'NOT_AUTHENTICATED', httpStatus: 401 }]);
+      expect(JSON.parse(status.stdout).errors[0].message).toContain('`run-tool` tries to renew the sign-in by itself');
       const wait = await runCli(['wait-for-ready', dir, '--timeout', '800', '--interval', '400', '--format', 'json'], env);
       expect(wait.exitCode).toBe(14);
-      expect(JSON.parse(wait.stdout).errors[0].message).toContain('refused the sign-in');
-      expect(wait.stderr).not.toContain('EROFS');
+      expect(JSON.parse(wait.stdout).errors[0].message).toContain('`unity-mcp-cli login --force`');
+      expect(store.read()?.refreshToken).toBe('first');
     });
   });
 });

@@ -2,9 +2,8 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
-import { cloudTokenWithin, readCloudAccessToken } from '../utils/cloud-credentials.js';
 import { findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
-import { createProber, describeProbeFailure, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
@@ -42,9 +41,7 @@ export const statusCommand = new Command('status')
 
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
     // The connection the tool commands use: it decides whose failure is reported when no server is ready.
-    const conn = await resolveEditorConnection(projectPath, options, {
-      readCloudToken: () => cloudTokenWithin(readCloudAccessToken, timeoutMs),
-    });
+    const conn = await resolveEditorConnection(projectPath, options);
     requireSendableToken(out, conn.token);
 
     if (human) {
@@ -73,16 +70,15 @@ export const statusCommand = new Command('status')
     }
 
     // 3. The local server, then the config-resolved one (if different from local)
-    const probe = createProber(timeoutMs, () => timeoutMs);
     const probed: { target: ProbeTarget; result: ProbeResult }[] = [];
-    for (const target of probeTargets(projectPath, conn, options)) {
+    for (const target of probeTargets(projectPath, conn)) {
       let spinner: ReturnType<typeof ui.startSpinner> | null = null;
       if (human) {
         ui.heading(target.kind === 'local' ? 'Local MCP Server' : 'Config Server');
         ui.label('URL', target.url);
         spinner = ui.startSpinner(`Probing ${target.url}...`);
       }
-      const result = await probe(target, conn);
+      const result = await probe(target, timeoutMs);
       probed.push({ target, result });
       if (result.ok) {
         spinner?.success('Connected');

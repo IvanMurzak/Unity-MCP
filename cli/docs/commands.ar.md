@@ -1002,7 +1002,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | لا إجابة | `7` | `UNREACHABLE` |
 
 يخرج بالرمز `18` عندما تحجب نافذة مشروطة المحرر (تُسرد في المخرجات؛ راجع [`dialog`](#dialog)). مع `--format json`
-يحتوي كل عنصر في `data.servers` على `kind` و`url` و`ok` و`reachable` (أجاب الخادم) و`state` و`reason` (إذا لم يكن جاهزًا) و`httpStatus` (إذا أجاب لكنه غير جاهز). يحدّ `--timeout` كل فحص؛ أما تجديد تسجيل الدخول إلى ai-game.dev الذي أُرسل بالفعل فيُحفظ أولًا، خلال 35 ثانية إضافية كحد أقصى.
+يحتوي كل عنصر في `data.servers` على `kind` و`url` و`ok` و`reachable` (أجاب الخادم) و`state` و`reason` (إذا لم يكن جاهزًا) و`httpStatus` (إذا أجاب لكنه غير جاهز).
 
 **مثال على المخرجات:**
 

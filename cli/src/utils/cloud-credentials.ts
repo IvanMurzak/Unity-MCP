@@ -8,8 +8,6 @@ import {
   CredentialLockBusyError,
   HttpTokenRefresher,
   LoginRequiredError,
-  REFRESH_HTTP_TIMEOUT,
-  describeErrorWithCause,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
@@ -35,9 +33,6 @@ export interface CloudCredentialProviderOptions {
   fetchImpl?: typeof fetch;
 }
 
-/** The calls (by their abort signal) whose refresh token went to the server: it may be rotated there already. */
-const presented = new WeakSet<AbortSignal>();
-
 /**
  * Build a `MachineCredentialProvider` wired the way this CLI consumes it:
  * `HttpTokenRefresher` against the AS root, and `unity-mcp-cli` as the component-default client
@@ -51,11 +46,7 @@ export function createCloudCredentialProvider(
     defaultServerBaseUrl: options.serverBaseUrl ?? CLOUD_SERVER_BASE_URL,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
-  const markingRefresher: typeof refresher.refresh = (request) => {
-    if (request.signal && !request.signal.aborted) presented.add(request.signal);
-    return refresher.refresh(request);
-  };
-  return new MachineCredentialProvider(store, { refresh: markingRefresher }, {
+  return new MachineCredentialProvider(store, refresher, {
     defaultClientId: unityAdapter.clientId, // unity-mcp-cli
     onWarning: (message) => verbose(`[credential-provider] ${message}`),
     onTelemetry: (event) => verbose(`[credential-provider] ${event.type}: ${event.family} (${event.reason})`),
@@ -88,11 +79,10 @@ export function resetCloudCredentialProviderForTests(): void {
  */
 export async function readCloudAccessToken(
   options?: CloudCredentialProviderOptions,
-  signal?: AbortSignal,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    return await provider.getAccessToken({ family: 'plugin', signal });
+    return await provider.getAccessToken({ family: 'plugin' });
   } catch (err) {
     return degradeToSignedOut(err, 'read');
   }
@@ -106,70 +96,14 @@ export async function readCloudAccessToken(
  */
 export async function refreshCloudAccessToken(
   options?: CloudCredentialProviderOptions,
-  signal?: AbortSignal,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    const document = await provider.refresh({ family: 'plugin', signal });
+    const document = await provider.refresh({ family: 'plugin' });
     return document.accessToken ?? document.families?.plugin?.accessToken ?? undefined;
   } catch (err) {
     return degradeToSignedOut(err, 'refresh');
   }
-}
-
-/**
- * How long a renewal that was sent may still run once its caller's time is up: the server may have rotated the refresh
- * token already, and leaving before the new one is saved signs the machine out. Two requests (cli-core repeats a failed
- * one once) and the pause between them.
- */
-export const RENEWAL_SETTLE_MS = 2 * REFRESH_HTTP_TIMEOUT + 5_000;
-
-const MAX_TIMER_MS = 2 ** 31 - 1;
-
-/** The stop functions of the running {@link cloudTokenWithin} calls. */
-const running = new Set<() => Promise<unknown>>();
-
-/**
- * {@link readCloudAccessToken} or {@link refreshCloudAccessToken} for a command with a time limit. Never throws: no token
- * in time, or an error of the credential store (a read-only or full disk), is `undefined`. Waiting for the store's lock
- * ends at `timeoutMs`; a renewal already sent gets up to `settleMs` more.
- */
-export function cloudTokenWithin(
-  call: typeof readCloudAccessToken | typeof refreshCloudAccessToken,
-  timeoutMs: number,
-  options?: CloudCredentialProviderOptions,
-  settleMs = RENEWAL_SETTLE_MS,
-): Promise<string | undefined> {
-  const controller = new AbortController();
-  const { signal } = controller;
-  const timers: NodeJS.Timeout[] = [];
-  let giveUp: () => void = () => undefined;
-  const gaveUp = new Promise<undefined>((resolve) => { giveUp = () => resolve(undefined); });
-  const token = call(options, signal).catch((err: unknown) => {
-    verbose(`Cloud credential store failed: ${describeErrorWithCause(err)}`);
-    return undefined;
-  });
-  const stop = (): Promise<unknown> => {
-    if (presented.has(signal)) {
-      timers.push(setTimeout(giveUp, settleMs));
-    } else {
-      controller.abort(); // nothing was sent, and nothing will be
-      giveUp();
-    }
-    return result;
-  };
-  timers.push(setTimeout(() => void stop(), Math.min(timeoutMs, MAX_TIMER_MS)));
-  running.add(stop);
-  const result = Promise.race([token, gaveUp]).finally(() => {
-    running.delete(stop);
-    timers.forEach(clearTimeout);
-  });
-  return result;
-}
-
-/** Before `process.exit`: drop the {@link cloudTokenWithin} calls that sent nothing, wait for the ones that did. */
-export async function settleCloudTokens(): Promise<void> {
-  await Promise.all([...running].map((stop) => stop()));
 }
 
 function degradeToSignedOut(err: unknown, operation: string): undefined {
