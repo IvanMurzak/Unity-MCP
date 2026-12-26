@@ -93,7 +93,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
 
         /// <summary>
         /// True when the machine store holds a usable plugin-plane credential (zero-button auto-adopt)
-        /// for the server this editor uses.
+        /// for the Cloud server this editor uses.
         /// </summary>
         public static bool IsSignedIn
         {
@@ -239,8 +239,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             get { lock (_gate) return _coordinator; }
         }
 
+        // Cloud mode only: a local server of Custom mode takes the account of whichever server it trusts,
+        // and McpPlugin's CustomOAuthCredentialPolicy decides whether it gets the token.
         static bool IsForThisServer(PluginCredentialProvider provider)
-            => IsSameServer(provider.ServerTarget, UnityMcpPlugin.UnityConnectionConfig.CloudServerBaseUrl);
+            => UnityMcpPluginEditor.ConnectionMode != ConnectionMode.Cloud
+            || IsSameServer(provider.ServerTarget, UnityMcpPlugin.UnityConnectionConfig.CloudServerBaseUrl);
 
         /// <summary>
         /// Whether a credential issued for <paramref name="credentialTarget"/> belongs to <paramref name="server"/>

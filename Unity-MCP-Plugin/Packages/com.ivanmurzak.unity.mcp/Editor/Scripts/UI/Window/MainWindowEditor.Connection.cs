@@ -442,7 +442,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                         return; // closed meanwhile
                     UpdateTokenDisplay();
                     UpdateRevokeButtonVisibility();
-                    InvalidateAndReloadAgentUI();
+                    // Not on an expired sign-in: it does not change the configs, and an action running in the
+                    // agent section (it may be the one that found out) still has its result to show.
+                    if (AccountCredentialService.Provider.State.CurrentValue != AuthState.SignInRequired)
+                        InvalidateAndReloadAgentUI();
                     UpdateCloudAuthState();
                     Repaint();
                 });
