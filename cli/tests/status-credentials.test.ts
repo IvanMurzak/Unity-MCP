@@ -1,6 +1,7 @@
-// Which token `status` and `wait-for-ready` send to which server, and how they renew the stored ai-game.dev sign-in.
+// Which token `status` and `wait-for-ready` send to which server, how they renew the stored ai-game.dev sign-in, and what a
+// signal does while they or a tool command renew it.
 // Fake servers and a temporary home only: a preload maps https://ai-game.dev and a remote host to loopback servers.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MachineCredentialLock } from '@baizor/gamedev-cli-core';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
@@ -8,7 +9,7 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { refreshCloudAccessToken } from '../src/utils/cloud-credentials.js';
+import { readCloudAccessToken, refreshCloudAccessToken, resetCloudCredentialProviderForTests } from '../src/utils/cloud-credentials.js';
 import { TimedCloudSignIn } from '../src/utils/cloud-sign-in.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { generatePortFromDirectory } from '../src/utils/port.js';
@@ -26,6 +27,7 @@ const FRESH = `${SECRET}fresh`;
 const LOCAL = `${SECRET}local`;
 const GIVEN = `${SECRET}given`;
 
+const realFetch = globalThis.fetch;
 const NO_PTY = ptyUnavailable();
 
 /** A server that records the token of every ping (`none` without one) and is ready for `accepts`. */
@@ -351,10 +353,10 @@ describe('renewing a refused stored sign-in', () => {
 
   describe.skipIf(process.platform === 'win32')('a signal while a sent renewal is unfinished', () => {
     /** Runs the command in a shell, for the exit code a script sees, and calls `act` with its PID once the renewal is sent. */
-    async function interrupted(command: string, act: (pid: number) => Promise<void> | void): Promise<{ code: number | null; ms: number }> {
-      signIn();
+    async function interrupted(args: string[], act: (pid: number) => Promise<void> | void): Promise<{ code: number | null; ms: number }> {
+      if (!store.exists) signIn();
       renewDelayMs = 1500;
-      const child = spawn('sh', ['-c', 'node "$@" & echo $!; wait $!; exit $?', 'sh', CLI_PATH, command, dir], { stdio: ['ignore', 'pipe', 'ignore'], env });
+      const child = spawn('sh', ['-c', 'node "$@" & echo $!; wait $!; exit $?', 'sh', CLI_PATH, ...args], { stdio: ['ignore', 'pipe', 'ignore'], env });
       let stdout = '';
       child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
       const closed = new Promise<number | null>(resolve => child.on('close', resolve));
@@ -366,7 +368,7 @@ describe('renewing a refused stored sign-in', () => {
     const locked = () => fs.existsSync(path.join(store.baseDirectory, 'credentials.lock'));
 
     it.each([['status', 'SIGTERM', 143], ['wait-for-ready', 'SIGTERM', 143]] as const)('%s: %s waits until it is saved', async (command, signal, code) => {
-      const result = await interrupted(command, (pid) => { process.kill(pid, signal); });
+      const result = await interrupted([command, dir], (pid) => { process.kill(pid, signal); });
       expect(result.code).toBe(code);
       expect(store.read()?.refreshToken).toBe('refresh-2');
       expect(locked()).toBe(false);
@@ -385,7 +387,7 @@ describe('renewing a refused stored sign-in', () => {
     });
 
     it('a second signal ends it at once', async () => {
-      const result = await interrupted('status', async (pid) => {
+      const result = await interrupted(['status', dir], async (pid) => {
         process.kill(pid, 'SIGTERM');
         await new Promise(r => setTimeout(r, 200));
         process.kill(pid, 'SIGTERM');
@@ -396,7 +398,7 @@ describe('renewing a refused stored sign-in', () => {
     });
 
     it('the same Ctrl+C forwarded again by npx is not a second one', async () => {
-      const result = await interrupted('status', async (pid) => {
+      const result = await interrupted(['status', dir], async (pid) => {
         process.kill(pid, 'SIGTERM');
         await new Promise(r => setTimeout(r, 15));
         process.kill(pid, 'SIGTERM');
@@ -407,11 +409,91 @@ describe('renewing a refused stored sign-in', () => {
     });
   });
 
+  describe.skipIf(process.platform === 'win32')('a signal to a tool command', () => {
+    /** Stands for the project folder, which is new in every test. */
+    const DIR = '<dir>';
+    const TOOL = ['run-tool', 'ping', DIR];
+    const start = (args: string[]) => {
+      const child = spawn('node', [CLI_PATH, ...args.map(arg => arg === DIR ? dir : arg)], { stdio: ['ignore', 'ignore', 'pipe'], env });
+      let stderr = '';
+      child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+      const ended = new Promise<{ signal: NodeJS.Signals | null; stderr: string }>(resolve => child.on('close', (_code, signal) => resolve({ signal, stderr })));
+      return { child, ended };
+    };
+    const until = async (condition: () => boolean) => { while (!condition()) await new Promise(r => setTimeout(r, 10)); };
+    const leftLock = () => fs.readdirSync(store.baseDirectory).includes('credentials.lock');
+
+    it.each([
+      ['SIGINT', TOOL], ['SIGTERM', TOOL], ['SIGINT', ['run-system-tool', 'ping', DIR]],
+    ] as [NodeJS.Signals, string[]][])('%s after the server refused the sign-in waits until the renewal is saved: %j', async (signal, args) => {
+      signIn();
+      renewDelayMs = 1500;
+      const { child, ended } = start(args);
+      await until(() => presented.length > 0);
+      child.kill(signal);
+      expect((await ended).signal).toBe(signal);
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(leftLock()).toBe(false);
+      expect(cloud.got).not.toContain(FRESH); // the call is not made again
+    });
+
+    it.each([
+      [TOOL], [['rql', 'scenes', '--path', DIR]], [['exec', '1 + 1', '--path', DIR]], [['compile', '--path', DIR]], [['tools', '--path', DIR]],
+      [['unity-account', '--path', DIR]],
+    ])('the renewal of an expired sign-in is saved first: %j', async (args) => {
+      signIn(-60_000);
+      renewDelayMs = 1000;
+      const { child, ended } = start(args);
+      await until(() => presented.length > 0);
+      child.kill('SIGTERM');
+      expect((await ended).signal).toBe('SIGTERM');
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(leftLock()).toBe(false);
+    });
+
+    it('a second signal ends it at once, the forwarded one of npx does not', async () => {
+      signIn();
+      renewDelayMs = 3000;
+      const { child, ended } = start(TOOL);
+      await until(() => presented.length > 0);
+      const started = Date.now();
+      child.kill('SIGINT');
+      await new Promise(r => setTimeout(r, 15));
+      child.kill('SIGINT');
+      await new Promise(r => setTimeout(r, 400));
+      expect(child.signalCode).toBeNull();
+      child.kill('SIGINT');
+      expect((await ended).signal).toBe('SIGINT');
+      expect(Date.now() - started).toBeLessThan(2000);
+    });
+
+    it.each([['without a renewal', STALE], ['after a renewal', FRESH]])('during a tool call, %s, it acts at once', async (_name, accepted) => {
+      signIn();
+      let calls = 0;
+      cloud.server.removeAllListeners('request');
+      cloud.server.on('request', (req, res) => {
+        req.resume();
+        if (req.headers.authorization !== `Bearer ${accepted}`) return void res.writeHead(401).end();
+        if (req.url?.startsWith('/mcp/api/tools/')) calls++; // never answered
+        else res.end(PONG);
+      });
+      const { child, ended } = start(TOOL);
+      await until(() => calls > 0);
+      const started = Date.now();
+      child.kill('SIGINT');
+      const { signal, stderr } = await ended;
+      expect(signal).toBe('SIGINT');
+      expect(Date.now() - started).toBeLessThan(1000);
+      expect(stderr).not.toContain('Saving');
+      expect(presented).toEqual(accepted === FRESH ? ['refresh-1'] : []);
+    });
+  });
+
   describe.skipIf(NO_PTY)(`in a terminal, where the spinner handles signals too${NO_PTY ? ` (skipped: ${NO_PTY})` : ''}`, () => {
-    const inTerminal = (command: string, ...args: string[]) => runInPty(['node', CLI_PATH, command, dir, ...args], env);
+    const inTerminal = (command: string) => runInPty(['node', CLI_PATH, command, ...(command === 'run-tool' ? ['ping'] : []), dir], env);
     const renewalSent = async () => { while (presented.length === 0) await new Promise(r => setTimeout(r, 10)); };
 
-    it.each([['status', 'C', 130], ['status', 'T', 143], ['wait-for-ready', 'C', 130], ['wait-for-ready', 'T', 143]] as const)(
+    it.each([['status', 'C', 130], ['status', 'T', 143], ['wait-for-ready', 'C', 130], ['wait-for-ready', 'T', 143], ['run-tool', 'C', 130], ['run-tool', 'T', 143]] as const)(
       '%s: a signal (%s) waits until the renewal is saved', async (command, key, code) => {
         signIn();
         renewDelayMs = 1500;
@@ -426,7 +508,7 @@ describe('renewing a refused stored sign-in', () => {
         expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
       });
 
-    it.each(['status', 'wait-for-ready'])('%s: a second Ctrl+C ends it at once', async (command) => {
+    it.each(['status', 'wait-for-ready', 'run-tool'])('%s: a second Ctrl+C ends it at once', async (command) => {
       signIn();
       renewDelayMs = 3000;
       const run = inTerminal(command);
@@ -492,6 +574,27 @@ describe('renewing a refused stored sign-in', () => {
     await lock.acquire();
     expect((await status(['--timeout', '500'])).exitCode).toBe(0);
     lock.release();
+  });
+});
+
+describe('the sign-in of the tool commands', () => {
+  // The library's `runTool` uses the same provider in someone else's process.
+  it('touches no signal listener outside the CLI', async () => {
+    signIn(-60_000, authUrl);
+    home.redirect();
+    resetCloudCredentialProviderForTests();
+    const count = () => process.listenerCount('SIGINT') + process.listenerCount('SIGTERM');
+    const before = count();
+    let during = -1;
+    auth.prependListener('request', () => { during = count(); });
+    vi.stubGlobal('fetch', ((url, init) => realFetch(String(url).replace('https://ai-game.dev', authUrl), init)) as typeof fetch);
+    try {
+      expect(await readCloudAccessToken()).toBe(FRESH);
+    } finally {
+      vi.unstubAllGlobals();
+      resetCloudCredentialProviderForTests();
+    }
+    expect([during, count()]).toEqual([before, before]);
   });
 });
 

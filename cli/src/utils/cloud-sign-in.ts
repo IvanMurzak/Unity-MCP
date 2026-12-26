@@ -5,13 +5,8 @@ import {
   refreshCloudAccessToken,
   type CloudCredentialProviderOptions,
 } from './cloud-credentials.js';
+import { SignalHold } from './signal-hold.js';
 import { verbose } from './ui.js';
-
-/**
- * One Ctrl+C can arrive twice: from the terminal and, forwarded within milliseconds, from `npx`. A person does not press
- * it twice this fast.
- */
-const SAME_SIGNAL_MS = 100;
 
 /**
  * The machine's ai-game.dev sign-in for a command with a time limit (`status`, `wait-for-ready`), one instance per run.
@@ -27,11 +22,8 @@ export class TimedCloudSignIn {
   private readonly credentials: CloudCredentialProviderOptions;
   private deadline = 0;
   private stopped = false;
-  /** The running call sent the refresh token: the process must not end before it is done. */
-  private sent = false;
-  private releaseSignals: () => void = () => {};
-  /** The signal that waited for the renewal was raised again. */
-  private ending = false;
+  /** Holding: the running call sent the refresh token, and the process must not end before it is done. */
+  private readonly signals = new SignalHold();
   private running: Promise<unknown> = Promise.resolve();
   private sends = 0;
   private renewed = false;
@@ -39,16 +31,14 @@ export class TimedCloudSignIn {
   /** `limitMs`: the time a call may take, asked when it starts. */
   constructor(private readonly limitMs: () => number, options: CloudCredentialProviderOptions = {}) {
     const send = options.fetchImpl ?? fetch;
-    const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.sent);
+    const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.signals.holding);
     this.credentials = {
       provider: createCloudCredentialProvider({
         ...options,
-        fetchImpl: (...request) => {
-          if (!this.sent) this.holdSignals();
-          this.sent = true;
+        fetchImpl: this.signals.fetch((...request) => {
           this.sends++;
           return send(...request);
-        },
+        }),
       }, lock),
     };
   }
@@ -73,59 +63,12 @@ export class TimedCloudSignIn {
   /** Before the process ends: sends nothing more, and waits for a renewal that was sent. */
   async settle(): Promise<void> {
     this.stopped = true;
-    if (this.sent) await this.running;
-  }
-
-  /**
-   * Until the sent renewal is saved, the first Ctrl+C or SIGTERM waits for it. A second one ends the process at once.
-   * Listeners that were there before (the spinner's, which exits the process) are put back when the signal may act.
-   */
-  private holdSignals(): void {
-    const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
-    let received: { signal: NodeJS.Signals; at: number } | undefined;
-    const onSignal = (signal: NodeJS.Signals) => {
-      if (!received) {
-        received = { signal, at: Date.now() };
-        process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
-      } else if (Date.now() - received.at >= SAME_SIGNAL_MS) {
-        received.signal = signal;
-        this.releaseSignals();
-      }
-    };
-    // `rawListeners` keeps the wrapper of a `once` listener, so it is put back as one.
-    const held = signals.map(signal => {
-      const listeners = process.rawListeners(signal) as NodeJS.SignalsListener[];
-      process.on(signal, onSignal);
-      for (const listener of listeners) process.removeListener(signal, listener);
-      return { signal, listeners };
-    });
-    this.releaseSignals = () => {
-      this.releaseSignals = () => {};
-      for (const { signal, listeners } of held) {
-        const added = (process.rawListeners(signal) as NodeJS.SignalsListener[]).filter(listener => listener !== onSignal);
-        for (const listener of added) process.removeListener(signal, listener);
-        for (const listener of [...listeners, ...added]) process.on(signal, listener);
-        process.removeListener(signal, onSignal);
-      }
-      if (!received) return;
-      if (process.platform === 'win32') {
-        // `process.kill` would end the process without its listeners there, and with exit code 1.
-        process.emit(received.signal, received.signal);
-        process.exit(received.signal === 'SIGINT' ? 130 : 143);
-      }
-      this.ending = true;
-      process.kill(process.pid, received.signal);
-    };
+    if (this.signals.holding) await this.running;
   }
 
   private call(run: typeof readCloudAccessToken): Promise<string | undefined> {
     this.deadline = Date.now() + this.limitMs();
-    const result = run(this.credentials).finally(() => {
-      this.sent = false;
-      this.releaseSignals();
-      // With a listener the signal arrives a moment later: the command must not go on, and report a result, until then.
-      if (this.ending) return new Promise<never>(() => {});
-    });
+    const result = this.signals.run(() => run(this.credentials));
     this.running = result.catch(() => undefined);
     return result;
   }

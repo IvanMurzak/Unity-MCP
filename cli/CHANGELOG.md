@@ -40,6 +40,14 @@ For scripts:
 - The advice for a sign-in that cannot be used is `login --force`, in the tool commands too: plain `login` does nothing then.
 - A token with a line break is a usage error (exit `2`) that does not print the token.
 
+### Fixed — Ctrl+C no longer loses the ai-game.dev sign-in that a tool command renews
+
+`run-tool` and the other commands that use the stored sign-in (`run-system-tool`, `rql`, `exec`, `compile`, `tools`,
+`unity-account`, `setup-skills`, `close`) could be ended by Ctrl+C or SIGTERM after the renewal was sent and before it was saved:
+the sign-in was lost and `credentials.lock` stayed behind. The first signal now waits until the renewal is saved; pressed or
+sent again after 0.1 seconds, it ends the command at once. At any other time, also during a tool call, signals act as before
+(DEV-982).
+
 ## [2.2.0] - 2026-12-23
 
 ### Added — `install-extension AssetLibrary`

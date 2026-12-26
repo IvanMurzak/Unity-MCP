@@ -11,6 +11,7 @@ import {
   type MachineCredentialLock,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
+import { SignalHold } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 
@@ -61,12 +62,27 @@ export function createCloudCredentialProvider(
 /** Lazy singleton for the default (real per-machine) store — one provider per CLI process. */
 let defaultProvider: MachineCredentialProvider | undefined;
 
+let signalHold: SignalHold | undefined;
+
+/**
+ * For the CLI's entry point: a Ctrl+C or SIGTERM waits until a renewal that the default provider sent is saved. Not on by
+ * default, as `runTool` is also a library function.
+ */
+export function holdSignalsDuringRenewal(): void {
+  signalHold = new SignalHold();
+}
+
+/** `work` with `provider`, which ends the hold of a renewal it sent. */
+function held<T>(provider: MachineCredentialProvider, work: () => Promise<T>): Promise<T> {
+  return signalHold && provider === defaultProvider ? signalHold.run(work) : work();
+}
+
 function resolveProvider(options?: CloudCredentialProviderOptions): MachineCredentialProvider {
   if (options?.provider) return options.provider;
   if (options?.store || options?.serverBaseUrl || options?.fetchImpl) {
     return createCloudCredentialProvider(options);
   }
-  defaultProvider ??= createCloudCredentialProvider();
+  defaultProvider ??= createCloudCredentialProvider(signalHold ? { fetchImpl: signalHold.fetch(fetch) } : {});
   return defaultProvider;
 }
 
@@ -88,7 +104,7 @@ export async function readCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    return await provider.getAccessToken({ family: 'plugin' });
+    return await held(provider, () => provider.getAccessToken({ family: 'plugin' }));
   } catch (err) {
     return degradeToSignedOut(err, 'read');
   }
@@ -105,7 +121,7 @@ export async function refreshCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    const document = await provider.refresh({ family: 'plugin' });
+    const document = await held(provider, () => provider.refresh({ family: 'plugin' }));
     return document.accessToken ?? document.families?.plugin?.accessToken ?? undefined;
   } catch (err) {
     return degradeToSignedOut(err, 'refresh');
