@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — do not start a renewal after its send deadline
+
+`status` and `wait-for-ready` recheck the renewal deadline immediately before the first HTTP request, including after
+slow credential-store reads. A request deferred before sending can be tried again later. Renewals already sent, and
+their safe retry, still finish and save the rotated credential after the timeout or shutdown begins.
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.

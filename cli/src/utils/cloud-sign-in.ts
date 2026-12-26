@@ -10,9 +10,9 @@ import { renewalSignals } from './signal-hold.js';
 
 /**
  * The machine's ai-game.dev sign-in for a command with a time limit (`status`, `wait-for-ready`), one instance per run.
- * Same credential handling as the tool commands, except: waiting for the store's lock ends at the limit, no renewal is
- * sent after it, and a store that cannot be locked (a read-only or full disk) counts as busy instead of throwing. A token
- * that is still valid is then used as it is.
+ * Same credential handling as the tool commands, except: waiting for the store's lock ends at the limit, no first renewal
+ * request starts after it, and a store that cannot be locked (a read-only or full disk) counts as busy instead of throwing.
+ * A token that is still valid is then used as it is.
  *
  * A renewal that was sent is always finished, up to 35 s past the limit (two requests of at most 15 s: cli-core repeats a
  * failed one once): the server may have rotated the refresh token already, and leaving before the new one is saved signs
@@ -27,21 +27,33 @@ export class TimedCloudSignIn {
   private running: Promise<unknown> = Promise.resolve();
   private sends = 0;
   private renewed = false;
+  private deferredBeforeSend = false;
+  private readonly createProvider: () => ReturnType<typeof createCloudCredentialProvider>;
 
   /** `limitMs`: the time a call may take, asked when it starts. */
   constructor(private readonly limitMs: () => number, options: CloudCredentialProviderOptions = {}) {
     const send = options.fetchImpl ?? fetch;
+    const heldSend = renewalSignals.fetch(send);
     const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.sent);
+    this.createProvider = () => createCloudCredentialProvider({
+      ...options,
+      fetchImpl: (...request) => {
+        // The provider re-reads the store after acquiring the lock. That I/O
+        // can exhaust the budget too: check again before the first dispatch.
+        // Once sent, retries must finish even after expiry or settle().
+        if (!this.sent && (this.stopped || Date.now() >= this.deadline)) {
+          this.deferredBeforeSend = true;
+          throw new CredentialLockBusyError(lock.lockPath, 0);
+        }
+        this.deferredBeforeSend = false;
+        this.sent = true;
+        this.sends++;
+        return heldSend(...request);
+      },
+    }, lock);
     this.credentials = {
       serverBaseUrl: options.serverBaseUrl,
-      provider: createCloudCredentialProvider({
-        ...options,
-        fetchImpl: renewalSignals.fetch((...request) => {
-          this.sent = true;
-          this.sends++;
-          return send(...request);
-        }),
-      }, lock),
+      provider: this.createProvider(),
     };
   }
 
@@ -52,7 +64,7 @@ export class TimedCloudSignIn {
 
   /**
    * The new access token after the server refused the stored one; undefined when it did not work. Done once: only a call
-   * that sent nothing, as the store was locked, may be repeated.
+   * that sent nothing because of lock contention or deadline expiry may be repeated.
    */
   async renew(): Promise<string | undefined> {
     if (this.renewed) return undefined;
@@ -70,7 +82,17 @@ export class TimedCloudSignIn {
 
   private call(run: typeof readCloudAccessToken): Promise<string | undefined> {
     this.deadline = Date.now() + this.limitMs();
-    const result = renewalSignals.run(() => run(this.credentials)).finally(() => { this.sent = false; });
+    const provider = this.credentials.provider;
+    const sends = this.sends;
+    const result = renewalSignals.run(() => run(this.credentials)).finally(() => {
+      if (this.deferredBeforeSend && this.credentials.provider === provider) {
+        // cli-core records an attempt before invoking fetch. Discard that
+        // cooldown only when this call deferred without sending any HTTP.
+        if (this.sends === sends) this.credentials.provider = this.createProvider();
+        this.deferredBeforeSend = false;
+      }
+      this.sent = false;
+    });
     this.running = result.catch(() => undefined);
     return result;
   }
