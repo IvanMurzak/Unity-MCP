@@ -75,15 +75,16 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
     now: () => Date.now(),
     ...options.deps,
   };
-  const { timeoutMs, once, tokenFromCloudStore, deps: _deps, ...ensureOptions } = options;
+  const { timeoutMs, once, tokenFromCloudStore: _fromStore, deps: _deps, ...ensureOptions } = options;
   const ensured = await deps.ensure({ ...ensureOptions, closeOnFailure: once });
   if (ensured.kind === 'failure') return { kind: 'failure', reason: 'unreachable', message: ensured.message, editorFailure: ensured };
 
   const deadline = deps.now() + (timeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS);
+  const { token, tokenFromCloudStore } = options.credentialFor?.(ensured.baseUrl) ?? options;
   const tool: CSharpExecToolState = {};
   const call = (code: string) => invokeCSharpExec(deps.invoke, {
     url: ensured.baseUrl,
-    ...(options.token ? { token: options.token } : {}),
+    ...(token ? { token } : {}),
     tokenFromCloudStore,
     input: buildCSharpExecInput(code, [], []),
     timeoutMs: POLL_CALL_TIMEOUT_MS,

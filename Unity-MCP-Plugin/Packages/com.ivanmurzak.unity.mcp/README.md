@@ -26,7 +26,7 @@
 
 **AI Game Developer** (Unity-MCP) connects your AI agent to Unity. Claude Code, Codex, Cursor, GitHub Copilot, Gemini or any other [MCP](https://modelcontextprotocol.io/) client can read and change scenes, prefabs, assets and C# code, run tests and take screenshots in the **Unity Editor**, and call tools you write **inside your compiled game**. It ships as a free Unity package (`com.ivanmurzak.unity.mcp`), a command-line tool (`unity-mcp-cli`) and optional extensions.
 
-**Status:** [latest release](https://github.com/IvanMurzak/Unity-MCP/releases/latest) and [changelog](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). The plugin and `unity-mcp-cli` share one version. Tested and supported on **Windows, macOS and Linux**. Requires Unity **2022.3** or newer; CI runs EditMode, PlayMode and standalone-build tests on Unity 2022.3, 6000.0, 6000.3 and 6000.6.
+**Status:** [latest release](https://github.com/IvanMurzak/Unity-MCP/releases/latest) and [changelog](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). The plugin and `unity-mcp-cli` share one version. Tested and supported on **Windows, macOS and Linux**. Requires Unity **2022.3** or newer; CI runs EditMode, PlayMode and standalone-build tests on Unity 2022.3, 6000.0, 6000.3, 6000.6 and 6000.7.
 
 ## How it works
 
@@ -38,7 +38,7 @@ The plugin registers its tools with an MCP server; your agent calls them through
 | --- | --- | --- |
 | Server | [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server) started by the plugin on `127.0.0.1`, or one you host | `https://ai-game.dev/mcp` |
 | Account | Not needed | Sign in to ai-game.dev |
-| Your project data | Stays on your machine | Tool calls pass through a stateless relay that does not inspect or persist their contents; it records MCP event metadata, used within a rolling 90-day window ([Privacy Policy](https://ai-game.dev/legal/privacy)) |
+| Your project data | In your project folder | The MCP relay forwards tool calls. Error logs may contain fragments of project content ([Privacy Policy](https://ai-game.dev/legal/privacy)) |
 | Cost | Free | Free |
 
 **Why Cloud is the default:** it needs no open ports and avoids port conflicts with other programs, and it is free. Local is an equal option for offline or air-gapped work. Details: [Security and privacy](#security-and-privacy).
@@ -214,7 +214,7 @@ Other agents and manual setup: [Installation guide](https://github.com/IvanMurza
 ✅ **Local server on loopback** — `gamedev-mcp-server` binds to `127.0.0.1` unless you set `MCP_BIND` for hosting.\
 ✅ **Origin checks** — browser requests with a non-allowed `Origin` are rejected (403) in every auth mode.\
 ✅ **Auth modes** — `none` (local default), `token` (one shared secret the agent and the plugin must both send), `oauth` (ai-game.dev account).\
-✅ **Cloud relay** — a stateless relay: it routes tool calls between your agent and the Editor without inspecting or persisting their contents, and does not collect conversations, source code, project files, assets or scene data. It records MCP event metadata (event type, timing, status, session identifiers, the tool, prompt or resource name, error details), used within a rolling 90-day window ([Privacy Policy](https://ai-game.dev/legal/privacy)).\
+✅ **Cloud relay** — The MCP relay forwards tool calls between your AI assistant and editor. We log technical events, and error details can include fragments of project content. The relay records MCP event metadata (event type, timing, status, session identifiers, the tool, prompt or resource name, error details), used within a rolling 90-day window ([Privacy Policy](https://ai-game.dev/legal/privacy)).\
 ⚠️ **Not protected** — in `none` mode any process on your machine that reaches the port can call tools, and tools run with Editor rights (`csharp-exec` runs C#). Use `token` mode on shared machines.
 
 Server options and Docker: [MCP server and connection](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/mcp-server.md).
@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | Extension | Adds | Requires |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClips and AnimatorControllers |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | Ready-made assets: find, preview and import from Unity's Asset Library | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | Virtual cameras, targets and the camera pipeline | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | Input action assets, maps, actions and bindings | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh surfaces, baking, agents and links | `com.unity.ai.navigation` 1.1.7+ |

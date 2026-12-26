@@ -18,8 +18,11 @@ on:
       unityVersion: { required: true, type: string }
       testMode: { required: true, type: string }
       # false: game-ci publishes no image of this Unity version, so each leg builds its `base` image (.github/actions/
-      # unity-editor-image); there is no windows-mono leg, and no chain leg record (its 24 legs are a full grid).
+      # unity-editor-image); there is no windows-mono leg, and no chain leg record (its 30 legs are a full grid).
       gameCiImage: { required: false, type: boolean, default: true }
+      # The game-ci image generation: the `-<n>` suffix of unityci/editor:ubuntu-<unity>-<platform>-<n>. 6000.7.0f1 is
+      # published as `-4` only; the gameCiImage=false legs build their image as `-3`.
+      gameCiImageVersion: { required: false, type: string, default: "3" }
       # Chain leg contract (chain_feed.py §C1): the caller forwards its workflow_dispatch inputs. Empty on an
       # ordinary pull_request run, where the chain feed steps below are no-ops.
       lock: { required: false, type: string, default: "" }
@@ -227,6 +230,11 @@ jobs:
         with:
           unity-version: ${{ inputs.unityVersion }}
 
+      - name: Generate custom image name
+        id: custom_image
+        run: echo "image=unityci/editor:ubuntu-${{ inputs.unityVersion }}-${{ matrix.platform }}-${{ inputs.gameCiImageVersion }}" >> $GITHUB_OUTPUT
+        shell: bash
+
       # --------------------------------------------------------------------- #
       # Unity 6000.6+ refuses to start its licensing client unless the container has >= 1 GiB of
       # /dev/shm ("Insufficient shared memory available - if using Docker, please run the container
@@ -239,7 +247,7 @@ jobs:
         shell: bash
         env:
           UNITY_VERSION: ${{ inputs.unityVersion }}
-          PLATFORM: ${{ matrix.platform }}
+          IMAGE: ${{ steps.custom_image.outputs.image }}
         run: |
           IFS=. read -r major minor _ <<< "$UNITY_VERSION"
           if [ "$major" -lt 6000 ] || { [ "$major" -eq 6000 ] && [ "$minor" -lt 6 ]; }; then
@@ -252,16 +260,9 @@ jobs:
           echo "$current" | jq '. + {"default-shm-size": "2G"}' | sudo tee "$cfg" > /dev/null
           sudo systemctl restart docker
           # Measure with the editor image the test-runner is about to use anyway, so this adds no extra pull.
-          image="unityci/editor:ubuntu-${UNITY_VERSION}-${PLATFORM}-3"
-          shm="$(docker run --rm --entrypoint df "$image" -m /dev/shm | awk 'NR==2 {print $2}')"
+          shm="$(docker run --rm --entrypoint df "$IMAGE" -m /dev/shm | awk 'NR==2 {print $2}')"
           echo "container /dev/shm = ${shm} MiB"
           [ "$shm" -ge 1025 ] || { echo "::error::default-shm-size did not take effect (/dev/shm = ${shm} MiB)"; exit 1; }
-
-      # --------------------------------------------------------------------- #
-      - name: Generate custom image name
-        id: custom_image
-        run: echo "image=unityci/editor:ubuntu-${{ inputs.unityVersion }}-${{ matrix.platform }}-3" >> $GITHUB_OUTPUT
-        shell: bash
 
       - uses: game-ci/unity-test-runner@08fd329f00a18efa297140b14ac28ebce742759e # node24 runtime (PR #304); revert to @v4 once game-ci moves the tag
         id: tests
@@ -366,8 +367,8 @@ jobs:
           retention-days: 1
 
       # --------------------------------------------------------------------- #
-      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (24 distinct names). The variant and the
-      # gameCiImage=false legs write none: the chain manifest counts 24 Unity legs (legs_per_run) that form a grid,
+      # 2-d. Chain leg record (chain_feed.py §C5) — one artifact per job (30 distinct names). The variant and the
+      # gameCiImage=false legs write none: the chain manifest counts 30 Unity legs (legs_per_run) that form a grid,
       # and their tests still gate this workflow's conclusion.
       # --------------------------------------------------------------------- #
       - name: chain leg record

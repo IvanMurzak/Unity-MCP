@@ -1,0 +1,38 @@
+{
+    "name": "com.IvanMurzak.Unity.MCP.AssetLibrary.Editor",
+    "references": [
+        "com.IvanMurzak.Unity.MCP.Editor",
+        "com.IvanMurzak.Unity.MCP.Runtime",
+        "com.IvanMurzak.Unity.MCP.AssetLibrary.Runtime",
+        "Unity.AssetLibrary.Editor",
+        "Unity.AssetLibrary.Editor.API",
+        "Unity.AssetLibrary.Editor.Common"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_MCP_READY",
+        "UNITY_MCP_DEPS_64",
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION",
+        "UNITY_MCP_CORE_MATCH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.asset-library",
+            "expression": "[0.1.0-exp.1]",
+            "define": "UNITY_MCP_ASSET_LIBRARY_SUPPORTED"
+        },
+        {
+            "name": "com.ivanmurzak.unity.mcp",
+            "expression": "[2.2.1]",
+            "define": "UNITY_MCP_CORE_MATCH"
+        }
+    ],
+    "noEngineReferences": false
+}

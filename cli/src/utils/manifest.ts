@@ -287,6 +287,13 @@ export function addPluginToManifest(
   return addPackageToManifest(projectPath, PLUGIN_PACKAGE_ID, version, force, logger);
 }
 
+/** The Unity version the project was last opened with ("6000.3.1f1"), or '' when the project names none. */
+export function projectEditorVersion(projectPath: string): string {
+  const file = path.join(projectPath, 'ProjectSettings', 'ProjectVersion.txt');
+  if (!fs.existsSync(file)) return '';
+  return /^m_EditorVersion:\s*(\S+)/m.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? '';
+}
+
 /**
  * Add ANY OpenUPM-hosted package to a Unity project's `Packages/manifest.json` —
  * the plugin itself, or one of the catalogue extensions.
@@ -383,10 +390,7 @@ export function addPackageToManifest(
 
   // UPM dependencies cannot vary by editor version. Select compatible external packages
   // before Unity imports an extension; old package floors retain Unity 2022/2023 support.
-  const editorVersionPath = path.join(projectPath, 'ProjectSettings', 'ProjectVersion.txt');
-  const editorVersion = fs.existsSync(editorVersionPath)
-    ? /^m_EditorVersion:\s*(\S+)/m.exec(fs.readFileSync(editorVersionPath, 'utf8'))?.[1] ?? ''
-    : '';
+  const editorVersion = projectEditorVersion(projectPath);
   for (const [dependency, required] of Object.entries(unityExtensionDependencies(packageId, editorVersion))) {
     const existing = manifest.dependencies[dependency];
     if (!existing || (isNumericVersion(existing) && shouldUpdateVersion(existing, required))) {

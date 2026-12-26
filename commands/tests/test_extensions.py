@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import re
@@ -8,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 COMMANDS = Path(__file__).resolve().parents[1]
@@ -18,7 +20,7 @@ import extension_release as release
 
 def copy_components(root):
     """Two real components (package, installer, migration record) and their inventory under `root`."""
-    rows = extensions.inventory()[:2]
+    rows = [row for row in extensions.inventory() if row['name'] in ('Animation', 'Cinemachine')]
     for row in rows:
         source = extensions.ROOT / row['package']
         destination = root / row['package']
@@ -110,6 +112,26 @@ class PackageBoundaryTests(unittest.TestCase):
                 self.assertIn(version.encode(), content)
                 self.assertEqual(content.count(b'\r\n'), content.count(b'\n') if newline == b'\r\n' else 0, path.name)
             self.assertEqual(lines, package.read_bytes().count(b'\n'))
+
+    def test_bump_releases_a_changelog_kept_with_an_unreleased_section(self):
+        row = self.rows[0]
+        package = self.root / row['package'] / 'package.json'
+        notes = package.with_name('CHANGELOG.md')
+        scaffold = notes.read_bytes()
+        version = extensions.next_version(extensions.read(package)['version'])
+        extensions.bump(row['name'], version, self.root)
+        self.assertEqual(scaffold, notes.read_bytes())  # no [Unreleased] heading
+        notes.write_bytes(b'# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- New.\r\n')
+        released = extensions.next_version(version)
+        extensions.bump(row['name'], released, self.root)
+        extensions.bump(row['name'], released, self.root)  # the same version again changes nothing
+        rebuilt = extensions.next_version(released)
+        extensions.bump(row['name'], rebuilt, self.root)
+        content = notes.read_bytes().decode('utf-8')
+        self.assertEqual(content.count('\r\n'), content.count('\n'))
+        self.assertRegex(content.replace('\r\n', '\n'),
+                         rf'\A# Changelog\n\n## \[Unreleased\]\n\n## \[{re.escape(rebuilt)}\] - \S+\n\n- Rebuilt for [^\n]+\n\n'
+                         rf'## \[{re.escape(released)}\] - \S+\n\n- New\.\n\Z')
 
     def test_sync_core_is_selected_local_idempotent_and_dry_run_writes_nothing(self):
         path = self.root / self.rows[0]['package'] / 'package.json'
@@ -444,6 +466,28 @@ gitTagIgnore: ''
             'gitTagIgnore': '',
         })
 
+    def test_route_metadata_survives_server_and_network_errors(self):
+        def http_error(code):
+            return urllib.error.HTTPError('https://example.invalid', code, 'Backend.max_conn reached', {}, None)
+
+        failures = [http_error(503), http_error(429), urllib.error.URLError('reset'), http.client.IncompleteRead(b'')]
+        with patch.object(release.time, 'sleep') as sleep, patch('builtins.print'):
+            with patch.object(release.urllib.request, 'urlopen',
+                              side_effect=[*failures, io.BytesIO(b'trackingMode: githubRelease')]):
+                self.assertEqual({'trackingMode': 'githubRelease'}, release.openupm_metadata('any'))
+            self.assertEqual(list(release.RETRY_PAUSES), [call.args[0] for call in sleep.call_args_list])
+            # An outage that outlasts every pause still fails the release.
+            attempts = len(release.RETRY_PAUSES) + 1
+            with patch.object(release.urllib.request, 'urlopen', side_effect=[http_error(503)] * attempts) as get:
+                with self.assertRaisesRegex(RuntimeError, 'any.yml: HTTP Error 503'):
+                    release.openupm_metadata('any')
+            self.assertEqual(attempts, get.call_count)
+            # A missing registration is an answer, not an outage.
+            with patch.object(release.urllib.request, 'urlopen', side_effect=[http_error(404)]) as get:
+                with self.assertRaisesRegex(RuntimeError, '404'):
+                    release.openupm_metadata('any')
+            self.assertEqual(1, get.call_count)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -608,6 +652,34 @@ class WorkflowCoverageTests(unittest.TestCase):
                 line = re.search(r'(?m)^  scriptingDefineSymbols:\n(?:    .*\n)*?    Standalone: (.*)$', (project / 'ProjectSettings/ProjectSettings.asset').read_text())
                 self.assertEqual(not excluded, extensions.RUNTIME_DEFINE in line[1].split(';'))
                 self.assertTrue((project / 'Assets/PlayerBuild/UnityMcp.PlayerBuild.Tests.asmdef').is_file())
+
+    def test_prepare_leaves_out_a_module_the_editor_is_too_old_for(self):
+        module = 'com.ivanmurzak.unity.mcp.assetlibrary'
+        for version, included in (('2022.3.62f3', False), ('6000.0.85f1', True)):
+            source = extensions.ROOT / 'Unity-Tests' / version
+            with tempfile.TemporaryDirectory() as folder:
+                project = Path(folder) / version
+                for name in ('Packages', 'ProjectSettings', 'Assets/Plugins'):
+                    shutil.copytree(source / name, project / name)
+                extensions.prepare(project)
+                manifest = extensions.read(project / 'Packages/manifest.json')
+                for present in (module in manifest['dependencies'], module in manifest['testables'],
+                                'com.unity.asset-library' in manifest['dependencies'],
+                                (project / 'Assets/com.IvanMurzak/AI Asset Library Installer').is_dir()):
+                    self.assertEqual(included, present, version)
+
+    def test_catalog_names_the_unity_version_a_module_needs(self):
+        extensions.validate()
+        catalog = extensions.CORE_PACKAGE + '/extensions.catalog.json'
+        read = extensions.read
+        def without_minimum(path):
+            data = read(path)
+            if str(path).endswith(catalog):
+                for entry in data['extensions']:
+                    entry.pop('minUnityVersion', None)
+            return data
+        with patch.object(extensions, 'read', without_minimum), self.assertRaisesRegex(ValueError, 'AssetLibrary.*minUnityVersion'):
+            extensions.validate()
 
     def check_matrix(self, text, filename):
         parts = re.split(r'(?m)^  ([a-z][a-z0-9-]*):\s*$', text)

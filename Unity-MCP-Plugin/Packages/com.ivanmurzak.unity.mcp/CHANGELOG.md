@@ -2,6 +2,45 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The installer and extension panel identify OpenUPM registries by URL, preserving custom display names and rejecting
+  a conflicting registry name before changing the manifest.
+- `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non
+  empty YAML buffer" or "A meta data file (.meta) exists but its asset can't be found" (DEV-971).
+
+## [2.2.1] - 2026-12-26
+
+### Changed
+
+- McpPlugin 9.2.0 (NuGet gate `UNITY_MCP_DEPS_64`).
+
+### Fixed
+
+- An editor opened before this computer signed in, or signed in to another account since, connects with the new sign-in by
+  itself within seconds, without a restart or a script reload (DEV-850). The **AI Game Dev** window follows, and agent
+  configs that still carry the previous account's project key show that they need to be configured again.
+- Such an editor also refreshes a token that the server rejects later; before, only one opened signed in did.
+- Cloud mode: a sign-in made for another server is no longer sent to the server this editor uses; the window asks to sign
+  in instead.
+
+## [2.2.0] - 2026-12-23
+
+### Added
+
+- **Extension AI Asset Library** (`com.ivanmurzak.unity.mcp.assetlibrary`, Unity 6000.0 or newer) in the Extensions section:
+  find, preview and import single assets (3D models, sprites, textures, sounds) from Unity's Asset Library with
+  `assetlibrary-search`, `-details`, `-preview` and `-import`. In an older editor the section shows the Unity version it
+  needs instead of Install.
+
+## [2.1.1] - 2026-12-20
+
+### Changed
+
+- CI tests Unity 7 on its public beta 7000.0.0b1 instead of the alpha 7000.0.0a11 (DEV-518).
+
+## [2.1.0] - 2026-12-15
+
 ### Added
 
 - A call of a tool removed in 1.0.0 (`gameobject-find`, `scene-open` …) answers what to use instead, for MCP and HTTP
@@ -14,11 +53,18 @@
 
 ### Changed
 
-- McpPlugin 9.1.0 (NuGet gate `UNITY_MCP_DEPS_62`; RQL stays 0.6.1).
+- CI tests Unity 6000.7 LTS (6000.7.0f1) too: EditMode, PlayMode and standalone builds, as for 6000.6 (DEV-475).
+- McpPlugin 9.1.1 (NuGet gate `UNITY_MCP_DEPS_63`; RQL stays 0.6.1); the plugin downloads GameDev-MCP-Server 9.7.2.
 - `tests-run`: a run that verifies nothing is an error that says so and echoes the selection. Its message starts with
   "No tests ran, so nothing was verified" and names the mode and filters (filters that match no test, before the run;
   a run whose every test was skipped or ignored, after it, with the skip reasons). A run of only skipped tests used to
   answer with status `Unknown` and 0 failed.
+- **A failed tool or prompt call is logged as a Warning, not an Error,** in the Unity Console: the failure line (with
+  its exception) and the "Error Response to AI" echo, also for an unknown tool. A failed call is the agent's mistake,
+  and a "no console errors" check no longer fails on it. A fault of the plugin itself stays an error: other plugin
+  errors, and a failed call McpPlugin answers as `Internal` (an exception it counts as its own fault, such as
+  `NullReferenceException` or `TypeLoadException`, a prompt that throws, a result that fails to serialize after the
+  tool succeeded). The level is McpPlugin's, by the call's `ResponseErrorKind` (DEV-373).
 
 ### Fixed
 
@@ -29,15 +75,6 @@
   the plugin did not capture has `sequence` 0: filter those by `timestamp`.
 - A failed tool call is logged as one Console entry with its exception appended (was: the exception, then the error
   line), so the `console` source tells it apart from real errors also after a domain reload.
-
-### Changed
-
-- **A failed tool or prompt call is logged as a Warning, not an Error,** in the Unity Console: the failure line (with
-  its exception) and the "Error Response to AI" echo, also for an unknown tool. A failed call is the agent's mistake,
-  and a "no console errors" check no longer fails on it. A fault of the plugin itself stays an error: other plugin
-  errors, and a failed call McpPlugin answers as `Internal` (an exception it counts as its own fault, such as
-  `NullReferenceException` or `TypeLoadException`, a prompt that throws, a result that fails to serialize after the
-  tool succeeded). The level is McpPlugin's, by the call's `ResponseErrorKind` (DEV-373).
 
 ## [2.0.1] - 2026-12-01
 

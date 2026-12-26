@@ -483,7 +483,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # テストの実行
 
-テストは4つの Unity バージョン（2022.3、6000.0、6000.3、6000.6）と2つの OS（Windows、Ubuntu）の組み合わせで3つのモードをカバーし、合計24の組み合わせがあります。
+テストは5つの Unity バージョン（2022.3、6000.0、6000.3、6000.6、6000.7）と2つの OS（Windows、Ubuntu）の組み合わせで3つのモードをカバーし、合計30の組み合わせがあります。
 
 ## ローカルでの実行
 
@@ -571,7 +571,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **バージョンチェック** - [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) からバージョンを抽出。本番実行は `main` 以外、またはリリースタグが既に存在する場合に失敗し、ドライランは警告して続行
 2. **Unity Installer のビルド** - Unity パッケージインストーラーをテストしてエクスポート（`AI-Game-Dev-Installer.unitypackage`）
 4. **Unity プラグインテスト** - 以下の組み合わせで包括的なテストを実行:
-   - 5種類の Unity バージョン: `2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`、`7000.0.0a11`
+   - 6種類の Unity バージョン: `2022.3.62f3`、`6000.0.85f1`、`6000.3.27f1`、`6000.6.7f1`、`6000.7.0f1`、`7000.0.0b1`
    - 3種類のテストモード: `editmode`、`playmode`、`standalone`
    - 2種類の OS: `windows-latest`、`ubuntu-latest`
    - 合計: **18のテストマトリックスの組み合わせ**

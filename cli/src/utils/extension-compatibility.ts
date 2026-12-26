@@ -11,3 +11,12 @@ export function unityExtensionDependencies(packageId: string, unityVersion: stri
   if (!match || Number(match[1]) < 6000 || (Number(match[1]) === 6000 && Number(match[2]) < 6)) return {};
   return UNITY_EXTENSION_COMPATIBILITY[packageId] ?? {};
 }
+
+/** Whether a Unity version ("6000.3.1f1") is at least `minUnityVersion` ("6000.0"). An unknown version counts as supported. */
+export function supportsUnity(unityVersion: string, minUnityVersion: string | undefined): boolean {
+  const editor = /^(\d+)\.(\d+)/.exec(unityVersion);
+  const minimum = /^(\d+)\.(\d+)/.exec(minUnityVersion ?? '');
+  if (!editor || !minimum) return true;
+  const major = Number(editor[1]) - Number(minimum[1]);
+  return major > 0 || (major === 0 && Number(editor[2]) >= Number(minimum[2]));
+}

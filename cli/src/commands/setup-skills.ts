@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { isUnityProject, resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
+import { TOKEN_WITHHELD_HINT, isUnityProject, resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
 import { getAgentById, getAgentIds, listAgentTable } from '../utils/agents.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
@@ -118,11 +118,11 @@ export const setupSkillsCommand = new Command('setup-skills')
       if (options.offline) return;
 
       // The plugin's per-tool skills: only an editor can generate them. A closed editor is not an error.
-      const { url: serverUrl, token } = await resolveConnection(projectPath, options);
+      const { url: serverUrl, token, tokenWithheld } = await resolveConnection(projectPath, options);
       // Never a login from here: it opens a browser and signs the machine in, a side effect an agent's setup step
       // must not have. Without a token, a Cloud project's editor cannot be asked: say how, and stop.
       // The resolved URL, not the saved config: a project the plugin has not configured yet is in Cloud mode too.
-      const cloud = serverUrl === CLOUD_SERVER_URL;
+      const cloud = serverUrl === CLOUD_SERVER_URL && !tokenWithheld;
       if (cloud && !token) {
         ui.info('Cloud mode, not signed in: only the CLI skill was written. For the plugin\'s per-tool skills too:');
         console.log();
@@ -151,7 +151,7 @@ export const setupSkillsCommand = new Command('setup-skills')
             ui.info('For the plugin\'s skills too, connect the editor and run setup-skills again:');
             printReconnectSteps(agentId, positionalPath);
           } else {
-            ui.warn('HTTP 401 from the server: check your --token value. Only the CLI skill was written.');
+            ui.warn(`HTTP 401 from the server: ${tokenWithheld ? TOKEN_WITHHELD_HINT : 'check your --token value.'} Only the CLI skill was written.`);
           }
           return;
         }

@@ -27,6 +27,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         Button? _btnAuthorize;
         Action? _startAuthorizeAction;
         Action? _assistedReauthChangedHandler;
+        Action? _signInChangedHandler;
         VisualElement? _timelinePointUnity;
         AlertPanel? _connectionAuthAlert;
         AlertPanel? _connectionConnectAlert;
@@ -87,6 +88,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             {
                 AssistedReauthService.Changed -= _assistedReauthChangedHandler;
                 _assistedReauthChangedHandler = null;
+            }
+            if (_signInChangedHandler != null)
+            {
+                AccountCredentialService.SignInChanged -= _signInChangedHandler;
+                _signInChangedHandler = null;
             }
         }
 

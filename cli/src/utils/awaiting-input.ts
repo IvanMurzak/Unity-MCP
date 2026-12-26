@@ -1,18 +1,13 @@
 // A modal dialog blocks the editor's main thread, so a call that timed out, was refused as busy or found no answering
 // editor may really be waiting for a human. Every command reports that the same way: exit 18, `AWAITING_INPUT`.
 
-import { findUnityProcess } from './unity-process.js';
+import { findUnityProcess, isBatchModeEditor } from './unity-process.js';
 import { listEditorDialogs, type EditorDialog } from './editor-dialogs.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
 
 /** Failures a blocking dialog can cause; only these pay for the dialog scan. */
 const DIALOG_SUSPECTS: ReadonlySet<ExitCodeValue> = new Set([ExitCode.Timeout, ExitCode.Busy, ExitCode.Unreachable]);
-
-/** A windowless editor: it never shows a dialog, so scanning it only costs time (and, on macOS, a permission prompt). */
-export function isBatchModeEditor(commandLine: string): boolean {
-  return /(^|\s)-batchmode(\s|$)/i.test(commandLine);
-}
 
 /**
  * The modal dialogs of the project's running editor (Windows, macOS, Linux; an error such as a missing macOS

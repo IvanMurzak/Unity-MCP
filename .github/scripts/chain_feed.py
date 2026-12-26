@@ -24,7 +24,7 @@ ARTIFACT it was read from (`project.assets.json`, a DLL sha256, `chain-identity.
 an exit code.
 """
 
-CHAIN_FEED_VERSION = "14"
+CHAIN_FEED_VERSION = "17"
 
 import argparse
 import hashlib
@@ -221,27 +221,6 @@ RECIPES = {
             },
         ],
     },
-    # A FACADE of type forwards to McpPlugin (nothing here consumes it): it builds after McpPlugin.
-    "reflectornet": {
-        "packs_own": True,
-        "path": "shared/ReflectorNet",
-        "slug": "IvanMurzak/ReflectorNet",
-        "ecosystem": "dotnet",
-        "kind": "repo",
-        "build": "dotnet build ReflectorNet.sln -c Release -p:Version={ws_version}",
-        "pack": [
-            "dotnet pack ReflectorNet/ReflectorNet.csproj --no-build --configuration Release --output {feed} -p:Version={ws_version}",
-        ],
-        "artifacts": {
-            "nupkg": {"kind": "nupkg", "id": "com.IvanMurzak.ReflectorNet"},
-        },
-        "consumes": [
-            {
-                "ref": "mcp-plugin-dotnet/mcpplugin", "node": "mcp-plugin-dotnet", "artifact": "mcpplugin",
-                "mode": "nuget", "pins": ["ReflectorNet/ReflectorNet.csproj"],
-            },
-        ],
-    },
     "gamedev-mcp-server": {
         "path": "shared/GameDev-MCP-Server",
         "slug": "IvanMurzak/GameDev-MCP-Server",
@@ -319,7 +298,8 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
-                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
+                    "Unity-Tests/6000.7.0f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0b1/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -334,7 +314,8 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
-                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
+                    "Unity-Tests/6000.7.0f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0b1/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -352,7 +333,8 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
-                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
+                    "Unity-Tests/6000.7.0f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0b1/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -370,7 +352,8 @@ RECIPES = {
                     "Unity-Tests/6000.5.0b3/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.0a2/Assets/Plugins/NuGet",
                     "Unity-Tests/6000.6.7f1/Assets/Plugins/NuGet",
-                    "Unity-Tests/7000.0.0a11/Assets/Plugins/NuGet",
+                    "Unity-Tests/6000.7.0f1/Assets/Plugins/NuGet",
+                    "Unity-Tests/7000.0.0b1/Assets/Plugins/NuGet",
                 ],
             },
             {
@@ -1202,7 +1185,7 @@ def scope_selectors(node_id):
         # package for its engine-free project) — offer each selector once
         if value not in out:
             out.append(value)
-    if packs_own(node_id) and own_packable_artifacts(node_id):
+    if is_root_node(node_id) and own_packable_artifacts(node_id):
         out.append(SCOPE_SELF)
     for twin in node_twins(node_id):
         if twin_selector(twin) not in out:
@@ -1300,13 +1283,6 @@ def is_root_node(node_id):
     return not any(edge["mode"] != "project" for edge in RECIPES[node_id]["consumes"])
 
 
-def packs_own(node_id):
-    """Does this node's leg pack its own artifact at the lock's ws version and prove it? Every root,
-    and a consumer whose recipe says `packs_own` (v14: ReflectorNet, a facade over McpPlugin whose
-    workflow kept its own-pack steps)."""
-    return is_root_node(node_id) or bool(RECIPES[node_id].get("packs_own"))
-
-
 def leg_is_active(ctx):
     """A leg is evidence for this lock when it consumes a ws producer, is a root at a ws version,
     OR this job selected a twin the lock pins at a sha (`--edges twin:<node>`).
@@ -1317,18 +1293,19 @@ def leg_is_active(ctx):
     """
     return (
         bool(overridden_edges(ctx))
-        or (packs_own(ctx.node) and bool(ctx.ws_version(ctx.node)))
+        or (is_root_node(ctx.node) and bool(ctx.ws_version(ctx.node)))
         or bool(pinned_twins(ctx))
     )
 
 
 def own_pack_in_scope(ctx):
-    """`(proven, skipped)` own-pack artifacts — a `packs_own` node at a ws version only.
+    """`(proven, skipped)` own-pack artifacts — a root at a ws version only (v14 also let a
+    consumer's recipe say `packs_own`: ReflectorNet, whose recipe v15 removed).
 
     With no `--edges`, or `--edges self`, the node proves its own pack; any other scope records
     the own pack as a named skip rather than dropping it silently (A22).
     """
-    if not (packs_own(ctx.node) and ctx.ws_version(ctx.node)):
+    if not (is_root_node(ctx.node) and ctx.ws_version(ctx.node)):
         return [], []
     artifacts = own_packable_artifacts(ctx.node)
     if ctx.scope is None or SCOPE_SELF in ctx.scope:
@@ -1371,7 +1348,7 @@ def own_build_props(ctx):
 
 
 def own_ws_version_export(ctx):
-    """`CHAIN_WS_VERSION` — the own ws version of a node whose leg packs its own artifact (`packs_own`).
+    """`CHAIN_WS_VERSION` — the own ws version of a node whose leg packs its own artifact (a root).
 
     `CHAIN_BUILD_PROPS` exists only when the recipe's build takes `{ws_version}` (an MSBuild
     property), so an npm root such as cli-core exported nothing its pack step could stamp —
@@ -1379,7 +1356,7 @@ def own_ws_version_export(ctx):
     Any other consumer's ws version lives in the lock.
     """
     own_ws = ctx.ws_version(ctx.node)
-    return own_ws if own_ws and packs_own(ctx.node) else None
+    return own_ws if own_ws and is_root_node(ctx.node) else None
 
 
 def feed_artifact_path(ctx, node_id, body):
@@ -1815,7 +1792,7 @@ def render_nuget_config(feed, lock_hash8="nolock"):
 
 
 #: True for a pin that is not already an EXACT range. `[5.7.0]` is a deliberate pin of one release
-#: (v14: ReflectorNet.Compat compiles against the last OLD ReflectorNet and McpPlugin), so the
+#: (v14: ReflectorNet.Compat compiled against the last OLD ReflectorNet and McpPlugin), so the
 #: override leaves it alone; a declared consumer pin written that way fails its identity proof.
 NOT_EXACT_PIN = (
     "!$([System.String]::new('%(Version)').StartsWith('[')) "
