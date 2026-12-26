@@ -70,8 +70,8 @@ class SignalHold {
       if (!received) {
         received = { signal, at: Date.now() };
         if (signal !== 'SIGHUP') process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
-      } else if (signal !== 'SIGHUP' && Date.now() - received.at >= SAME_SIGNAL_MS) {
-        // Not SIGHUP: the terminal and its shell both send one, at different times.
+      } else if (signal !== 'SIGHUP' && received.signal !== 'SIGHUP' && Date.now() - received.at >= SAME_SIGNAL_MS) {
+        // With SIGHUP nobody is there to press again: a closing terminal, its shell and the end of the session each send one.
         received.signal = signal;
         this.release?.();
       }

@@ -646,6 +646,19 @@ describe('renewing a refused stored sign-in', () => {
       expect(cloud.got).not.toContain(FRESH);
     });
 
+    it('after SIGHUP nobody is there to press again: a later SIGTERM waits too', async () => {
+      signIn();
+      renewDelayMs = 1500;
+      const { child, ended } = start(TOOL);
+      await until(() => presented.length > 0);
+      child.kill('SIGHUP');
+      await new Promise(r => setTimeout(r, 300));
+      child.kill('SIGTERM');
+      expect((await ended).signal).toBe('SIGHUP');
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(leftLock()).toBe(false);
+    });
+
     it('a second signal ends it at once, the forwarded one of npx does not', async () => {
       signIn();
       renewDelayMs = 3000;
@@ -816,27 +829,35 @@ describe('a tool command and the stored sign-in', () => {
   const tool = (...args: string[]) => run(['run-tool', 'ping', dir, '--no-start', ...args]);
   const root = process.platform === 'win32' || process.getuid?.() === 0;
 
-  it.skipIf(root).each([['refused', 3_600_000], ['expired', -60_000]])('a folder that is not writable looks locked: waited for once, within --timeout (%s)', async (_name, ttl) => {
+  it.skipIf(root).each([['refused', 3_600_000], ['expired', -60_000]])('a folder that is not writable is not waited for (%s)', async (_name, ttl) => {
     signIn(ttl);
     fs.chmodSync(store.baseDirectory, 0o555);
     try {
       const started = Date.now();
-      expect((await tool('--timeout', '2000')).exitCode).toBe(6);
-      expect(Date.now() - started).toBeLessThan(3900); // twice would be more than 4000
+      expect((await tool()).exitCode).toBe(6);
+      expect(Date.now() - started).toBeLessThan(4000);
       expect(presented).toEqual([]);
     } finally {
       fs.chmodSync(store.baseDirectory, 0o700);
     }
   });
 
-  it('a lock left by a killed process: gives up after 5 s by default', async () => {
-    signIn();
+  it.each([['refused', 3_600_000], ['expired', -60_000]])('a lock left by a killed process: waited for once, within --timeout (%s)', async (_name, ttl) => {
+    signIn(ttl);
     const lock = new MachineCredentialLock(store.baseDirectory);
     await lock.acquire();
     const started = Date.now();
-    expect((await tool()).exitCode).toBe(6);
-    expect(Date.now() - started).toBeLessThan(9000);
+    expect((await tool('--timeout', '2000')).exitCode).toBe(6);
+    expect(Date.now() - started).toBeLessThan(3900); // twice would be more than 4000
     lock.release();
+  });
+
+  it('a second command waits for a slow renewal of the first', async () => {
+    signIn();
+    renewDelayMs = 6000;
+    const results = await Promise.all([tool(), tool()]);
+    expect(results.map(r => r.exitCode)).toEqual([0, 0]);
+    expect(presented).toEqual(['refresh-1']);
   }, 20_000);
 
   it.each([['run-tool', tool], ['status', status], ['wait-for-ready', () => wait(['--timeout', '700'])]] as const)('%s: the sign-in of another server does not go to ai-game.dev', async (_name, command) => {

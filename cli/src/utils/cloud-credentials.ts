@@ -1,6 +1,8 @@
 // Copyright (c) 2024 Ivan Murzak. All rights reserved.
 // Licensed under the Apache License, Version 2.0.
 
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   MachineCredentialProvider,
   MachineCredentialStore,
@@ -60,9 +62,20 @@ export function createCloudCredentialProvider(
   });
 }
 
+/** cli-core takes a folder that is not writable for a lock that another process holds, and would wait for it in vain. */
+function isWritable(directory: string): boolean {
+  try {
+    fs.accessSync(directory, fs.constants.W_OK);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'ENOENT'; // created with the lock
+  }
+}
+
 /** The store's lock within `budgetMs`. A store that cannot be locked (a read-only or full disk) counts as busy. */
 export async function acquireCredentialLock(directory: string | undefined, budgetMs: number): Promise<MachineCredentialLock> {
   const lock = new MachineCredentialLock(directory, { acquireBudgetMs: Math.max(0, budgetMs), onWarning: verbose });
+  if (!isWritable(path.dirname(lock.lockPath))) throw new CredentialLockBusyError(lock.lockPath, 0);
   try {
     await lock.acquire();
     return lock;
@@ -73,8 +86,8 @@ export async function acquireCredentialLock(directory: string | undefined, budge
   }
 }
 
-/** The longest wait of a tool command for the store's lock: a folder that is not writable looks locked for ever. */
-let lockWaitMs = 5_000;
+/** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (at most 15 s a request). */
+let lockWaitMs = 20_000;
 
 /** For a command whose own `--timeout` may be shorter. */
 export function limitCredentialLockWait(timeoutMs: number): void {

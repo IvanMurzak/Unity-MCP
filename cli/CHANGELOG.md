@@ -39,8 +39,8 @@ Also:
 
 - `open --token` in a Cloud project no longer sends the token to the headless editor it replaces: it is for ai-game.dev.
 - A stored sign-in that another server issued is not sent to ai-game.dev.
-- A tool command waits for the lock of the sign-in file at most 5 seconds, or `--timeout` when that is shorter. When the folder was
-  not writable or a killed process had left the lock, it waited 75 seconds or more.
+- A tool command no longer waits for a sign-in file whose folder is not writable, and at most 20 seconds, or `--timeout` when that is
+  shorter, for one that another process has locked. It waited 75 seconds or more in both cases.
 - Closing the terminal while the sign-in is renewed no longer loses it, as with Ctrl+C.
 - A `--token` with a line break is refused before anything starts, and not printed.
 
