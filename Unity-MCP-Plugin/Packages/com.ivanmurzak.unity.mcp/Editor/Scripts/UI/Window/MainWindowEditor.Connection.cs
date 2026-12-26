@@ -367,14 +367,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     }
                 }
 
-                UpdateTokenDisplay();
-                UpdateRevokeButtonVisibility();
-
-                // Invalidate cached AI agent configs
-                InvalidateAndReloadAgentUI();
-
-                UpdateCloudAuthState();
-
                 // Disconnect if currently in Cloud mode
                 if (UnityMcpPluginEditor.ConnectionMode == ConnectionMode.Cloud
                     && UnityMcpPluginEditor.Instance.HasMcpPluginInstance)
@@ -440,29 +432,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 AssistedReauthService.Changed -= _assistedReauthChangedHandler;
             _assistedReauthChangedHandler = RefreshAuthFlowUi;
             AssistedReauthService.Changed += _assistedReauthChangedHandler;
-            RefreshAuthFlowUi(); // render pre-window state (e.g. an auto flow already in flight, or the carousel status)
 
-            async Task AuthorizeThenRefreshUiAsync()
-            {
-                // NOTE (d1): DeviceAuthFlowState.Authorized means the DEVICE GRANT was approved —
-                // the service completes the F1 login commit (agent family → exchange → plugin
-                // family), reloads the provider, and reconnects (KeepConnected intent respected)
-                // before this await returns Committed.
-                var outcome = await AssistedReauthService.AuthorizeAsync();
-
-                await com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.RunAsyncThroughModalWindows(() =>
+            // Signed in or out, or another account, also by another tool on this machine: the agent
+            // configs may still carry the previous account's project key, so check them again.
+            void OnSignInChanged()
+                => com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.RunAsyncThroughModalWindows(() =>
                 {
+                    if (_signInChangedHandler == null)
+                        return; // closed meanwhile
                     UpdateTokenDisplay();
                     UpdateRevokeButtonVisibility();
-                    UpdateCloudAuthState();
-                    if (outcome == AssistedReauthOutcome.Committed)
-                    {
-                        // Invalidate cached AI agent configs so they pick up the new credential
+                    // Not on an expired sign-in: it does not change the configs, and an action running in the
+                    // agent section (it may be the one that found out) still has its result to show.
+                    if (AccountCredentialService.Provider.State.CurrentValue != AuthState.SignInRequired)
                         InvalidateAndReloadAgentUI();
-                    }
+                    UpdateCloudAuthState();
                     Repaint();
                 });
-            }
+
+            if (_signInChangedHandler != null)
+                AccountCredentialService.SignInChanged -= _signInChangedHandler;
+            _signInChangedHandler = OnSignInChanged;
+            AccountCredentialService.SignInChanged += _signInChangedHandler;
+
+            RefreshAuthFlowUi(); // render pre-window state (e.g. an auto flow already in flight, or the carousel status)
 
             _startAuthorizeAction = () =>
             {
@@ -472,7 +465,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     AssistedReauthService.CancelFlow();
                     return;
                 }
-                _ = AuthorizeThenRefreshUiAsync();
+                // The service commits the sign-in, reloads the provider and reconnects (KeepConnected
+                // intent respected); its events refresh this window.
+                _ = AssistedReauthService.AuthorizeAsync();
             };
 
             btnAuthorize.RegisterCallback<ClickEvent>(_ => _startAuthorizeAction?.Invoke());
