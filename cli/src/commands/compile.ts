@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
+import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, credentialsOf, refusedHint } from '../utils/connection.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
@@ -44,16 +44,14 @@ export const compileCommand = new Command('compile')
     const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
     const conn = await resolveEditorConnection(projectPath, options);
-    const { url, token, tokenFromCloudStore } = conn;
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
     if (conn.localFallback) out.warn(localFallbackNote(conn.url));
 
     const spinner = out.machine || format === 'github' ? null : ui.startSpinner('Connecting...');
     const result = await compileProject({
       projectPath,
-      probeUrls: resolveProbeUrls(projectPath, url, conn.overrideUrl),
-      token,
-      tokenFromCloudStore,
+      probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
+      credentialFor: credentialsOf(projectPath, conn, options),
       overrideUrl: conn.overrideUrl,
       overrideToken: options.token,
       readyTimeoutMs,
@@ -75,8 +73,9 @@ export const compileCommand = new Command('compile')
           ? { exitCode: ExitCode.Timeout, code: 'TIMEOUT' }
           : { exitCode: ExitCode.CommandFailed, code: 'TOOL_FAILED' };
       await failIfAwaitingInput(out, projectPath, exitCode, data ?? {});
-      const refused = result.toolFailure !== undefined && classifyToolFailure(result.toolFailure).code === 'NOT_AUTHENTICATED';
-      out.fail(exitCode, { code, message: refused && conn.tokenWithheld ? `${result.message}. ${tokenWithheldHint(conn)}` : result.message }, data);
+      const hint = result.toolFailure !== undefined && classifyToolFailure(result.toolFailure).code === 'NOT_AUTHENTICATED'
+        ? refusedHint(conn, result.toolFailure.endpoint) : undefined;
+      out.fail(exitCode, { code, message: hint ? `${result.message}. ${hint}` : result.message }, data);
     }
 
     const failed = result.errors.length > 0 || result.state === 'failed' || (options.strict === true && result.warnings.length > 0);

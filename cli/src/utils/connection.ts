@@ -102,17 +102,25 @@ function userEditorOpen(projectPath: string): boolean {
 export const TOKEN_WITHHELD_HINT = 'No token was sent: the one in the project\'s settings is for another server. Pass the token of this server with --token.';
 
 /**
- * `TOKEN_WITHHELD_HINT` for this connection. In the fallback a `--token` alone would go to ai-game.dev, and an editor started
- * there with authorization on serves with the `token` of the config, whatever its `host`.
+ * What to do when the server at `calledUrl` (default: the one of the connection) refuses a call; undefined when there is
+ * nothing to add. In Cloud mode a `--token` alone goes to ai-game.dev, and an editor started with authorization on serves
+ * with the `token` of the config, whatever its `host`: hence `--url`, and where to look.
  */
-export function tokenWithheldHint(conn: Pick<EditorConnection, 'url' | 'localFallback' | 'tokenWithheld'>): string | undefined {
+export function refusedHint(conn: Pick<EditorConnection, 'url' | 'localFallback' | 'tokenWithheld'>, calledUrl: string = conn.url): string | undefined {
+  const ownToken = 'a server started by the project\'s editor may expect the `token` of UserSettings/AI-Game-Developer-Config.json';
+  if (isLoopbackUrl(calledUrl) && !`${calledUrl}/`.startsWith(`${withoutSlash(conn.url)}/`)) {
+    const { origin } = new URL(calledUrl);
+    return `This is the project's local server, which answered before ${conn.url} and does not get the token of that server. Pass its own token `
+      + `with --url ${origin} --token <token>; ${ownToken}. Or close that editor (\`unity-mcp-cli close\`) to use ${conn.url}.`;
+  }
   if (!conn.tokenWithheld) return undefined;
   return conn.localFallback
-    ? 'No token was sent: the one in the project\'s settings was saved for another host. Pass the token of this server with '
-      + `--url ${conn.url} --token <token>; a server started by the project's editor may expect the \`token\` of `
-      + 'UserSettings/AI-Game-Developer-Config.json. Or close that editor and run `unity-mcp-cli login` to use Cloud mode.'
+    ? `No token was sent: the one in the project's settings was saved for another host. Pass the token of this server with --url ${conn.url} `
+      + `--token <token>; ${ownToken}. Or close that editor and run \`unity-mcp-cli login\` to use Cloud mode.`
     : TOKEN_WITHHELD_HINT;
 }
+
+const withoutSlash = (url: string) => url.replace(/\/+$/, '');
 
 /** Scheme, host and effective port; undefined when it is no http(s) URL (a host without a scheme, for example). */
 function originOf(url: string): string | undefined {
@@ -129,6 +137,52 @@ function isTokenFor(url: string, host: string | undefined): boolean {
   if (isLoopbackUrl(url) && (!host || isLoopbackUrl(host))) return true;
   const origin = originOf(url);
   return origin !== undefined && host !== undefined && origin === originOf(host);
+}
+
+/** Whether HTTP can carry the token: `fetch` would quote a bad one in its error message. */
+export function isSendable(token: string | undefined): boolean {
+  try {
+    new Headers({ Authorization: `Bearer ${token ?? ''}` });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The token for the project's local server when the connection is another server. The token of a remote server or the
+ * ai-game.dev sign-in is not for whatever listens on localhost: the project's own local token is used, or none.
+ * A `--token` goes to localhost with a local `--url`, and without `--url` unless the project is set to a remote server:
+ * in Cloud mode it may be the token a local editor was started with.
+ */
+export function localToken(projectPath: string, options: Pick<ConnectionOptions, 'url' | 'token'>): string | undefined {
+  const config = readConfig(projectPath);
+  // The config's `token` belongs to its `host`; without one that is the project's local server.
+  const localHost = !config?.host || isLoopbackUrl(config.host);
+  if (options.token !== undefined) {
+    const cloud = isCloudMode({ connectionMode: config?.connectionMode ?? PLUGIN_DEFAULT_CONNECTION_MODE });
+    if (options.url !== undefined ? isLoopbackUrl(options.url) : cloud || localHost) return options.token;
+  }
+  return localHost && isSendable(config?.token) ? config?.token : undefined;
+}
+
+/** What to send to one server. */
+export interface ServerCredential {
+  token?: string;
+  /** The token is the machine's ai-game.dev sign-in, renewed once when the server refuses it. */
+  tokenFromCloudStore?: boolean;
+}
+
+/** The credential of each server a command may ask: the connection's for its own server, the local one for localhost, else none. */
+export function credentialsOf(
+  projectPath: string,
+  conn: Pick<EditorConnection, 'url' | 'token' | 'tokenFromCloudStore'>,
+  options: Pick<ConnectionOptions, 'url' | 'token'>,
+): (url: string) => ServerCredential {
+  return url => {
+    if (withoutSlash(url) === withoutSlash(conn.url)) return { token: conn.token, tokenFromCloudStore: conn.tokenFromCloudStore };
+    return isLoopbackUrl(url) ? { token: localToken(projectPath, options) } : {};
+  };
 }
 
 export async function resolveConnection(
@@ -227,7 +281,7 @@ export interface EditorConnection {
    * open (it talks to the cloud, so only a sign-in reaches it).
    */
   signInRequired?: string;
-  /** The token in the project's settings was left out: it is for another server (`tokenWithheldHint`). */
+  /** The token in the project's settings was left out: it is for another server (`refusedHint`). */
   tokenWithheld?: boolean;
 }
 

@@ -463,7 +463,7 @@ editor 17, and a call blocked by a modal dialog 18 — the full table, with the 
 2. Config file → `host` (Custom mode) or hardcoded cloud endpoint (Cloud mode)
 3. Deterministic port from project path
 
-**Authorization** is read automatically from the project config (`token` in Custom mode, `cloudToken` in Cloud mode). Use `--token` to override the config-derived token explicitly. With `--url`, every command sends the project's `token` only when the URL has the same scheme, host and port as the project's `host`, or when both are local (a project without a `host` uses its local server). For any other server pass its token with `--token`.
+**Authorization** is read automatically from the project config (`token` in Custom mode, `cloudToken` in Cloud mode). Use `--token` to override the config-derived token explicitly. With `--url`, every command sends the project's `token` only when the URL has the same scheme, host and port as the project's `host`, or when both are local (a project without a `host` uses its local server). For any other server pass its token with `--token`. Before a call the commands check the project's local server for a running editor; it never gets the sign-in or the token of another server, only the project's `token` when `host` is local or not set.
 
 **Example — call a tool (URL and auth from config):**
 

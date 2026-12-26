@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
+import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, credentialsOf, refusedHint as hintForRefusal } from '../utils/connection.js';
 import { DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse, CSHARP_EXEC_TOOL } from '../lib/exec.js';
 import { parsePositiveIntFlag } from './open.js';
 import {
@@ -84,8 +84,6 @@ export const execCommand = new Command('exec')
 
     const projectPath = resolveAndValidateProjectPath(undefined, options);
     const conn = await resolveEditorConnection(projectPath, options);
-    const { url, token, tokenFromCloudStore } = conn;
-    const refusedHint = tokenWithheldHint(conn);
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
     if (conn.localFallback) out.warn(localFallbackNote(conn.url));
 
@@ -100,9 +98,8 @@ export const execCommand = new Command('exec')
       readyTimeoutMs,
       timeoutMs,
       once: options.once === true,
-      probeUrls: resolveProbeUrls(projectPath, url, conn.overrideUrl),
-      token,
-      tokenFromCloudStore,
+      probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
+      credentialFor: credentialsOf(projectPath, conn, options),
       overrideUrl: conn.overrideUrl,
       overrideToken: options.token,
       onStatus: message => {
@@ -123,6 +120,7 @@ export const execCommand = new Command('exec')
         : classifyEditorFailure({ reason: result.reason === 'tool-failed' ? 'not-ready' : result.reason, sessionReason: result.sessionReason });
       await failIfAwaitingInput(out, projectPath, classified.exitCode, { editor }, options.raw);
       if (result.toolFailure) {
+        const refusedHint = hintForRefusal(conn, result.toolFailure.endpoint);
         if (out.machine) {
           out.fail(classified.exitCode, {
             code: classified.code,

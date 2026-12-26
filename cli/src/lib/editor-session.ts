@@ -21,7 +21,7 @@ import {
 import { editorLaunchArgs, findEditorPath, getProjectEditorVersion } from '../utils/unity-editor.js';
 import { findUnityHub } from '../utils/unity-hub.js';
 import { clearCachedEditorPath } from '../utils/editor-cache.js';
-import { resolveConnection, resolveProbeUrls } from '../utils/connection.js';
+import { credentialsOf, resolveConnection, resolveProbeUrls, type ServerCredential } from '../utils/connection.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
 import { batchRunMessage, canonicalPath, findUnityProcess, isBatchJob } from '../utils/unity-process.js';
 import { sendGracefulShutdown } from '../utils/unity-shutdown.js';
@@ -65,7 +65,10 @@ export interface UnitySessionOptions {
    * or not this editor runs, so it counts only while a Unity process has the project open.
    */
   urls: string[];
+  /** Bearer for every one of `urls`; with `credentialFor` not used. */
   token?: string;
+  /** What each server gets, when they do not share one token. */
+  credentialFor?: (url: string) => ServerCredential;
   /**
    * The server URL a started editor connects to; recorded in the session lease, so `close` reaches the editor's plugin
    * there without resolving the connection again.
@@ -125,9 +128,19 @@ export function isLoopbackUrl(url: string): boolean {
 export function createUnitySession(options: UnitySessionOptions): EditorSession<string> {
   const deps: UnitySessionDeps = { ...defaultDeps, ...options.deps };
   const projectPath = path.resolve(options.projectPath);
-  const probe = (urls: string[]) => mcpReadinessProbe({
-    urls, token: options.token, ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
-  });
+  // The token was resolved for this call's URLs: never hand it to another remote server.
+  const tokenFor = (url: string) => options.credentialFor
+    ? options.credentialFor(url).token
+    : options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
+  const probe = (urls: string[]) => {
+    const probes = urls.map(url => mcpReadinessProbe({ urls: [url], token: tokenFor(url), ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) }));
+    return () => new Promise<string | undefined>(resolve => {
+      void Promise.all(probes.map(async ask => {
+        const url = await ask();
+        if (url !== undefined) resolve(url);
+      })).then(() => resolve(undefined));
+    });
+  };
   const probeLocal = probe(options.urls.filter(isLoopbackUrl));
   const remoteUrls = options.urls.filter(url => !isLoopbackUrl(url));
   const probeRemote = probe(remoteUrls);
@@ -155,9 +168,7 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
         const quit = async (url: string | undefined): Promise<boolean> => {
           if (url === undefined || asked.has(url)) return false;
           asked.add(url);
-          // The token was resolved for this call's URLs: never hand it to another remote server.
-          const token = options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
-          return deps.quitViaPlugin(url, token, lease.nonce);
+          return deps.quitViaPlugin(url, tokenFor(url), lease.nonce);
         };
         if (await quit(lease.serverUrl) || await quit(await probeReady())) return true;
       }
@@ -257,8 +268,11 @@ export async function createProjectSession(
   extra: Partial<UnitySessionOptions> = {},
   factory: (options: UnitySessionOptions) => EditorSession<string> = createUnitySession,
 ): Promise<EditorSession<string>> {
-  const { url, token } = await resolveConnection(projectPath, connection);
-  return factory({ projectPath, urls: resolveProbeUrls(projectPath, url, connection.url), token, serverUrl: url, ...extra });
+  const conn = await resolveConnection(projectPath, connection);
+  return factory({
+    projectPath, urls: resolveProbeUrls(projectPath, conn.url, connection.url), credentialFor: credentialsOf(projectPath, conn, connection),
+    serverUrl: conn.url, ...extra,
+  });
 }
 
 /**

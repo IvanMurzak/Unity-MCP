@@ -4,6 +4,7 @@
 import type { EditorSessionErrorReason, EnsureSource, WaitedEditorSource } from '@baizor/gamedev-cli-core';
 import type { UnitySessionOptions } from './editor-session.js';
 import { ensureEditor, type EnsureEditorSession } from './ensure-editor.js';
+import type { ServerCredential } from '../utils/connection.js';
 import { runTool } from './run-tool.js';
 import type { RunToolFailure, RunToolOptions, RunToolResult } from './types.js';
 
@@ -85,8 +86,10 @@ export interface ExecCodeOptions {
   probeUrls: string[];
   /** Close the editor after the call when this call started it (`--once`). */
   once?: boolean;
-  /** Bearer for the server. */
+  /** Bearer for every server of `probeUrls`; with `credentialFor` not used. */
   token?: string;
+  /** What each server gets, when they do not share one token. */
+  credentialFor?: (url: string) => ServerCredential;
   /** `token` came from the shared machine store: a 401 refreshes it once. */
   tokenFromCloudStore?: boolean;
   /** Explicit server URL / token: handed to a newly started editor so its plugin connects there. */
@@ -142,6 +145,7 @@ export async function execCode(options: ExecCodeOptions): Promise<ExecCodeResult
     projectPath: options.projectPath,
     probeUrls: options.probeUrls,
     token: options.token,
+    credentialFor: options.credentialFor,
     overrideUrl: options.overrideUrl,
     overrideToken: options.overrideToken,
     window: options.window,
@@ -157,6 +161,7 @@ export async function execCode(options: ExecCodeOptions): Promise<ExecCodeResult
     return { kind: 'failure', success: false, ...failure };
   }
   const { baseUrl } = ensured;
+  const { token, tokenFromCloudStore } = options.credentialFor?.(baseUrl) ?? options;
 
   options.onStatus?.('Running...');
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -166,8 +171,8 @@ export async function execCode(options: ExecCodeOptions): Promise<ExecCodeResult
   for (;;) {
     result = await invokeCSharpExec(deps.invoke, {
       url: baseUrl,
-      ...(options.token ? { token: options.token } : {}),
-      tokenFromCloudStore: options.tokenFromCloudStore,
+      ...(token ? { token } : {}),
+      tokenFromCloudStore,
       input: buildCSharpExecInput(options.code, options.usings ?? [], options.include ?? []),
       timeoutMs: options.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS,
     }, tool);

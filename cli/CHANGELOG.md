@@ -25,6 +25,18 @@ token of the local server with `--url http://localhost:<port> --token <token>` (
 the project's editor with authorization on expects the `token` of `UserSettings/AI-Game-Developer-Config.json`. Or close that
 editor and run `login` (DEV-991).
 
+### Fixed — the ai-game.dev sign-in and the token of a remote server no longer go to localhost
+
+Before a call, `run-tool`, `run-system-tool`, `rql`, `exec`, `compile`, `tools` and `unity-account` look for a running editor at
+the project's local port, and `open`, `close` and `test` do so for an editor the CLI started. They sent that port the token of
+the connection: the ai-game.dev sign-in, or the token of a remote Custom host. Now every server gets its own token only.
+Localhost gets the project's `token` when `host` is local or not set, a `--token` in Cloud mode or with a local `--url`, or none. The
+call uses the token of the server that answered, and a refusal by the local server no longer renews the sign-in. When the local
+server refuses, the error says how to pass its token (DEV-997).
+
+Library: `ensureEditor`, `execCode` and `compileProject` take `credentialFor`, the token per server. Without it `token` goes to
+every URL of `probeUrls`, as before.
+
 ### Fixed — `status` and `wait-for-ready` say why the server is not ready
 
 `status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same

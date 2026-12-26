@@ -1,10 +1,10 @@
 import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
-import { CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE, isCloudMode, readConfig } from './config.js';
+import { CLOUD_SERVER_URL } from './config.js';
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import { tokenWithheldHint, type ConnectionOptions, type EditorConnection } from './connection.js';
+import { isSendable, localToken, refusedHint, type ConnectionOptions, type EditorConnection } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
@@ -48,27 +48,6 @@ export interface ProbeTarget {
 
 const TIMED_OUT = 'timed out';
 
-/**
- * The token for the project's local server when the connection is another server. The token of a remote server or the
- * ai-game.dev sign-in is not for whatever listens on localhost: the project's own local token is used, or none.
- * A `--token` goes to localhost with a local `--url`, and without `--url` unless the project is set to a remote server:
- * in Cloud mode it may be the token a local editor was started with.
- */
-function localToken(projectPath: string, options: Pick<ConnectionOptions, 'url' | 'token'>): string | undefined {
-  const config = readConfig(projectPath);
-  const localHost = hasLocalHost(config);
-  if (options.token !== undefined) {
-    const cloud = isCloudMode({ connectionMode: config?.connectionMode ?? PLUGIN_DEFAULT_CONNECTION_MODE });
-    if (options.url !== undefined ? isLoopbackUrl(options.url) : cloud || localHost) return options.token;
-  }
-  return localHost && isSendable(config?.token) ? config?.token : undefined;
-}
-
-/** The config's `token` belongs to its `host`; without one that is the project's local server. */
-function hasLocalHost(config: ReturnType<typeof readConfig>): boolean {
-  return !config?.host || isLoopbackUrl(config.host);
-}
-
 /** The project's local server when the connection is another one, or not known yet. */
 export function localTarget(projectPath: string, options: Pick<ConnectionOptions, 'url' | 'token'>): ProbeTarget {
   return { kind: 'local', url: `http://localhost:${generatePortFromDirectory(projectPath)}`, token: localToken(projectPath, options) };
@@ -94,15 +73,6 @@ export function requireSendableToken(out: CommandOutput, token: string | undefin
   if (!isSendable(token)) {
     spinner?.stop();
     out.fail(ExitCode.Usage, { code: 'USAGE', message: 'The token cannot be sent: it contains a line break or another character that is not allowed in an HTTP header.' });
-  }
-}
-
-function isSendable(token: string | undefined): boolean {
-  try {
-    new Headers(probeHeaders(token));
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -278,7 +248,7 @@ export function describeProbeFailure(
           ?? (conn.tokenFromCloudStore && httpStatus === 401
             ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
             : conn.tokenWithheld
-            ? tokenWithheldHint({ ...conn, url: baseUrl })
+            ? refusedHint({ ...conn, url: baseUrl })
             : baseUrl === CLOUD_SERVER_URL
             ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));

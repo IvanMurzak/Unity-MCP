@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { EditorSessionError, SESSION_ENV, readSessionLease, type SessionProcessOps } from '@baizor/gamedev-cli-core';
 import {
-  createUnitySession, hasLiveSessionLease, sessionErrorMessage, SESSION_QUIT_TOOL, type UnitySessionDeps,
+  createProjectSession, createUnitySession, hasLiveSessionLease, sessionErrorMessage, SESSION_QUIT_TOOL, type UnitySessionDeps,
 } from '../src/lib/editor-session.js';
 
 const LOCAL = 'http://localhost:53101';
@@ -214,6 +214,44 @@ describe('createUnitySession', () => {
     expect(deps.quitViaPlugin).toHaveBeenNthCalledWith(1, recorded, undefined, lease!.nonce);
     expect(deps.quitViaPlugin).toHaveBeenNthCalledWith(2, LOCAL, 'tk', lease!.nonce);
     expect(deps.requestOsClose).not.toHaveBeenCalled();
+  });
+
+  it('gives each server its own token: probing, and asking the plugin to quit', async () => {
+    const { world, deps, userEditor } = fakeWorld();
+    const sent: Array<[string, string | null]> = [];
+    let answers = LOCAL;
+    deps.fetchImpl = (async (input: string, init: RequestInit) => {
+      sent.push([new URL(input).origin, new Headers(init.headers).get('Authorization')]);
+      if (!world.serverUp || !input.startsWith(answers)) throw new TypeError('fetch failed');
+      return new Response('{}');
+    }) as typeof fetch;
+    const credentialFor = (url: string) => ({ token: url === REMOTE ? 'cloud' : url === LOCAL ? 'local' : undefined });
+    const make = () => createUnitySession({ projectPath: project, urls: [REMOTE, LOCAL], serverUrl: 'https://old.example.com', credentialFor, deps });
+    const { lease } = await make().ensure();
+    deps.quitViaPlugin = vi.fn(async (url: string) => {
+      if (url !== LOCAL) return false;
+      world.alive.clear();
+      return true;
+    });
+    await make().closeOwned({ timeoutMs: 1000 });
+    expect(vi.mocked(deps.quitViaPlugin).mock.calls).toEqual([['https://old.example.com', undefined, lease!.nonce], [LOCAL, 'local', lease!.nonce]]);
+
+    answers = REMOTE;
+    userEditor();
+    world.serverUp = true;
+    expect((await make().ensure()).ready).toBe(REMOTE);
+    expect(new Set(sent.map(String))).toEqual(new Set(['http://localhost:53101,Bearer local', 'https://ai-game.dev,Bearer cloud']));
+  });
+
+  it('createProjectSession (`open`, `close`, `test`): a remote token is not for the local server', async () => {
+    fs.mkdirSync(path.join(project, 'UserSettings'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'UserSettings', 'AI-Game-Developer-Config.json'),
+      JSON.stringify({ connectionMode: 'Custom', host: 'https://mcp.example.com', token: 'remote' }));
+    const factory = vi.fn();
+    await createProjectSession(project, {}, {}, factory);
+    const { urls, credentialFor, token } = factory.mock.calls[0][0];
+    expect(urls.map((url: string) => [new URL(url).hostname, credentialFor(url).token])).toEqual([['mcp.example.com', 'remote'], ['localhost', undefined]]);
+    expect(token).toBeUndefined();
   });
 
   it('counts only a lease whose editor may still run as live', async () => {
