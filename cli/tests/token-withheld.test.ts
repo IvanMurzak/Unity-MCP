@@ -48,4 +48,20 @@ describe('a refused call without the project token', () => {
     expect(messages[0]).toContain(TOKEN_WITHHELD_HINT);
     expect(messages[1]).not.toContain(TOKEN_WITHHELD_HINT);
   });
+
+  it.each([
+    ['exec', execCommand, ['1 + 1'], execCode], ['compile', compileCommand, [], compileProject],
+  ] as const)('%s, Cloud mode never signed in: the token of a remote host is not used', async (_name, command, args, call) => {
+    fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'),
+      JSON.stringify({ connectionMode: 'Cloud', host: 'https://mcp.example.com', token: 'project-token' }));
+    vi.mocked(call).mockClear();
+    let message = '';
+    vi.spyOn(CommandOutput.prototype, 'fail').mockImplementation((_code, errors) => {
+      message = [errors].flat()[0].message;
+      throw new Error('exit');
+    });
+    await expect(command.parseAsync([...args, '--path', dir, '--format', 'json'], { from: 'user' })).rejects.toThrow('exit');
+    expect(vi.mocked(call).mock.calls.map(([options]) => options.token)).toEqual([undefined]);
+    expect(message).toMatch(/--url http:\/\/localhost:\d+ --token/);
+  });
 });

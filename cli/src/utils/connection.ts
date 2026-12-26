@@ -101,6 +101,19 @@ function userEditorOpen(projectPath: string): boolean {
 /** What to do when the server refuses a call that had no token because of `tokenWithheld`. */
 export const TOKEN_WITHHELD_HINT = 'No token was sent: the one in the project\'s settings is for another server. Pass the token of this server with --token.';
 
+/**
+ * `TOKEN_WITHHELD_HINT` for this connection. In the fallback a `--token` alone would go to ai-game.dev, and an editor started
+ * there with authorization on serves with the `token` of the config, whatever its `host`.
+ */
+export function tokenWithheldHint(conn: Pick<EditorConnection, 'url' | 'localFallback' | 'tokenWithheld'>): string | undefined {
+  if (!conn.tokenWithheld) return undefined;
+  return conn.localFallback
+    ? 'No token was sent: the one in the project\'s settings was saved for another host. Pass the token of this server with '
+      + `--url ${conn.url} --token <token>; a server started by the project's editor may expect the \`token\` of `
+      + 'UserSettings/AI-Game-Developer-Config.json. Or close that editor and run `unity-mcp-cli login` to use Cloud mode.'
+    : TOKEN_WITHHELD_HINT;
+}
+
 /** Scheme, host and effective port; undefined when it is no http(s) URL (a host without a scheme, for example). */
 function originOf(url: string): string | undefined {
   try {
@@ -214,7 +227,7 @@ export interface EditorConnection {
    * open (it talks to the cloud, so only a sign-in reaches it).
    */
   signInRequired?: string;
-  /** The token in the project's settings was left out: it is for another server (`TOKEN_WITHHELD_HINT`). */
+  /** The token in the project's settings was left out: it is for another server (`tokenWithheldHint`). */
   tokenWithheld?: boolean;
 }
 
@@ -251,7 +264,10 @@ export async function resolveEditorConnection(
   if (decision === 'refuse-signed-in') return refuse(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
   if ((deps.userEditorOpen ?? userEditorOpen)(projectPath)) return refuse(USER_EDITOR_IN_CLOUD_MESSAGE);
   verbose(`Not signed in to ai-game.dev (Cloud mode): using the project's local server ${localUrl}`);
-  return { url: localUrl, token: readConfig(projectPath)?.token, tokenFromCloudStore: false, overrideUrl: localUrl, localFallback: true };
+  // A project switched from a remote Custom server to Cloud still has the token of that server.
+  const config = readConfig(projectPath);
+  const tokenWithheld = !!config?.token && !isTokenFor(localUrl, config.host);
+  return { url: localUrl, token: tokenWithheld ? undefined : config?.token, tokenFromCloudStore: false, overrideUrl: localUrl, localFallback: true, tokenWithheld };
 }
 
 /** The note a command shows when it fell back to the local server. */

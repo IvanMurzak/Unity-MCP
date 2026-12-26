@@ -522,6 +522,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 > **サインインしていない場合:** 新しいプロジェクトは **Cloud** 接続モードで始まります。ai-game.dev にサインインしていない場合、`exec`、
 > `run-tool`、`compile`、`tools` は代わりにプロジェクトの**ローカル** MCP サーバーを使います (その旨を stderr に表示します): これらが起動する
 > エディターには、メモリ上でのみそのサーバーを提供するよう指示され、プロジェクトの設定は変更されません。クラウド経由で作業するには `login` を実行してください。
+> プロジェクトの `token` がこのサーバーに送られるのは、プロジェクトの `host` がローカルか未設定の場合だけです。
 >
 > CLI が起動したヘッドレスのエディターは、プロジェクトのスクリプトがコンパイルできなくても実行を続けるため
 > (`-ignorecompilererrors`)、`compile` はエラーを報告できます。そのログは `Logs/unity-mcp-cli-editor.log` です。

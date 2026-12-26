@@ -3,8 +3,8 @@ import { waitForReady } from '@baizor/gamedev-cli-core';
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { resolveAndValidateProjectPath } from '../utils/connection.js';
-import { describeProbeFailure, localTarget, probe, probeAndRenew, probeServerData, probeTargets, requireSendableToken, resolveProbeConnection, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
+import { describeProbeFailure, localTarget, probe, probeAndRenew, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess } from '../utils/unity-process.js';
 import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
@@ -52,7 +52,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     const readCloudToken = () => signIn.read();
     // The process scan for a user's editor is slow and changes only the message: it waits for the timeout.
     const connect = async () => {
-      const conn = await resolveProbeConnection(projectPath, options, { readCloudToken, userEditorOpen: () => false });
+      const conn = await resolveEditorConnection(projectPath, options, { readCloudToken, userEditorOpen: () => false });
       requireSendableToken(out, conn.token, spinner);
       // With an explicit --url only that server; otherwise whichever answers first wins.
       return { conn, targets: probeTargets(projectPath, conn, options).filter(target => !options.url || target.url === conn.url) };
@@ -133,7 +133,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     }) };
     await failIfAwaitingInput(out, projectPath, ExitCode.Timeout, data);
     // Without a sign-in, an editor the user has open is reached only through the cloud.
-    const now = conn.localFallback ? await resolveProbeConnection(projectPath, options, { readCloudToken }).catch(() => conn) : conn;
+    const now = conn.localFallback ? await resolveEditorConnection(projectPath, options, { readCloudToken }).catch(() => conn) : conn;
     const used = now.signInRequired ? now : conn;
     const answer = last.get(used.url);
     const reason = answer && !answer.ok ? ` ${describeProbeFailure(answer, used, findUnityProcess(projectPath), projectPath).error.message}` : '';

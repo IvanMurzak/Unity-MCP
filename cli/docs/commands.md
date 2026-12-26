@@ -524,6 +524,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 > **Not signed in?** A fresh project starts in **Cloud** connection mode. Without an ai-game.dev sign-in, `exec`,
 > `run-tool`, `compile` and `tools` use the project's **local** MCP server instead (they say so on stderr): an editor
 > they start is told to serve it, in memory — the project config is not changed. Run `login` to work through the cloud.
+> The project's `token` is sent to it only when the project's `host` is local or not set.
 >
 > A headless editor started by the CLI keeps running when the project's scripts do not compile
 > (`-ignorecompilererrors`), so `compile` can report the errors; its log is `Logs/unity-mcp-cli-editor.log`.

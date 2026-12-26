@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { TOKEN_WITHHELD_HINT, localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
@@ -128,7 +128,7 @@ export const toolsCommand = new Command('tools')
         const listed = await listTools({ baseUrl, token: conn.token });
         if (options.once) await closeIfStarted();
         const message = listed.kind === 'success' ? ''
-          : conn.tokenWithheld && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${TOKEN_WITHHELD_HINT}` : listed.message;
+          : conn.tokenWithheld && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${tokenWithheldHint(conn)}` : listed.message;
         if (listed.kind === 'success') {
           catalog = listed.catalog;
           writeToolCache(projectPath, catalog);

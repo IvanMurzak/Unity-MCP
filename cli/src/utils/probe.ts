@@ -4,7 +4,7 @@ import { CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE, isCloudMode, readConf
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import { TOKEN_WITHHELD_HINT, resolveEditorConnection, type ConnectionOptions, type EditorConnection, type ResolveConnectionDeps } from './connection.js';
+import { tokenWithheldHint, type ConnectionOptions, type EditorConnection } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
@@ -67,13 +67,6 @@ function localToken(projectPath: string, options: Pick<ConnectionOptions, 'url' 
 /** The config's `token` belongs to its `host`; without one that is the project's local server. */
 function hasLocalHost(config: ReturnType<typeof readConfig>): boolean {
   return !config?.host || isLoopbackUrl(config.host);
-}
-
-/** `resolveEditorConnection`, except that the fallback to the local server does not use the token of a remote host. */
-export async function resolveProbeConnection(projectPath: string, options: ConnectionOptions, deps: ResolveConnectionDeps): Promise<EditorConnection> {
-  const conn = await resolveEditorConnection(projectPath, options, deps);
-  if (!conn.localFallback || !conn.token || hasLocalHost(readConfig(projectPath))) return conn;
-  return { ...conn, token: undefined, tokenWithheld: true };
 }
 
 /** The project's local server when the connection is another one, or not known yet. */
@@ -285,7 +278,7 @@ export function describeProbeFailure(
           ?? (conn.tokenFromCloudStore && httpStatus === 401
             ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
             : conn.tokenWithheld
-            ? TOKEN_WITHHELD_HINT
+            ? tokenWithheldHint({ ...conn, url: baseUrl })
             : baseUrl === CLOUD_SERVER_URL
             ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));

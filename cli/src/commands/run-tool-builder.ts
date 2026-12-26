@@ -8,7 +8,7 @@ import {
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { TOKEN_WITHHELD_HINT, localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -149,7 +149,7 @@ export async function runToolAction(
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   const conn = await resolveEditorConnection(projectPath, options);
   const { url: resolvedUrl, token, tokenFromCloudStore } = conn;
-  const refusedHint = conn.tokenWithheld ? TOKEN_WITHHELD_HINT : undefined;
+  const refusedHint = tokenWithheldHint(conn);
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
