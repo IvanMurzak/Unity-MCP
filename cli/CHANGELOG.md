@@ -9,6 +9,54 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Changed — `--url` of another server no longer gets the project's token
+
+**Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.
+It now sends it only to the server the token is for: the URL has the same scheme, host and port as the project's `host`, or both are
+local (a project without a `host` uses its local server). Otherwise the command goes on without a token, and when the server
+refuses the call it says so. **What to do:** pass the token of that server with `--token`. This applies to `run-tool`,
+`run-system-tool`, `rql`, `exec`, `compile`, `tools`, `unity-account`, `setup-skills`, `status`, `wait-for-ready` and to `open`
+when it asks a running server. A `--token` and the ai-game.dev sign-in work as before (DEV-981).
+
+### Fixed — `status` and `wait-for-ready` say why the server is not ready
+
+`status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same
+for a refused sign-in. It now tells apart no editor connected, a refused sign-in, another HTTP error and a server that does not
+answer, each with what to do. When neither the local server nor the configured one is ready, it reports the server that the tool
+commands use (the local one in Cloud mode on a machine that was never signed in). `wait-for-ready` names the last of these when it times out (DEV-966).
+
+For scripts:
+
+- The error code of `status` is `NO_EDITOR_CONNECTED`, `SERVER_ERROR` or `UNREACHABLE` (exit `7`; it was always `UNREACHABLE`), or
+  `NOT_AUTHENTICATED` with exit `6` (was `7`) when the server refused the sign-in.
+  The error has `httpStatus` when the server answered.
+- Each entry of `data.servers` also has `reachable` (the server answered), `state` and `httpStatus`. `wait-for-ready` has
+  `data.ready`, and `data.servers` on a timeout.
+- `wait-for-ready` no longer reports ready on a 401 or 403: tools cannot be called, so it keeps waiting and names the refusal at
+  the timeout; a sign-in or a token saved meanwhile is used. The library's `waitForReady` is unchanged.
+- An HTTP 200 that is not a ping answer (another web server on the URL) is not ready.
+- The project's local server, which both commands check too, no longer gets the token of another server: neither the
+  ai-game.dev sign-in, nor the config's token when its `host` is a remote server, nor a `--token` given with a remote `--url` or
+  in a project set to a remote Custom host. It is asked with the config's own token when `host` is empty or local, or without
+  one. In Cloud mode a `--token` without `--url` still goes to both servers: a local editor may have been started with it
+  (DEV-968).
+- Both commands renew a stored sign-in that the server refused (401) once, as `run-tool` does; a `--token` is never renewed.
+  `--timeout` limits this too, but a renewal already sent is finished and saved, for up to 35 seconds more (longer for an old
+  sign-in stored without a client id), so that the sign-in is not lost. Ctrl+C and SIGTERM wait for it as well; pressed or sent
+  again after 0.1 seconds, they end the command at once. `wait-for-ready` keeps asking the local server meanwhile (DEV-968).
+- A token that the server repeats in its error text is shown as `***` (DEV-968).
+- An expired stored sign-in on a read-only disk is a refused sign-in, not a raw `EROFS` error (DEV-968).
+- The advice for a sign-in that cannot be used is `login --force`, in the tool commands too: plain `login` does nothing then.
+- A token with a line break is a usage error (exit `2`) that does not print the token.
+
+### Fixed — Ctrl+C no longer loses the ai-game.dev sign-in that a tool command renews
+
+`run-tool` and the other commands that use the stored sign-in (`run-system-tool`, `rql`, `exec`, `compile`, `tools`,
+`unity-account`, `setup-skills`, `close`) could be ended by Ctrl+C or SIGTERM after the renewal was sent and before it was saved:
+the sign-in was lost and `credentials.lock` stayed behind. The first signal now waits until the renewal is saved; pressed or
+sent again after 0.1 seconds, it ends the command at once. At any other time, also during a tool call, signals act as before
+(DEV-982).
+
 ## [2.2.0] - 2026-12-23
 
 ### Added — `install-extension AssetLibrary`

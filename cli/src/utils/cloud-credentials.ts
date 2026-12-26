@@ -8,8 +8,10 @@ import {
   CredentialLockBusyError,
   HttpTokenRefresher,
   LoginRequiredError,
+  type MachineCredentialLock,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
+import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 
@@ -31,6 +33,8 @@ export interface CloudCredentialProviderOptions {
   serverBaseUrl?: string;
   /** Injectable `fetch` for the refresher (tests). */
   fetchImpl?: typeof fetch;
+  /** A provider to use as it is, instead of building one from the options above (`TimedCloudSignIn`). */
+  provider?: MachineCredentialProvider;
 }
 
 /**
@@ -40,6 +44,7 @@ export interface CloudCredentialProviderOptions {
  */
 export function createCloudCredentialProvider(
   options: CloudCredentialProviderOptions = {},
+  lock?: MachineCredentialLock,
 ): MachineCredentialProvider {
   const store = options.store ?? new MachineCredentialStore();
   const refresher = new HttpTokenRefresher({
@@ -47,6 +52,7 @@ export function createCloudCredentialProvider(
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
   return new MachineCredentialProvider(store, refresher, {
+    ...(lock ? { lock } : {}), // default: cli-core's, which waits up to 75 s
     defaultClientId: unityAdapter.clientId, // unity-mcp-cli
     onWarning: (message) => verbose(`[credential-provider] ${message}`),
     onTelemetry: (event) => verbose(`[credential-provider] ${event.type}: ${event.family} (${event.reason})`),
@@ -56,11 +62,27 @@ export function createCloudCredentialProvider(
 /** Lazy singleton for the default (real per-machine) store — one provider per CLI process. */
 let defaultProvider: MachineCredentialProvider | undefined;
 
+let holdSignals = false;
+
+/**
+ * For the CLI's entry point: a Ctrl+C or SIGTERM waits until a renewal that the default provider sent is saved. Not on by
+ * default, as `runTool` is also a library function.
+ */
+export function holdSignalsDuringRenewal(): void {
+  holdSignals = true;
+}
+
+/** `work` with `provider`, which ends the hold of a renewal it sent. */
+function held<T>(provider: MachineCredentialProvider, work: () => Promise<T>): Promise<T> {
+  return holdSignals && provider === defaultProvider ? renewalSignals.run(work) : work();
+}
+
 function resolveProvider(options?: CloudCredentialProviderOptions): MachineCredentialProvider {
+  if (options?.provider) return options.provider;
   if (options?.store || options?.serverBaseUrl || options?.fetchImpl) {
     return createCloudCredentialProvider(options);
   }
-  defaultProvider ??= createCloudCredentialProvider();
+  defaultProvider ??= createCloudCredentialProvider(holdSignals ? { fetchImpl: renewalSignals.fetch(fetch) } : {});
   return defaultProvider;
 }
 
@@ -82,7 +104,7 @@ export async function readCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    return await provider.getAccessToken({ family: 'plugin' });
+    return await held(provider, () => provider.getAccessToken({ family: 'plugin' }));
   } catch (err) {
     return degradeToSignedOut(err, 'read');
   }
@@ -99,7 +121,7 @@ export async function refreshCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    const document = await provider.refresh({ family: 'plugin' });
+    const document = await held(provider, () => provider.refresh({ family: 'plugin' }));
     return document.accessToken ?? document.families?.plugin?.accessToken ?? undefined;
   } catch (err) {
     return degradeToSignedOut(err, 'refresh');

@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | 是 | 要执行的 MCP 工具名称 |
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--input <json>` | 否 | 工具参数的 JSON 字符串（默认为 `{}`） |
 | `--input-file <file>` | 否 | 从文件读取 JSON 参数 |
 | `--raw` | 否 | 输出原始 JSON（无格式化、无加载动画） |
@@ -461,7 +461,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 2. 配置文件 → `host`（Custom 模式）或硬编码的云端端点（Cloud 模式）
 3. 根据项目路径确定的端口
 
-**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。
+**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。使用 `--url` 时，所有命令仅在 URL 的协议、主机和端口与项目的 `host` 相同，或两者都是本地地址时，才会发送项目的 `token`（没有 `host` 的项目使用其本地服务器）。对于其他服务器，请用 `--token` 传入其令牌。
 
 **示例 — 调用工具（URL 和授权来自配置）：**
 
@@ -515,7 +515,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 | `--once` | 否 | 如果编辑器是本次调用启动的，则在调用后关闭它 |
 | `--url <url>` | 否 | 覆盖服务器 URL；本地 URL 还会让新启动的编辑器启动该服务器 |
-| `--token <token>` | 否 | 覆盖 bearer 令牌 |
+| `--token <token>` | 否 | 覆盖 bearer 令牌；`--url` 指向其他服务器时需要 |
 
 `exec` 会调用 `csharp-exec` 工具，因此代码片段、`usings` 和 `include` 需要支持 Code-Exec 的插件版本。编译错误或异常会以退出码 6 退出，并指向你自己代码中的行。
 
@@ -648,12 +648,12 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 最长等待时间，单位为毫秒（默认：120000） |
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。
+就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。已保存的 ai-game.dev 登录被服务器拒绝（401）时会续期一次；已发送的续期会在命令结束前保存，最多超出 `--timeout` 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **示例 — 使用默认超时（120 秒）等待：**
 
@@ -738,7 +738,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | 是 | 要为其生成 skill 的智能体（使用 `--list` 查看全部） |
 | `[path]` | 否 | Unity 项目路径（默认为当前工作目录） |
 | `--url <url>` | 否 | 覆盖服务器 URL |
-| `--token <token>` | 否 | 覆盖身份验证令牌 |
+| `--token <token>` | 否 | 覆盖身份验证令牌；`--url` 指向其他服务器时需要 |
 | `--list` | 否 | 列出所有智能体及其 skill 支持状态 |
 | `--offline` | 否 | 只写入 `unity-mcp-cli` skill；不询问编辑器 |
 | `--timeout <ms>` | 否 | 请求超时时间，单位为毫秒（默认：60000） |
@@ -780,12 +780,22 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`） |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 探测超时时间，单位为毫秒（默认：5000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-MCP 服务器有响应时退出码为 `0`，无响应时为 `7`，模态对话框阻塞编辑器时为 `18`（对话框会列在
-输出中；参见 [`dialog`](#dialog)）。
+输出会说明每个服务器是否 `ready`，若否则说明原因和处理方法。没有服务器就绪时，退出码和错误来自项目连接所使用的服务器：
+
+| 状态 | 含义 | 退出码 | `errors[].code` |
+|---|---|---|---|
+| `ready` | 可以调用工具 | `0` | — |
+| `no-editor` | 服务器正在运行，但没有 Unity 编辑器连接到它 | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | 服务器返回了 401 或 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | 其他 HTTP 错误（服务器繁忙、代理），或不是来自 MCP 服务器的响应 | `7` | `SERVER_ERROR` |
+| `unreachable` | 无响应 | `7` | `UNREACHABLE` |
+
+模态对话框阻塞编辑器时退出码为 `18`（对话框会列在输出中；参见 [`dialog`](#dialog)）。使用 `--format json` 时，
+`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（有响应但未就绪时）。已保存的 ai-game.dev 登录被服务器拒绝时会续期一次。`--timeout` 限制每次检查的时间；已发送的续期会先保存，最多再等 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **输出示例：**
 
@@ -853,7 +863,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
+`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
 `BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 

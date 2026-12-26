@@ -7,7 +7,7 @@ import { readCloudAccessToken } from './cloud-credentials.js';
 import * as ui from './ui.js';
 import { findUnityProcess, isBatchJob } from './unity-process.js';
 import { activeCommandOutput, decideLocalFallback, machineCredentialStatus, signedInButUnusableMessage } from '@baizor/gamedev-cli-core';
-import { hasLiveSessionLease } from '../lib/editor-session.js';
+import { hasLiveSessionLease, isLoopbackUrl } from '../lib/editor-session.js';
 import { ExitCode } from './exit-codes.js';
 
 export interface ConnectionOptions {
@@ -72,7 +72,8 @@ export function resolveAndValidateProjectPath(positionalPath: string | undefined
  *
  * Token priority:
  *   1. --token flag (explicit override)
- *   2. Config file token (Custom mode) / shared machine credential store (Cloud mode)
+ *   2. Config file token (Custom mode; with --url only when it is the server of that token, `isTokenFor`) / shared
+ *      machine credential store (Cloud mode)
  */
 export interface ResolveConnectionDeps {
   /**
@@ -97,6 +98,26 @@ function userEditorOpen(projectPath: string): boolean {
   return running !== null && !isBatchJob(running.commandLine) && !hasLiveSessionLease(projectPath);
 }
 
+/** What to do when the server refuses a call that had no token because of `tokenWithheld`. */
+export const TOKEN_WITHHELD_HINT = 'No token was sent: the one in the project\'s settings is for another server. Pass the token of this server with --token.';
+
+/** Scheme, host and effective port; undefined when it is no http(s) URL (a host without a scheme, for example). */
+function originOf(url: string): string | undefined {
+  try {
+    const { protocol, origin } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:' ? origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether the project's token, which belongs to its `host` (unset: its local server), is for the server at `url`. */
+function isTokenFor(url: string, host: string | undefined): boolean {
+  if (isLoopbackUrl(url) && (!host || isLoopbackUrl(host))) return true;
+  const origin = originOf(url);
+  return origin !== undefined && host !== undefined && origin === originOf(host);
+}
+
 export async function resolveConnection(
   projectPath: string,
   options: ConnectionOptions,
@@ -107,6 +128,8 @@ export async function resolveConnection(
   cloudAuthMissing: boolean;
   /** True when the Bearer came from the shared machine store (Cloud mode, no --token override). */
   tokenFromCloudStore: boolean;
+  /** `--url` is not the server of the token in the project's settings, so there is none. */
+  tokenWithheld: boolean;
 }> {
   const saved = readConfig(projectPath);
   // A project the plugin has not configured yet (no config file, or no connection mode in it) is in the plugin's
@@ -138,7 +161,10 @@ export async function resolveConnection(
     verbose(`Using deterministic port URL: ${url}`);
   }
 
-  const token = options.token ?? fromConfig.token;
+  const tokenWithheld = !!options.url && options.token === undefined && !!fromConfig.token && !isCloudMode(config)
+    && !isTokenFor(url, config.host);
+  if (tokenWithheld) verbose('The token in the project settings is for another server than --url: not used');
+  const token = options.token ?? (tokenWithheld ? undefined : fromConfig.token);
   if (options.token) {
     verbose('Using explicit --token');
   }
@@ -151,7 +177,7 @@ export async function resolveConnection(
   const cloudAuthMissing = usingCloudUrl && !token;
   const tokenFromCloudStore = usingCloudUrl && !options.token && !!token;
 
-  return { url, token, cloudAuthMissing, tokenFromCloudStore };
+  return { url, token, cloudAuthMissing, tokenFromCloudStore, tokenWithheld };
 }
 
 /**
@@ -188,9 +214,12 @@ export interface EditorConnection {
    * open (it talks to the cloud, so only a sign-in reaches it).
    */
   signInRequired?: string;
+  /** The token in the project's settings was left out: it is for another server (`TOKEN_WITHHELD_HINT`). */
+  tokenWithheld?: boolean;
 }
 
-export const SIGNED_IN_BUT_UNUSABLE_MESSAGE = signedInButUnusableMessage('unity-mcp-cli');
+// Plain `login` answers "Already signed in" while the credential file exists.
+export const SIGNED_IN_BUT_UNUSABLE_MESSAGE = signedInButUnusableMessage('unity-mcp-cli').replace('`unity-mcp-cli login`', '`unity-mcp-cli login --force`');
 
 export const USER_EDITOR_IN_CLOUD_MESSAGE = 'The project is open in a Unity Editor connected to ai-game.dev (Cloud mode), and you are not signed in. '
   + 'Run `unity-mcp-cli login`, or switch the editor\'s connection to Custom (a local server), or pass --url.';
@@ -211,7 +240,7 @@ export async function resolveEditorConnection(
   if (!resolved.cloudAuthMissing) {
     return {
       url: resolved.url, token: resolved.token, tokenFromCloudStore: resolved.tokenFromCloudStore, overrideUrl: options.url,
-      localFallback: false,
+      localFallback: false, tokenWithheld: resolved.tokenWithheld,
     };
   }
   const localUrl = `http://localhost:${generatePortFromDirectory(projectPath)}`;

@@ -8,7 +8,7 @@ import {
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { TOKEN_WITHHELD_HINT, localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -67,6 +67,8 @@ interface FailureContext {
   raw: boolean | undefined;
   timeoutMs: number;
   errorNoun: string;
+  /** What to do when the server refuses the sign-in. */
+  refusedHint?: string | undefined;
 }
 
 /**
@@ -147,6 +149,7 @@ export async function runToolAction(
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   const conn = await resolveEditorConnection(projectPath, options);
   const { url: resolvedUrl, token, tokenFromCloudStore } = conn;
+  const refusedHint = conn.tokenWithheld ? TOKEN_WITHHELD_HINT : undefined;
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
@@ -229,7 +232,7 @@ export async function runToolAction(
   const classified = classifyToolFailure(result);
   await failIfAwaitingInput(out, projectPath, classified.exitCode, { tool: toolName, editor: editorData }, options.raw);
   if (out.machine) {
-    out.fail(classified.exitCode, { code: classified.code, message: buildFailureMessage(result, { toolName, endpoint, raw: false, timeoutMs, errorNoun: cfg.errorNoun }), httpStatus: classified.httpStatus },
+    out.fail(classified.exitCode, { code: classified.code, message: buildFailureMessage(result, { toolName, endpoint, raw: false, timeoutMs, errorNoun: cfg.errorNoun, refusedHint }), httpStatus: classified.httpStatus },
       { tool: toolName, ...(result.data !== undefined ? { result: result.data } : {}), ...(result.httpStatus ? { httpStatus: result.httpStatus } : {}), editor: editorData });
   }
   handleFailure(result, {
@@ -238,6 +241,7 @@ export async function runToolAction(
     raw: options.raw,
     timeoutMs,
     errorNoun: cfg.errorNoun,
+    refusedHint,
   });
 }
 
@@ -259,7 +263,7 @@ export function handleFailure(failure: RunToolFailure, ctx: FailureContext): nev
       if (text === undefined && failure.data !== undefined) {
         console.error(typeof failure.data === 'string' ? failure.data : JSON.stringify(failure.data, null, 2));
       }
-      const hint = failureHint(failure, ctx.toolName);
+      const hint = failureHint(failure, ctx.toolName, ctx.refusedHint);
       if (hint) console.error(hint);
     }
     process.exit(exitCode);
@@ -277,13 +281,14 @@ const REMOVED_TOOLS_HINT = 'Tools of versions before 1.0.0 (gameobject-*, scene-
   + 'https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/default-mcp-tools.md#-tools-removed-in-100-and-their-rql-equivalents).';
 
 /** What to do next after a failed call, when there is a clear next step. */
-export function failureHint(failure: RunToolFailure, toolName: string): string | undefined {
+export function failureHint(failure: RunToolFailure, toolName: string, refusedHint?: string): string | undefined {
   const rqlHint = failure.reason === 'http-error' ? rqlErrorHint(toolName, serverError(failure.data) ?? '') : undefined;
   if (rqlHint) return `hint: ${rqlHint}`;
   if (failure.reason !== 'http-error') return undefined;
   // The hint follows the shared classification: an unknown tool, or arguments the server rejected.
   const { code } = classifyToolFailure(failure);
   if (code === 'NOT_FOUND') return `No tool named "${toolName}". List the available tools with: unity-mcp-cli tools. ${REMOVED_TOOLS_HINT}`;
+  if (code === 'NOT_AUTHENTICATED') return refusedHint;
   if (code === 'USAGE') return `See the inputs of ${toolName} with: unity-mcp-cli tools ${toolName}`;
   return undefined;
 }
@@ -300,7 +305,7 @@ export function buildFailureMessage(failure: RunToolFailure, ctx: FailureContext
       return `Cannot reach ${ctx.endpoint}. Check your network connection and server URL.`;
     case 'http-error': {
       const text = serverError(failure.data) ?? `HTTP ${failure.httpStatus}: ${failure.message}`;
-      const hint = failureHint(failure, ctx.toolName);
+      const hint = failureHint(failure, ctx.toolName, ctx.refusedHint);
       return hint ? `${text} ${hint}` : text;
     }
     default:
