@@ -57,4 +57,25 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
 
         public override string ToString() => $"{Id} {Version}";
     }
+
+    /// <summary>A package earlier plugin versions installed and this one does not use (<see cref="NuGetConfig.RetiredPackages"/>).</summary>
+    sealed class RetiredPackage
+    {
+        /// <param name="id">NuGet package id.</param>
+        /// <param name="dll">Its DLL in <see cref="NuGetConfig.InstallPath"/>.</param>
+        /// <param name="replacement">What has its types now.</param>
+        /// <param name="harmlessSince">The first version that only forwards to the replacement, so it may stay.</param>
+        public RetiredPackage(string id, string dll, string replacement, string harmlessSince)
+        {
+            Id = id;
+            Dll = dll;
+            Replacement = replacement;
+            HarmlessSince = new System.Version(harmlessSince);
+        }
+
+        public string Id { get; }
+        public string Dll { get; }
+        public string Replacement { get; }
+        public System.Version HarmlessSince { get; }
+    }
 }

@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
-  "testProjects": ["2022.3.62f3", "6000.0.85f1", "6000.3.27f1", "6000.6.7f1", "7000.0.0a11"],
+  "testProjects": ["2022.3.62f3", "6000.0.85f1", "6000.3.27f1", "6000.6.7f1", "6000.7.0f1", "7000.0.0b1"],
   "extensions": [
     {
       "name": "Animation",
       "packageId": "com.ivanmurzak.unity.mcp.animation",
       "package": "extensions/Animation/Packages/com.ivanmurzak.unity.mcp.animation",
       "tagPrefix": "com.ivanmurzak.unity.mcp.animation/"
+    },
+    {
+      "name": "AssetLibrary",
+      "packageId": "com.ivanmurzak.unity.mcp.assetlibrary",
+      "package": "extensions/AssetLibrary/Packages/com.ivanmurzak.unity.mcp.assetlibrary",
+      "tagPrefix": "com.ivanmurzak.unity.mcp.assetlibrary/"
     },
     {
       "name": "Cinemachine",

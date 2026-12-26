@@ -3,7 +3,7 @@
   "name": "io.github.IvanMurzak/Unity-MCP",
   "title": "AI Game Developer: MCP for Unity, Unreal and Godot",
   "description": "Make games with AI: one MCP server that connects your agent to Unity, Unreal and Godot editors.",
-  "version": "9.3.2",
+  "version": "9.7.2",
   "websiteUrl": "https://ai-game.dev",
   "repository": {
     "url": "https://github.com/IvanMurzak/Unity-MCP",
@@ -19,7 +19,7 @@
     {
       "registryType": "nuget",
       "identifier": "com.IvanMurzak.GameDev.MCP.Server",
-      "version": "9.3.2",
+      "version": "9.7.2",
       "transport": {
         "type": "stdio"
       },

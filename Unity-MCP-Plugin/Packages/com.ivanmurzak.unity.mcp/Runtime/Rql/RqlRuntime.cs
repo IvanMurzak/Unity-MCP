@@ -14,7 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Utils;
 using Rql.Execution;
 using UnityEngine;
@@ -32,13 +32,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
     /// </summary>
     public static class RqlRuntime
     {
-        private static RqlEngine? _engine;
-        private static RqlToolBindingCore? _binding;
+        private static volatile RqlEngine? _engine;
+        private static RqlToolBinding? _binding;
 
         public static RqlEngine Engine => _engine ??= Create();
 
+        /// <summary>What the runtime plugin's tool binding and JSON converter share.</summary>
+        public static UnityRqlHost Host { get; } = new UnityRqlHost(() => Engine, () => _engine);
+
         /// <summary>The tool binding of the runtime plugin: tool arguments and results as RQL values of <see cref="Engine"/>.</summary>
-        public static RqlToolBindingCore Binding => _binding ??= new RqlToolBindingCore(() => Engine);
+        public static RqlToolBinding Binding => _binding ??= new RqlToolBinding(Host);
 
         /// <summary>Drop the engine and the binding's cached signatures (tests, or after changing modules).</summary>
         public static void Reset()

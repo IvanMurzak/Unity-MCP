@@ -27,6 +27,7 @@ interface CatalogJsonEntry {
   packageId?: string;
   version?: string | null;
   gitUrl?: string | null;
+  minUnityVersion?: string;
   tools?: { name?: string; description?: string }[];
 }
 
@@ -44,6 +45,7 @@ function normalizeJsonEntry(e: CatalogJsonEntry): ExtensionDescriptor {
     description: (e.description ?? '').trim(),
     packageId: (e.packageId ?? '').trim(),
     version: trimOrNull(e.version),
+    ...(e.minUnityVersion === undefined ? {} : { minUnityVersion: e.minUnityVersion }),
     gitUrl: trimOrNull(e.gitUrl),
     tools: (e.tools ?? [])
       .filter((t) => t.name && t.name.trim() !== '')
@@ -68,7 +70,7 @@ describe('extensions-catalog parity with Unity-MCP-Plugin/.../extensions.catalog
   // Anti-vacuity floor. Every assertion below compares the mirror against the JSON, so a
   // JSON that failed to load as an empty array would make those comparisons pass against
   // an empty mirror. These two assert a POSITIVE artifact instead: real content was read.
-  it('the JSON carries the ten shipped extensions and a non-trivial tool set', () => {
+  it('the JSON carries the shipped extensions and a non-trivial tool set', () => {
     const entries = readCatalogJson();
     expect(entries.length).toBeGreaterThanOrEqual(10);
     const toolCount = entries.reduce((n, e) => n + (e.tools?.length ?? 0), 0);
@@ -83,6 +85,7 @@ describe('extensions-catalog parity with Unity-MCP-Plugin/.../extensions.catalog
       name: d.name,
       description: d.description,
       packageId: d.packageId,
+      ...(d.minUnityVersion === undefined ? {} : { minUnityVersion: d.minUnityVersion }),
       version: d.version,
       gitUrl: d.gitUrl,
       tools: d.tools.map((t) => ({ name: t.name, description: t.description })),

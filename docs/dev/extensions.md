@@ -38,16 +38,17 @@ Unity-MCP/
 │   │   │   ├── Editor/, Runtime/, Tests/             separate asmdefs
 │   │   ├── Installer/                                installer sources and tests
 │   │   ├── README.md
-│   │   └── migration-source.json                     pinned old commit and file hashes
-│   └── … nine other modules
+│   │   └── migration-source.json                     pinned old commit and file hashes (migrated modules only)
+│   └── … ten other modules
 ├── templates/extension/                              inert authoring scaffold
 ├── tests/extensions/Editor/                          isolated compiler + sibling canary
 └── Unity-Tests/
-    ├── 2022.3.62f3/                                  shared core + all extensions
+    ├── 2022.3.62f3/                                  shared core + the extensions that support 2022.3
     ├── 6000.0.85f1/                                  separate project/Library
     ├── 6000.3.27f1/                                   separate project/Library
     ├── 6000.6.7f1/                                   separate project/Library
-    └── 7000.0.0a11/                                  separate project/Library
+    ├── 6000.7.0f1/                                   separate project/Library
+    └── 7000.0.0b1/                                   separate project/Library
 ```
 
 ## Tests and isolation
@@ -76,8 +77,8 @@ one shared editor for core and every extension. EditMode legs run with `-nograph
 render on the CPU, where each new scene costs seconds. One more EditMode leg per Unity version (on
 `base`) runs only the `Graphics` category with the renderer. Standalone retains player build/runtime checks.
 There is no per-extension editor matrix. Unity 7 adds the same modes on `base` only: game-ci publishes no image of
-its alphas, so each leg builds one from Unity's own Linux editor (`.github/actions/unity-editor-image`). The five
-projects never share a Library directory.
+its pre-releases (7000.0.0b1, a beta), so each leg builds one from Unity's own Linux editor
+(`.github/actions/unity-editor-image`). The five projects never share a Library directory.
 
 The EditMode isolation test uses the running editor's actual compilation graph, resolved UPM
 package graph, source files, defines and bundled Roslyn compiler. It recompiles every extension
@@ -141,7 +142,9 @@ python commands/extensions.py bump --only Terrain --version 2.0.2
 python commands/extension_release.py plan --only Terrain
 ```
 
-The bump updates only that package's version, installer constant and pinned README download.
+The bump updates only that package's version, installer constant and pinned README download, and turns
+the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
+without that heading is left alone).
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.
@@ -254,7 +257,8 @@ cloned to install it.
 Add a module from the inert scaffold under `templates/extension/`, register its package in
 `extensions/manifest.json` and the shared editor/CLI catalog, and generate new `.meta` files in
 Unity. Never duplicate an existing module's GUIDs. Shared test preparation includes the new
-module automatically; publish its OpenUPM registration with the matching tag/asset prefixes.
+module automatically, in the test projects whose editor its `package.json` `unity` field allows (AssetLibrary: Unity 6
+only; name the field in the catalogue as `minUnityVersion` too); publish its OpenUPM registration with the matching tag/asset prefixes.
 For a new installer, remove metadata only from the new copy before the editor generates unique
 GUIDs, then run `python commands/extensions.py collect-metas --project Unity-Tests/2022.3.62f3`
-to retain the generated installer metadata in its module. Existing GUIDs are never overwritten.
+(a module that needs a newer Unity: a project it supports, such as `Unity-Tests/6000.3.27f1`) to retain the generated installer metadata in its module. Existing GUIDs are never overwritten.

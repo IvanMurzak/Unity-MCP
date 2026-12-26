@@ -8,7 +8,9 @@ import {
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
+import { limitCredentialLockWait } from '../utils/cloud-credentials.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -67,6 +69,8 @@ interface FailureContext {
   raw: boolean | undefined;
   timeoutMs: number;
   errorNoun: string;
+  /** What to do when the server refuses the sign-in. */
+  refusedHint?: string | undefined;
 }
 
 /**
@@ -139,6 +143,7 @@ export async function runToolAction(
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
   }
+  limitCredentialLockWait(timeoutMs);
   const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
   const human = !options.raw && !out.machine;
 
@@ -146,24 +151,23 @@ export async function runToolAction(
   // output reflect the final endpoint before the HTTP call fires.
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   const conn = await resolveEditorConnection(projectPath, options);
-  const { url: resolvedUrl, token, tokenFromCloudStore } = conn;
+  const credentialFor = credentialsOf(projectPath, conn, options);
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+  requireSendableToken(out, conn.token);
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
-  const authSource = options.token ? '--token flag' : 'config or machine store';
 
   verbose(`${cfg.verboseLabel}: ${toolName}`);
   verbose(`Body: ${body}`);
-  if (token) verbose(`Authorization header set (source: ${authSource})`);
 
   const spinner = human ? ui.startSpinner('Connecting...') : null;
-  let baseUrl = resolvedUrl;
+  let baseUrl = conn.url;
   let editor: { source?: string; closeIfStarted: () => Promise<number | undefined> } = { closeIfStarted: async () => undefined };
   if (options.start !== false && canStartEditor(projectPath, options.url)) {
     const ensured = await ensureEditor({
       projectPath,
-      probeUrls: resolveProbeUrls(projectPath, resolvedUrl, conn.overrideUrl),
-      token,
+      probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
+      credentialFor,
       overrideUrl: conn.overrideUrl,
       overrideToken: options.token,
       readyTimeoutMs,
@@ -184,6 +188,10 @@ export async function runToolAction(
     baseUrl = ensured.baseUrl;
     editor = ensured;
   }
+  const { token, tokenFromCloudStore } = credentialFor(baseUrl);
+  const authSource = token === options.token ? '--token flag' : 'config or machine store';
+  if (token) verbose(`Authorization header set (source: ${authSource})`);
+  const refusedHint = hintForRefusal(conn, baseUrl);
   const endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
   verbose(`Endpoint: ${endpoint}`);
 
@@ -229,7 +237,7 @@ export async function runToolAction(
   const classified = classifyToolFailure(result);
   await failIfAwaitingInput(out, projectPath, classified.exitCode, { tool: toolName, editor: editorData }, options.raw);
   if (out.machine) {
-    out.fail(classified.exitCode, { code: classified.code, message: buildFailureMessage(result, { toolName, endpoint, raw: false, timeoutMs, errorNoun: cfg.errorNoun }), httpStatus: classified.httpStatus },
+    out.fail(classified.exitCode, { code: classified.code, message: buildFailureMessage(result, { toolName, endpoint, raw: false, timeoutMs, errorNoun: cfg.errorNoun, refusedHint }), httpStatus: classified.httpStatus },
       { tool: toolName, ...(result.data !== undefined ? { result: result.data } : {}), ...(result.httpStatus ? { httpStatus: result.httpStatus } : {}), editor: editorData });
   }
   handleFailure(result, {
@@ -238,6 +246,7 @@ export async function runToolAction(
     raw: options.raw,
     timeoutMs,
     errorNoun: cfg.errorNoun,
+    refusedHint,
   });
 }
 
@@ -259,7 +268,7 @@ export function handleFailure(failure: RunToolFailure, ctx: FailureContext): nev
       if (text === undefined && failure.data !== undefined) {
         console.error(typeof failure.data === 'string' ? failure.data : JSON.stringify(failure.data, null, 2));
       }
-      const hint = failureHint(failure, ctx.toolName);
+      const hint = failureHint(failure, ctx.toolName, ctx.refusedHint);
       if (hint) console.error(hint);
     }
     process.exit(exitCode);
@@ -271,14 +280,20 @@ export function handleFailure(failure: RunToolFailure, ctx: FailureContext): nev
   process.exit(exitCode);
 }
 
+/** Where the one-tool-per-action ids of versions before 1.0.0 (`gameobject-find`, `scene-open`, ...) went. */
+const REMOVED_TOOLS_HINT = 'Tools of versions before 1.0.0 (gameobject-*, scene-*, assets-*, ...) were replaced by RQL: '
+  + 'rql-query reads, rql-mutate changes, rql-schema describes (old id to RQL: '
+  + 'https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/default-mcp-tools.md#-tools-removed-in-100-and-their-rql-equivalents).';
+
 /** What to do next after a failed call, when there is a clear next step. */
-export function failureHint(failure: RunToolFailure, toolName: string): string | undefined {
+export function failureHint(failure: RunToolFailure, toolName: string, refusedHint?: string): string | undefined {
   const rqlHint = failure.reason === 'http-error' ? rqlErrorHint(toolName, serverError(failure.data) ?? '') : undefined;
   if (rqlHint) return `hint: ${rqlHint}`;
   if (failure.reason !== 'http-error') return undefined;
   // The hint follows the shared classification: an unknown tool, or arguments the server rejected.
   const { code } = classifyToolFailure(failure);
-  if (code === 'NOT_FOUND') return `No tool named "${toolName}". List the available tools with: unity-mcp-cli tools`;
+  if (code === 'NOT_FOUND') return `No tool named "${toolName}". List the available tools with: unity-mcp-cli tools. ${REMOVED_TOOLS_HINT}`;
+  if (code === 'NOT_AUTHENTICATED') return refusedHint;
   if (code === 'USAGE') return `See the inputs of ${toolName} with: unity-mcp-cli tools ${toolName}`;
   return undefined;
 }
@@ -295,7 +310,7 @@ export function buildFailureMessage(failure: RunToolFailure, ctx: FailureContext
       return `Cannot reach ${ctx.endpoint}. Check your network connection and server URL.`;
     case 'http-error': {
       const text = serverError(failure.data) ?? `HTTP ${failure.httpStatus}: ${failure.message}`;
-      const hint = failureHint(failure, ctx.toolName);
+      const hint = failureHint(failure, ctx.toolName, ctx.refusedHint);
       return hint ? `${text} ${hint}` : text;
     }
     default:

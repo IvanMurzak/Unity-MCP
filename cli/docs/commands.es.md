@@ -90,7 +90,7 @@ Fuera de un proyecto solo actualiza la CLI. Las instalaciones desde `file:` o gi
 
 ## `install-extension`
 
-Instala una de las extensiones de Unity-MCP —los paquetes de herramientas opcionales que añaden herramientas MCP para Animation, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap y Timeline— en el `Packages/manifest.json` de un proyecto de Unity. Es el equivalente en línea de comandos de la sección **Extensions** de la ventana del editor *AI Game Developer*, e instala desde el mismo catálogo compartido.
+Instala una de las extensiones de Unity-MCP —los paquetes de herramientas opcionales que añaden herramientas MCP para Animation, Asset Library, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap y Timeline— en el `Packages/manifest.json` de un proyecto de Unity. Es el equivalente en línea de comandos de la sección **Extensions** de la ventana del editor *AI Game Developer*, e instala desde el mismo catálogo compartido.
 
 ```bash
 # See what is installable (no project and no network required)
@@ -379,7 +379,7 @@ Lista las herramientas de IA que ofrece el Editor de Unity del proyecto —la es
 instaladas— con lo que hace cada una y sus entradas, o muestra una herramienta en detalle (descripción completa, entradas, una llamada de
 ejemplo, su esquema JSON de entrada). Inicia un editor sin interfaz cuando no hay ninguno en ejecución, como [`exec`](#exec). La lista se lee por MCP
 (`tools/list`) y se guarda en el proyecto (ignorada por git), así que `--cached` responde al instante mientras el editor está cerrado.
-Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas.
+Las herramientas ocultas (no ofrecidas a los clientes MCP) se listan por nombre; `run-tool` sigue pudiendo llamarlas. Cada herramienta se marca `[read-only]`, `[modifies]` o `[destructive]` según sus indicaciones de comportamiento MCP (a través de la nube: solo `readOnlyHint` y `destructiveHint`); las herramientas ocultas no tienen indicaciones.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | Sí | Nombre de la herramienta MCP que se ejecutará |
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`): se usa para leer la configuración y detectar el puerto |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--input <json>` | No | Cadena JSON con los argumentos de la herramienta (por defecto `{}`) |
 | `--input-file <file>` | No | Leer los argumentos JSON desde un archivo |
 | `--raw` | No | Mostrar JSON sin procesar (sin formato, sin spinner) |
@@ -461,7 +461,7 @@ ocupado con 17, y una llamada bloqueada por un diálogo modal con 18; la tabla c
 2. Archivo de configuración → `host` (modo Custom) o endpoint de nube fijo (modo Cloud)
 3. Puerto determinista a partir de la ruta del proyecto
 
-La **autorización** se lee automáticamente de la configuración del proyecto (`token` en modo Custom, `cloudToken` en modo Cloud). Usa `--token` para anular explícitamente el token derivado de la configuración.
+La **autorización** se lee automáticamente de la configuración del proyecto (`token` en modo Custom, `cloudToken` en modo Cloud). Usa `--token` para anular explícitamente el token derivado de la configuración. Con `--url`, todos los comandos envían el `token` del proyecto solo si la URL tiene el mismo esquema, host y puerto que el `host` del proyecto, o si ambos son locales (un proyecto sin `host` usa su servidor local). Para cualquier otro servidor, pasa su token con `--token`. Antes de una llamada, los comandos comprueban si hay un editor en ejecución en el servidor local del proyecto; este nunca recibe el inicio de sesión ni el token de otro servidor, solo el `token` del proyecto cuando `host` es local o no está definido, o un `--token` en modo Cloud o con un `--url` local.
 
 **Ejemplo — llamar a una herramienta (URL y autenticación desde la configuración):**
 
@@ -515,13 +515,14 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 | `--once` | No | Cerrar el editor tras la llamada si esta llamada lo inició |
 | `--url <url>` | No | Anulación de la URL del servidor; una URL local también hace que un editor recién iniciado inicie ese servidor |
-| `--token <token>` | No | Anulación del token bearer |
+| `--token <token>` | No | Anulación del token bearer; necesario con la `--url` de otro servidor |
 
 `exec` llama a la herramienta `csharp-exec`, así que los fragmentos, `usings` e `include` necesitan una versión del plugin con soporte de Code-Exec. Un error de compilación o una excepción sale con el código 6 y señala tus propias líneas.
 
 > **¿No has iniciado sesión?** Un proyecto nuevo empieza en el modo de conexión **Cloud**. Sin haber iniciado sesión en ai-game.dev, `exec`,
 > `run-tool`, `compile` y `tools` usan en su lugar el servidor MCP **local** del proyecto (lo indican en stderr): a un editor
 > que inician se le indica que lo sirva, en memoria; la configuración del proyecto no cambia. Ejecuta `login` para trabajar a través de la nube.
+> El `token` del proyecto se le envía solo cuando el `host` del proyecto es local o no está definido.
 >
 > Un editor sin interfaz iniciado por la CLI sigue en ejecución cuando los scripts del proyecto no compilan
 > (`-ignorecompilererrors`), para que `compile` pueda informar de los errores; su log es `Logs/unity-mcp-cli-editor.log`.
@@ -556,7 +557,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` o `github` |
 | `-- <args>` | No | Argumentos adicionales del editor; los que gestiona `test` (`-batchmode`, `-runTests`, `-quit`, ...) se rechazan |
 
-**Códigos de salida:** `0` todo superado (una ejecución con cero pruebas se supera con un aviso), `8` pruebas fallidas, `6` sin veredicto (errores de
+**Códigos de salida:** `0` todo superado, `8` pruebas fallidas, `6` sin veredicto (`NO_TESTS_RAN`: no se ejecutó ninguna prueba —ninguna
+coincide con los filtros o todas se omitieron—, así que nada quedó verificado, y el mensaje repite los filtros; errores de
 compilación —listados como `file(line,col): error CS...`—, un problema de licencia, un fallo, o el proyecto **ya está abierto en un
 editor**: un segundo editor no puede abrirlo, así que usa `run-tool tests-run` en ese editor), `14` tiempo de espera agotado, `2` argumentos
 incorrectos. Ctrl+C o un job de CI cancelado también detienen el editor.
@@ -647,12 +649,12 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`): se usa para leer la configuración y detectar el puerto |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--timeout <ms>` | No | Tiempo máximo de espera en milisegundos (por defecto: 120000) |
 | `--interval <ms>` | No | Intervalo de sondeo en milisegundos (por defecto: 3000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor.
+Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo. Un inicio de sesión de ai-game.dev guardado que el servidor rechaza (401) se renueva una vez; una renovación ya enviada se guarda antes de que el comando termine, hasta 35 segundos después de `--timeout` (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
 
 **Ejemplo — esperar con el tiempo de espera predeterminado (120s):**
 
@@ -737,7 +739,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | Sí | Agente para el que se generarán las skills (usa `--list` para verlos todos) |
 | `[path]` | No | Ruta del proyecto de Unity (por defecto, el cwd) |
 | `--url <url>` | No | Anulación de la URL del servidor |
-| `--token <token>` | No | Anulación del token de autenticación |
+| `--token <token>` | No | Anulación del token de autenticación; necesario con la `--url` de otro servidor |
 | `--list` | No | Listar todos los agentes con su estado de soporte de skills |
 | `--offline` | No | Escribir solo la skill `unity-mcp-cli`; no consultar al editor |
 | `--timeout <ms>` | No | Tiempo de espera de la solicitud en milisegundos (por defecto: 60000) |
@@ -779,12 +781,25 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`) |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--timeout <ms>` | No | Tiempo de espera de la comprobación en milisegundos (por defecto: 5000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando el servidor MCP responde, `7` cuando no responde y `18` cuando un diálogo modal bloquea el editor (listado en
-la salida; consulta [`dialog`](#dialog)).
+Cada servidor está `ready` o no, y la salida dice por qué y qué hacer. Cuando ninguno está listo, el código de salida y el error son
+los del servidor que usa la conexión del proyecto:
+
+| Estado | Significado | Salida | `errors[].code` |
+|---|---|---|---|
+| `ready` | Se pueden llamar herramientas | `0` | — |
+| `no-editor` | El servidor funciona, pero ningún Editor de Unity está conectado a él | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | El servidor respondió 401 o 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | Otro error HTTP (un servidor ocupado, un proxy) o una respuesta que no es del servidor MCP | `7` | `SERVER_ERROR` |
+| `unreachable` | Sin respuesta | `7` | `UNREACHABLE` |
+
+Sale con `18` cuando un diálogo modal bloquea el editor (listado en la salida; consulta [`dialog`](#dialog)). Con `--format json`,
+cada entrada de `data.servers` tiene `kind`, `url`, `ok`, `reachable` (el servidor respondió), `state`, `reason` (si no está listo) y `httpStatus` (si respondió pero no está listo).
+Un inicio de sesión de ai-game.dev guardado que el servidor rechaza se renueva una vez. `--timeout` limita cada comprobación;
+una renovación ya enviada se guarda antes, durante un máximo de 35 segundos más (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
 
 **Ejemplo de salida:**
 
@@ -852,8 +867,8 @@ mismo sobre como una sola línea y emite líneas de progreso (`{"type":"progress
 }
 ```
 
-`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); compara con él, nunca con el mensaje.
 
 **Una llamada a herramienta que no tuvo éxito** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) se asigna al mismo código de salida

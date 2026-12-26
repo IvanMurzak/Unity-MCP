@@ -72,7 +72,7 @@ describe('findExtension', () => {
     expect(findExtension(null)).toBeNull();
   });
 
-  it('the shipped catalogue lists the ten extensions, all unpinned', () => {
+  it('the shipped catalogue lists the extensions, all unpinned', () => {
     expect(EXTENSIONS_CATALOG.length).toBeGreaterThanOrEqual(10);
     for (const d of EXTENSIONS_CATALOG) {
       expect(d.version).toBeNull();
@@ -121,6 +121,24 @@ describe('installExtension — failures', () => {
     expect(result.kind).toBe('failure');
     if (result.kind !== 'failure') throw new Error('unreachable');
     expect(result.error.message).toContain('Unknown extension');
+  });
+
+  it.each([
+    ['2022.3.62f3', 'failure'],
+    ['6000.0.85f1', 'success'],
+    ['7000.0.0b1', 'success'],
+  ])('an extension for Unity 6000.0+ in a project of %s: %s', async (editor, expected) => {
+    const project = mkUnityProject();
+    fs.mkdirSync(path.join(project, 'ProjectSettings'));
+    fs.writeFileSync(path.join(project, 'ProjectSettings', 'ProjectVersion.txt'), `m_EditorVersion: ${editor}\n`);
+    stubOpenUpm('0.1.0');
+
+    const result = await installExtension({ unityProjectPath: project, extensionId: 'AssetLibrary' });
+
+    expect(result.kind).toBe(expected);
+    const installed = readManifest(project).dependencies ?? {};
+    expect('com.ivanmurzak.unity.mcp.assetlibrary' in installed).toBe(expected === 'success');
+    if (result.kind === 'failure') expect(result.error.message).toContain('needs Unity 6000.0 or newer');
   });
 
   it('returns a failure (not a throw) when the manifest is unparseable', async () => {

@@ -75,7 +75,7 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
     now: () => Date.now(),
     ...options.deps,
   };
-  const { timeoutMs, once, tokenFromCloudStore, deps: _deps, ...ensureOptions } = options;
+  const { timeoutMs, once, tokenFromCloudStore: _fromStore, deps: _deps, ...ensureOptions } = options;
   const ensured = await deps.ensure({ ...ensureOptions, closeOnFailure: once });
   if (ensured.kind === 'failure') return { kind: 'failure', reason: 'unreachable', message: ensured.message, editorFailure: ensured };
 
@@ -83,6 +83,7 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
   const remaining = () => Math.max(0, deadline - deps.now());
   const expired = () => remaining() === 0;
   const pause = () => deps.sleep(Math.min(POLL_INTERVAL_MS, remaining()));
+  const { token, tokenFromCloudStore } = options.credentialFor?.(ensured.baseUrl) ?? options;
   const tool: CSharpExecToolState = {};
   const call = (code: string) => invokeCSharpExec(async callOptions => {
     // Recompute for every HTTP invocation, including the legacy-name fallback.
@@ -112,7 +113,7 @@ export async function compileProject(options: CompileProjectOptions): Promise<Co
     }
   }, {
     url: ensured.baseUrl,
-    ...(options.token ? { token: options.token } : {}),
+    ...(token ? { token } : {}),
     tokenFromCloudStore,
     input: buildCSharpExecInput(code, [], []),
   }, tool);

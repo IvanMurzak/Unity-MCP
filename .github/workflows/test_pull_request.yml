@@ -297,13 +297,26 @@ jobs:
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit
 
-  test-unity-7000-0-0a11-editmode:
+  test-unity-6000-7-0f1-editmode:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "editmode"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
+  test-unity-7000-0-0b1-editmode:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "editmode"
       gameCiImage: false
       lock: ${{ inputs.lock }}
@@ -360,13 +373,26 @@ jobs:
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit
 
-  test-unity-7000-0-0a11-playmode:
+  test-unity-6000-7-0f1-playmode:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "playmode"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
+  test-unity-7000-0-0b1-playmode:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "playmode"
       gameCiImage: false
       lock: ${{ inputs.lock }}
@@ -423,13 +449,26 @@ jobs:
       lock_hash8: ${{ inputs.lock_hash8 }}
     secrets: inherit
 
-  test-unity-7000-0-0a11-standalone:
+  test-unity-6000-7-0f1-standalone:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     uses: ./.github/workflows/test_unity_plugin.yml
     with:
-      projectPath: "./Unity-Tests/7000.0.0a11"
-      unityVersion: "7000.0.0a11"
+      projectPath: "./Unity-Tests/6000.7.0f1"
+      unityVersion: "6000.7.0f1"
+      testMode: "standalone"
+      gameCiImageVersion: "4" # game-ci publishes 6000.7 editors as images v4 only
+      lock: ${{ inputs.lock }}
+      lock_hash8: ${{ inputs.lock_hash8 }}
+    secrets: inherit
+
+  test-unity-7000-0-0b1-standalone:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_unity_plugin.yml
+    with:
+      projectPath: "./Unity-Tests/7000.0.0b1"
+      unityVersion: "7000.0.0b1"
       testMode: "standalone"
       gameCiImage: false
       lock: ${{ inputs.lock }}

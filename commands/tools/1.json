@@ -7,7 +7,7 @@
             "description": "Reference to UnityEngine.Object asset instance. It could be Material, ScriptableObject, Prefab, and any other Asset. Anything located in the Assets folder."
         },
         "content": {
-            "$ref": "#/$defs/com.IvanMurzak.ReflectorNet.Model.SerializedMember",
+            "$ref": "#/$defs/Example.Model.SerializedMember",
             "description": "The asset content. It overrides the existing asset content."
         }
     },
@@ -27,13 +27,13 @@
             "additionalProperties": false,
             "description": "Reference to UnityEngine.Object asset instance. It could be Material, ScriptableObject, Prefab, and any other Asset. Anything located in the Assets folder."
         },
-        "com.IvanMurzak.ReflectorNet.Model.SerializedMemberList": {
+        "Example.Model.SerializedMemberList": {
             "type": "array",
             "items": {
-                "$ref": "#/$defs/com.IvanMurzak.ReflectorNet.Model.SerializedMember"
+                "$ref": "#/$defs/Example.Model.SerializedMember"
             }
         },
-        "com.IvanMurzak.ReflectorNet.Model.SerializedMember": {
+        "Example.Model.SerializedMember": {
             "type": "object",
             "properties": {
                 "typeName": {
@@ -50,7 +50,7 @@
                 "fields": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/$defs/com.IvanMurzak.ReflectorNet.Model.SerializedMember",
+                        "$ref": "#/$defs/Example.Model.SerializedMember",
                         "description": "Nested field value."
                     },
                     "description": "Fields of the object, serialized as a list of \u0027SerializedMember\u0027."
@@ -58,7 +58,7 @@
                 "props": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/$defs/com.IvanMurzak.ReflectorNet.Model.SerializedMember",
+                        "$ref": "#/$defs/Example.Model.SerializedMember",
                         "description": "Nested property value."
                     },
                     "description": "Properties of the object, serialized as a list of \u0027SerializedMember\u0027."

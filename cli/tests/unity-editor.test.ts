@@ -752,10 +752,10 @@ describe('listEditorsByCommonLocations', () => {
 describe('suggestEditorVersion', () => {
   it('suggests the smallest stable upgrade, never an alpha or beta', async () => {
     const { suggestEditorVersion } = await import('../src/utils/unity-editor.js');
-    const installed = ['7000.0.0a11', '6000.6.7f1', '6000.6.3f1', '6000.3.1f1', '2022.3.62f3'];
+    const installed = ['7000.0.0b1', '7000.0.0a11', '6000.6.7f1', '6000.6.3f1', '6000.3.1f1', '2022.3.62f3'];
     expect(suggestEditorVersion('6000.5.0b10', installed)).toBe('6000.6.3f1');
     expect(suggestEditorVersion('9000.0.0f1', installed)).toBe('6000.6.7f1'); // nothing newer: the newest stable
-    expect(suggestEditorVersion('6000.0.0f1', ['7000.0.0a11'])).toBe('7000.0.0a11'); // only a pre-release installed
+    expect(suggestEditorVersion('6000.0.0f1', ['7000.0.0b1'])).toBe('7000.0.0b1'); // only a pre-release installed
     expect(suggestEditorVersion('6000.0.0f1', [])).toBeUndefined();
   });
 });

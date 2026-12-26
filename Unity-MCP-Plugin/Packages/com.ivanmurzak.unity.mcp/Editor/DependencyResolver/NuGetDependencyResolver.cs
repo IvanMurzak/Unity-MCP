@@ -134,8 +134,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         {
             if (NuGetPackageRestorer.AllPackagesInstalled())
             {
+                var removed = NuGetRetiredPackages.Remove(); // needs no network, unlike a restore
                 NuGetPluginConfigurator.ConfigureAll();
                 RecompileGate.EnsureReadyDefine();
+                if (removed)
+                    AssetDatabase.Refresh();
+                NuGetRetiredPackages.WarnAboutForeign();
                 return;
             }
 

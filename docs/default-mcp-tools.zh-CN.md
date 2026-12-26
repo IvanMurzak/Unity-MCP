@@ -15,7 +15,7 @@ Unity-MCP 为 AI 模型提供了一小组用于 Unity 编辑器和运行时的�
 | **RQL / Mutate** | `rql-mutate` | shown | 修改编辑器数据或调用编辑器操作，例如 `editor \| call CreateGameObject({name: "Ground", primitive: "Plane"})`。 |
 | **RQL / Schema** | `rql-schema` | shown | 描述数据源、类型、成员和调用；`rql-schema "guide:<topic>"` 会打印一份指南。 |
 
-RQL 数据源：`scenes`、`roots`、`objects`（已加载场景中的所有 GameObject）、`selection`、`prefab`（在预制体模式中打开的预制体）、`editor`（创建 GameObject、材质、文件夹和场景；打开和保存场景与预制体；复制、移动和删除资源；执行菜单项）、`settings`、`console`（捕获的编辑器日志条目）、`shaders`、`componentTypes`、`tests`、`testResults`、`profiler`、`lighting`、`assetStore`（已拥有和已下载的 Asset Store 包，支持导入；当编辑器未登录时，`SignIn()` 会为用户打开 Unity 的登录界面）。资源通过路径用 `unity.asset("Assets/…")` 定位。
+RQL 数据源：`scenes`、`roots`、`objects`（已加载场景中的所有 GameObject）、`selection`、`prefab`（在预制体模式中打开的预制体）、`editor`（创建 GameObject、材质、文件夹和场景；打开和保存场景与预制体；复制、移动和删除资源；执行菜单项）、`settings`、`console`（Unity Console 窗口显示的内容，包括插件启动前记录的错误，并合并捕获的编辑器日志）、`shaders`、`componentTypes`、`tests`、`testResults`、`profiler`、`lighting`、`assetStore`（已拥有和已下载的 Asset Store 包，支持导入；当编辑器未登录时，`SignIn()` 会为用户打开 Unity 的登录界面）。资源通过路径用 `unity.asset("Assets/…")` 定位。
 
 ## 📸 截图
 | 工具 | ID | 默认 | 描述 |

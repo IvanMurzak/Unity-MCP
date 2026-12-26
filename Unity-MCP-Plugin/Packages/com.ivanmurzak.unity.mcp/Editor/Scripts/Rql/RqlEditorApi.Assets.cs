@@ -108,7 +108,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         }
 
         static ArgumentException InUse(string path, List<string> users) =>
-            new ArgumentException($"'{path}' is used by {users.Count} object(s) in the open scenes: {Preview(users)}. " +
+            new ArgumentException($"'{path}' is used by {users.Count} object(s) in the open scenes: {Runtime.Rql.Adapters.UnityEngine_Material_Adapter.Preview(users)}. " +
                                   $"Clear those references first, or DeleteAsset(\"{path}\", true) to delete it anyway (the references become missing)");
 
         [RqlCallable("create a folder (and missing parents), e.g. \"Assets/Art/Materials\"; returns its path")]
@@ -301,7 +301,5 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         // Every object inside a prefab instance links to its source through these: the instance root already reports the use.
         private static readonly HashSet<string> PrefabLinks = new HashSet<string> { "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
-        internal static string Preview(List<string> names) =>
-            names.Count <= 5 ? string.Join(", ", names) : string.Join(", ", names.GetRange(0, 5)) + $" … (+{names.Count - 5})";
     }
 }

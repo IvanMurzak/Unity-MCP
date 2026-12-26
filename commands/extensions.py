@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 
+import changelog
+
 ROOT = Path(__file__).resolve().parents[1]
 CORE = 'com.ivanmurzak.unity.mcp'
 CORE_PACKAGE = 'Unity-MCP-Plugin/Packages/' + CORE
@@ -21,6 +23,9 @@ RUNTIME_DEFINE = 'UNITY_MCP_RUNTIME'
 # Set by Unity for an extension assembly only while the installed core is the release the extension is
 # published for (an asmdef `versionDefines` entry on the core package).
 CORE_MATCH_DEFINE = 'UNITY_MCP_CORE_MATCH'
+# The changelog text of a component version without entries. It names no core version: `settle` may still
+# move an unpublished component version to a later core.
+REBUILT = '- Rebuilt for the Unity-MCP version named in `package.json`.'
 
 
 def read(path):
@@ -106,7 +111,10 @@ def validate(root=ROOT):
                 owner = owners.get(reference)
                 if owner and owner != row['packageId'] and owner not in dependencies:
                     raise ValueError(f'{path}: undeclared sibling dependency {owner}')
-        baseline = read(package.parents[1] / 'migration-source.json')['sourceFiles']
+        # Only the modules that came from their own repositories have one.
+        migration = package.parents[1] / 'migration-source.json'
+        migrated = read(migration) if migration.is_file() else {}
+        baseline = migrated.get('sourceFiles', {})
         actual = {p.relative_to(package).as_posix() for p in package.rglob('*.cs')}
         expected = {name for name in baseline if name.endswith('.cs')}
         if not expected.issubset(actual):
@@ -117,13 +125,14 @@ def validate(root=ROOT):
                 source = (package / name).read_bytes()
                 if name.endswith('.asmdef'):
                     # Keep migration provenance immutable. Only the opt-out constraint and the player opt-in
-                    # constraint are permitted; removing their exact added bytes must recover the original test
-                    # assembly definition.
+                    # constraint are permitted, and the retired ReflectorNet.dll reference replaced where it stood;
+                    # undoing exactly that must recover the original test assembly definition.
                     source = re.sub(rb',\r?\n[ \t]*"(?:!UNITY_MCP_EXCLUDE_FROM_COMPILATION|UNITY_EDITOR \|\| UNITY_MCP_RUNTIME)"',
                                     b'', source)
+                    source = source.replace(b'"McpPlugin.Rql.dll"', b'"ReflectorNet.dll"')
                 if hashlib.sha256(source).hexdigest() != digest:
                     raise ValueError(f'Original extension test changed: {package / name}')
-        installer = read(package.parents[1] / 'migration-source.json').get('installerFiles', {})
+        installer = migrated.get('installerFiles', {})
         for name, digest in installer.items():
             if '/Tests/' in '/' + name and name.endswith(('.cs', '.asmdef')):
                 source = package.parents[1] / 'Installer/Assets' / name
@@ -132,7 +141,22 @@ def validate(root=ROOT):
     policy_path = root / 'Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/extensions.compatibility.json'
     if policy_path.is_file():
         validate_compatibility(root, rows)
+    catalog_path = root / CORE_PACKAGE / 'extensions.catalog.json'
+    if catalog_path.is_file():
+        catalog = {entry['packageId']: entry.get('minUnityVersion') for entry in read(catalog_path)['extensions']}
+        core_unity = read(root / CORE_PACKAGE / 'package.json')['unity']
+        for row in rows:
+            unity = read(root / row['package'] / 'package.json')['unity']
+            expected = unity if unity_release(unity) > unity_release(core_unity) else None
+            if row['packageId'] not in catalog or catalog[row['packageId']] != expected:
+                raise ValueError(f'{row["name"]}: extensions.catalog.json must list it with minUnityVersion {expected}, '
+                                 'the oldest Unity its package.json allows (none when that is the core\'s)')
     return rows
+
+
+def unity_release(version):
+    """(major, minor) of a Unity version, "6000.0" or "6000.0.85f1"."""
+    return tuple(map(int, version.split('.')[:2]))
 
 
 def validate_compatibility(root=ROOT, rows=None):
@@ -192,6 +216,12 @@ def bump(name, version, root=ROOT):
             # As bytes: every other byte of the file, newlines included, stays as it is.
             readme.write_bytes(readme.read_bytes().replace(f'{row["packageId"]}%2F{previous}'.encode(),
                                                            f'{row["packageId"]}%2F{version}'.encode()))
+        notes = package.with_name('CHANGELOG.md')
+        # Only a changelog kept with an [Unreleased] section: the older modules still ship a scaffold one.
+        if notes.is_file():
+            text = notes.read_bytes().decode('utf-8')
+            if changelog.UNRELEASED_RE.search(text):
+                notes.write_bytes(changelog.release(text, version, changelog.today(), REBUILT).encode('utf-8'))
         print(f'{row["name"]}: {previous} -> {version}')
 
 
@@ -210,6 +240,8 @@ def prepare(project: Path, root=ROOT, players_without_mcp=False):
     if not editor_match:
         raise ValueError('Cannot read test project editor version')
     editor = tuple(map(int, editor_match.groups()))
+    # A Unity package such a module depends on does not exist for an older editor: nothing would resolve.
+    rows = [row for row in rows if unity_release(read(root / row['package'] / 'package.json')['unity']) <= editor]
     for row in rows:
         package = root / row['package']
         dependencies[row['packageId']] = 'file:' + os.path.relpath(package, project / 'Packages').replace('\\', '/')

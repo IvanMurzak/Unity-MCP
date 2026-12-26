@@ -25,7 +25,7 @@ namespace UnityMcp.PlayerBuild.Tests
         /// <summary>Assemblies that only Unity-MCP brings into the test projects.</summary>
         static readonly string[] OursPrefixes =
         {
-            "com.IvanMurzak.", "McpPlugin", "ReflectorNet", "Rql.", "R3.", "Microsoft.AspNetCore.", "Microsoft.Extensions.",
+            "com.IvanMurzak.", "McpPlugin", "Rql.", "R3.", "Microsoft.AspNetCore.", "Microsoft.Extensions.",
             "Microsoft.Bcl.TimeProvider.",
 #if !UNITY_7000_0_OR_NEWER // part of the .NET runtime in a CoreCLR player
             "System.IO.Pipelines.", "System.Threading.Channels.",
@@ -38,16 +38,21 @@ namespace UnityMcp.PlayerBuild.Tests
         /// <summary>One assembly of each kind: the plugin's own, and the direct and transitive NuGet DLLs.</summary>
         static readonly string[] Required =
         {
-            "com.IvanMurzak.Unity.MCP.Runtime.dll", "McpPlugin.dll", "McpPlugin.Common.dll", "ReflectorNet.dll", "Rql.Execution.dll", "R3.dll",
+            "com.IvanMurzak.Unity.MCP.Runtime.dll", "McpPlugin.dll", "McpPlugin.Common.dll", "McpPlugin.Rql.dll", "Rql.Execution.dll", "R3.dll",
             "Microsoft.AspNetCore.SignalR.Client.dll", "Microsoft.Extensions.Logging.dll",
         };
 
         static string[] Assemblies()
         {
+#if ENABLE_IL2CPP
+            // Compiled to native code: no DLL in the player's folders. The runtime knows every assembly in its metadata.
+            var names = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetName().Name + ".dll").ToArray();
+#else
             // Mono players keep their assemblies in the data folder; CoreCLR players (Unity 7) next to the executable.
             var folders = new[] { Application.dataPath, Path.GetDirectoryName(Application.dataPath)! }
                 .Select(folder => Path.Combine(folder, "Managed")).Where(Directory.Exists).ToArray();
             var names = folders.SelectMany(folder => Directory.GetFiles(folder, "*.dll")).Select(path => Path.GetFileName(path)!).ToArray();
+#endif
             CollectionAssert.Contains(names, "UnityMcp.PlayerBuild.Tests.dll", $"{Application.dataPath}: not where this player keeps its assemblies");
             return names;
         }

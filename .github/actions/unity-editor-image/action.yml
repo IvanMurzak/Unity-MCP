@@ -7,7 +7,7 @@
 # └──────────────────────────────────────────────────────────────────┘
 
 name: "Unity editor image"
-description: "Build the `base` editor image of a Unity version that game-ci does not publish (Unity 7 alphas)"
+description: "Build the `base` editor image of a Unity version that game-ci does not publish (Unity 7 pre-releases)"
 
 # game-ci publishes unityci/editor images for released editors only. For a version listed in editors.json this builds the
 # image locally from Unity's own Linux editor archive, under the name game-ci would give it, so every later step uses it
@@ -18,7 +18,7 @@ description: "Build the `base` editor image of a Unity version that game-ci does
 
 inputs:
   unity-version:
-    description: "The editor version, e.g. 7000.0.0a11"
+    description: "The editor version, e.g. 7000.0.0b1"
     required: true
 
 runs:

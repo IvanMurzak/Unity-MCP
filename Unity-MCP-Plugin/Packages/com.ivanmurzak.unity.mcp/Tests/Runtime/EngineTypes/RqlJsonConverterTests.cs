@@ -19,7 +19,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -138,9 +138,19 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual("{\"x\":\"NaN\",\"y\":\"-Infinity\",\"z\":\"Infinity\"}", Write(odd));
             foreach (var form in new[] { Write(odd), "\"(NaN, -Infinity, Infinity)\"", "[\"NaN\", \"-Infinity\", \"Infinity\"]" })
                 Assert.AreEqual(odd.ToString(), Read(form, typeof(Vector3))!.ToString(), form);
-            // Every bit of a float (RQL's text has six digits).
-            var exact = new Vector3(0.1f, 1f / 3f, 16777217f);
-            Assert.IsTrue(exact.Equals(Read(Write(exact), typeof(Vector3))));
+            // Every bit of a float, in the fewest digits.
+            foreach (var (x, text) in new[]
+                     {
+                         (1.23456f, "1.23456"), (0.1f, "0.1"), (1f / 3f, "0.33333334"), (16777216f, "16777216"), (123456.79f, "123456.79"), (-0.5f, "-0.5"),
+                         (float.MaxValue, "3.4028235E+38"), (float.Epsilon, "1E-45"), (1e-7f, "1E-07"), (Mathf.PI / 2, "1.5707964"),
+                         (-0f, "-0"),
+                     })
+            {
+                Assert.AreEqual("{\"x\":" + text + ",\"y\":0,\"z\":0}", Write(new Vector3(x, 0, 0)));
+                var back = (Vector3)Read(Write(new Vector3(x, 0, 0)), typeof(Vector3))!;
+                Assert.AreEqual(BitConverter.DoubleToInt64Bits(x), BitConverter.DoubleToInt64Bits(back.x), text);
+            }
+            StringAssert.StartsWith("{\"center\":{\"x\":1.23456,", Write(new Bounds(Vector3.one * 1.23456f, Vector3.one)), "a struct in a struct");
             var matrix = Matrix4x4.TRS(Vector3.one, Quaternion.Euler(10, 20, 30), Vector3.one * 2);
             Assert.AreEqual(matrix, Read(Write(matrix), typeof(Matrix4x4)));
         }
@@ -225,10 +235,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual(points, work.Result);
         }
 
-        static IEnumerator Wait(Task task)
-        {
-            while (!task.IsCompleted) yield return null;
-        }
+        static IEnumerator Wait(Task task) => RqlRuntimeToolTests.Wait(task);
 
         [UnityTest]
         public IEnumerator PromptsAndToolsWithoutABindingTakeEveryForm()
@@ -340,11 +347,65 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             }
         }
 
+        [TestCase(1.23456f, "1.23456")]
+        [TestCase(0.1f, "0.1")]
+        [TestCase(16777217f, "16777216")]
+        [TestCase(-0f, "-0")]
+        [TestCase(float.MaxValue, "3.4028235E+38")]
+        [TestCase(-float.MaxValue, "-3.4028235E+38")]
+        [TestCase(float.Epsilon, "1E-45")]
+        [TestCase(1.17549435E-38f, "1.1754944E-38")]
+        [TestCase(1e10f, "1E+10")]
+        public void AFloatIsTheShortestTextThatReadsBack(float value, string text)
+        {
+            Assert.AreEqual(text, Write(value));
+            Assert.AreEqual(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits((float)Read(text, typeof(float))!));
+            Assert.AreEqual("[" + text + "]", Write(new List<float> { value }));
+        }
+
+        [TestCase(0.1, "0.1")]
+        [TestCase(1.0 / 3, "0.3333333333333333")]
+        [TestCase(123456789.123456789, "123456789.12345679")]
+        [TestCase(-0.0, "-0")]
+        [TestCase(double.MaxValue, "1.7976931348623157E+308")]
+        [TestCase(double.Epsilon, "5E-324")]
+        public void ADoubleIsTheShortestTextThatReadsBack(double value, string text)
+        {
+            Assert.AreEqual(text, Write(value));
+            Assert.AreEqual(BitConverter.DoubleToInt64Bits(value), BitConverter.DoubleToInt64Bits((double)Read(text, typeof(double))!));
+        }
+
+#if UNITY_MCP_TESTS_MATHEMATICS
+        static string TakeMath(global::Unity.Mathematics.float3 at, global::Unity.Mathematics.float4x4? matrix = null) => at.ToString();
+
+        // Schemas of every swizzle took 4-5 s per tool and were a megabyte: a small schema is a fast one.
+        [Test]
+        public void AToolWithMathematicsTypesHasASmallSchema()
+        {
+            var method = typeof(RqlJsonConverterTests).GetMethod(nameof(TakeMath), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            var tool = RunTool.CreateFromStaticMethod(CreateReflector(), null, "math", method);
+            var schema = tool.InputSchema!.ToJsonString();
+            StringAssert.Contains("float3 (Unity.Mathematics) as an RQL value", schema);
+            Assert.Less(schema.Length, 1000, schema);
+        }
+
+        [Test]
+        public void MathematicsValuesAreTheirFieldsInJson()
+        {
+            var at = new global::Unity.Mathematics.float3(1, 2.5f, -3);
+            Assert.AreEqual("{\"x\":1,\"y\":2.5,\"z\":-3}", Write(at));
+            foreach (var json in new[] { Write(at), "[1, 2.5, -3]", "\"(1, 2.5, -3)\"" }) Assert.AreEqual(at, Read(json, typeof(global::Unity.Mathematics.float3)), json);
+            var cells = new global::Unity.Mathematics.int2(4, 5);
+            Assert.AreEqual("{\"x\":4,\"y\":5}", Write(cells));
+            Assert.AreEqual(cells, Read(Write(cells), typeof(global::Unity.Mathematics.int2)));
+        }
+#endif
+
         [Test]
         public void AnyReflectorCanOptIn()
         {
             var reflector = new Reflector();
-            reflector.JsonSerializer.AddConverter(new RqlJsonConverter());
+            reflector.JsonSerializer.AddConverter(new RqlJsonConverter(RqlRuntime.Host));
             Assert.AreEqual("{\"x\":1,\"y\":2,\"z\":3}", JsonSerializer.SerializeToNode(new Vector3(1, 2, 3), reflector.JsonSerializerOptions)!.ToJsonString());
         }
     }

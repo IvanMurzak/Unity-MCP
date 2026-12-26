@@ -248,9 +248,9 @@ Runtime कंपोनेंट Editor और Runtime मोड के बी�
    - थ्रेड-सुरक्षित MCP ऑपरेशन एक्ज़िक्यूशन के लिए अत्यंत महत्वपूर्ण
 
 3. **टूल मान: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - टूल के स्कीमा, आर्ग्युमेंट और परिणाम RQL मान हैं (`RqlToolBindingCore`), Editor में भी और गेम बिल्ड में भी
+   - टूल के स्कीमा, आर्ग्युमेंट और परिणाम RQL मान हैं (`RqlToolBinding`), Editor में भी और गेम बिल्ड में भी
    - Unity प्रकारों (GameObject, Component, Transform, Vector3, Color, Scene आदि) के टाइप एडेप्टर Editor और प्लेयर साझा करते हैं; Editor Undo, प्रीफ़ैब और एसेट सदस्य जोड़ता है
-   - McpPlugin टूल मेथड्स को ReflectorNet (MethodWrapper) से चलाता है; Unity प्रकारों के लिए कोई ReflectorNet कन्वर्टर नहीं है
+   - McpPlugin टूल मेथड्स चलाता है; `UnityRqlHost` उसकी RQL परत (McpPlugin.Rql) को Unity के बारे में बताता है
 
 4. **लॉगिंग और डायग्नोस्टिक्स** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Microsoft.Extensions.Logging को रंग-कोडित स्तरों के साथ Unity Console से जोड़ता है
@@ -491,7 +491,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # टेस्ट चलाना
 
-टेस्ट चार Unity वर्ज़न (2022.3, 6000.0, 6000.3, 6000.6) और दो OS (Windows, Ubuntu) पर तीन मोड कवर करते हैं — कुल 24 संयोजन।
+टेस्ट पाँच Unity वर्ज़न (2022.3, 6000.0, 6000.3, 6000.6, 6000.7) और दो OS (Windows, Ubuntu) पर तीन मोड कवर करते हैं — कुल 30 संयोजन।
 
 ## लोकल रूप से चलाना
 
@@ -579,7 +579,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **वर्ज़न जाँच** - [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json) से वर्ज़न निकालता है। वास्तविक रन विफल होता है यदि वह `main` पर नहीं है या रिलीज़ टैग पहले से मौजूद है; dry run चेतावनी देकर जारी रहता है
 2. **Unity Installer बिल्ड करें** - Unity पैकेज इंस्टॉलर (`AI-Game-Dev-Installer.unitypackage`) को टेस्ट और एक्सपोर्ट करता है
 3. **Unity प्लगइन टेस्टिंग** - इन पर व्यापक टेस्ट चलाता है:
-   - 5 Unity वर्ज़न: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `7000.0.0a11`
+   - 6 Unity वर्ज़न: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `6000.7.0f1`, `7000.0.0b1`
    - 3 टेस्ट मोड: `editmode`, `playmode`, `standalone`
    - 2 ऑपरेटिंग सिस्टम: `windows-latest`, `ubuntu-latest`
    - कुल: **18 टेस्ट मैट्रिक्स संयोजन**

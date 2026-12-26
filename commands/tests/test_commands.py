@@ -66,12 +66,17 @@ CLI_LOCK = """{
   }
 }
 """
+PLUGIN_CHANGELOG = "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md"
+CLI_CHANGELOG = "cli/CHANGELOG.md"
+CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n- New.\n\n## [0.70.0] - 2026-01-01\n\n- Old.\n"
 REPO_FILES = {
     "Installer/Assets/com.IvanMurzak/AI Game Dev Installer/Installer.cs": CS,
     "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json": PACKAGE_JSON,
     "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/UnityMcpPlugin.cs": CS,
     "cli/package.json": CLI_PACKAGE_JSON,
     "cli/package-lock.json": CLI_LOCK,
+    PLUGIN_CHANGELOG: CHANGELOG,
+    CLI_CHANGELOG: CHANGELOG,
 }
 
 
@@ -154,6 +159,49 @@ class BumpVersionTests(TempTree):
         self.assertIn("Version: 0.71.0-rc.1 -> 0.71.0", out)
         for rel in REPO_FILES:
             self.assertNotIn("rc.1", self.read(rel), rel)
+
+    def test_unreleased_entries_become_the_section_of_the_version(self):
+        code, out = self.bump("--new-version", "0.71.0")
+        self.assertEqual(code, 0, out)
+        for rel in (PLUGIN_CHANGELOG, CLI_CHANGELOG):
+            self.assertRegex(self.read(rel), r"\A# Changelog\n\n## \[Unreleased\]\n\n## \[0\.71\.0\] - \d{4}-\d\d-\d\d\n\n"
+                                             r"- New\.\n\n## \[0\.70\.0\] - 2026-01-01\n")
+        # Nothing new since: the plugin's changelog says so, the CLI's has no section.
+        cli_changelog = self.read(CLI_CHANGELOG)
+        self.assertEqual(self.bump("--new-version", "0.71.1")[0], 0)
+        self.assertRegex(self.read(PLUGIN_CHANGELOG), r"## \[0\.71\.1\] - \S+\n\n- Maintenance release")
+        self.assertEqual(self.read(CLI_CHANGELOG), cli_changelog)
+
+    def test_a_prerelease_keeps_its_entries_unreleased(self):
+        self.assertEqual(self.bump("--new-version", "0.71.0-rc.1")[0], 0)
+        self.assertEqual(self.read(PLUGIN_CHANGELOG), CHANGELOG)
+        self.assertEqual(self.bump("--new-version", "0.71.0")[0], 0)
+        self.assertIn("## [0.71.0] - ", self.read(PLUGIN_CHANGELOG))
+
+    def test_build_metadata_is_not_a_prerelease(self):
+        self.assertEqual(self.bump("--new-version", "0.71.0+a-b")[0], 0)
+        self.assertIn("## [0.71.0+a-b] - ", self.read(CLI_CHANGELOG))
+
+    def test_a_run_that_failed_half_way_can_be_repeated(self):
+        write = bump_version.write_text
+
+        def failing(path, content):
+            if path.name == "CHANGELOG.md":
+                raise OSError("disk full")
+            write(path, content)
+        with mock.patch.object(bump_version, "write_text", failing):
+            self.assertEqual(self.bump("--new-version", "0.71.0")[0], 1)
+        code, out = self.bump("--new-version", "0.71.0")
+        self.assertEqual(code, 0, out)
+        for rel in REPO_FILES:
+            self.assertIn("0.71.0", self.read(rel), rel)
+
+    def test_a_changelog_without_unreleased_fails_before_anything_is_written(self):
+        (self.root / CLI_CHANGELOG).write_text("# Changelog\n", encoding="utf-8")
+        code, out = self.bump("--new-version", "0.71.0")
+        self.assertEqual(code, 1)
+        self.assertIn("cli/CHANGELOG.md: no `## [Unreleased]` heading", out)
+        self.assertEqual(self.read("cli/package.json"), CLI_PACKAGE_JSON)
 
     def test_missing_package_json_fails(self):
         (self.root / "Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json").unlink()

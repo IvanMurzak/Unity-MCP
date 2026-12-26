@@ -76,7 +76,7 @@ namespace com.IvanMurzak.Unity.MCP
 
             // Zero-button auto-adopt (mcp-authorize design 06 / D12): point the Cloud credential provider at
             // the shared machine store and attach the on-401 refresh→reconnect coordinator. Both are inert
-            // when the machine store holds no credential, so this does not change the anonymous/local path.
+            // while the machine store holds no credential, so this does not change the anonymous/local path.
             AccountCredentialService.AttachTo(built);
 
             ApplyConfigToMcpPlugin(built);
@@ -84,7 +84,7 @@ namespace com.IvanMurzak.Unity.MCP
             return this;
         }
 
-        protected override global::Rql.Execution.RqlEngine ValueEngine => Editor.Rql.RqlUnity.Engine;
+        protected override Runtime.Rql.UnityRqlHost ValueHost => Editor.Rql.RqlUnity.Host;
 
         protected override void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
         {
@@ -103,6 +103,7 @@ namespace com.IvanMurzak.Unity.MCP
                 return;
 
             SetCurrentPlugin(null);
+            AccountCredentialService.Detach();
 
             // Dispose on a background thread to avoid blocking Unity's main thread.
             // The dispose path calls ConnectionManager.DisconnectImmediate() which

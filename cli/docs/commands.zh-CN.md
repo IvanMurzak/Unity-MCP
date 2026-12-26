@@ -90,7 +90,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-将 Unity-MCP 扩展之一——为 Animation、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap 和 Timeline 添加 MCP 工具的可选工具包——安装到 Unity 项目的 `Packages/manifest.json` 中。这是 *AI Game Developer* 编辑器窗口中 **Extensions** 部分的命令行等价操作，并且从同一份共享目录中安装。
+将 Unity-MCP 扩展之一——为 Animation、Asset Library、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap 和 Timeline 添加 MCP 工具的可选工具包——安装到 Unity 项目的 `Packages/manifest.json` 中。这是 *AI Game Developer* 编辑器窗口中 **Extensions** 部分的命令行等价操作，并且从同一份共享目录中安装。
 
 ```bash
 # See what is installable (no project and no network required)
@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 包括每个工具的作用和输入，或详细显示单个工具（完整描述、输入、调用示例、
 其 JSON 输入 schema）。没有编辑器运行时会启动一个无界面编辑器，与 [`exec`](#exec) 相同。列表通过 MCP 读取
 （`tools/list`）并保存在项目中（已被 git 忽略），因此在编辑器关闭时 `--cached` 也能立即给出结果。
-隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。
+隐藏的工具（不提供给 MCP 客户端的工具）会按名称列出；`run-tool` 仍可调用它们。每个工具会根据其 MCP 行为提示标记为 `[read-only]`、`[modifies]` 或 `[destructive]`（通过云端时仅有 `readOnlyHint` 和 `destructiveHint`）；隐藏的工具没有提示。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | 是 | 要执行的 MCP 工具名称 |
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--input <json>` | 否 | 工具参数的 JSON 字符串（默认为 `{}`） |
 | `--input-file <file>` | 否 | 从文件读取 JSON 参数 |
 | `--raw` | 否 | 输出原始 JSON（无格式化、无加载动画） |
@@ -461,7 +461,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 2. 配置文件 → `host`（Custom 模式）或硬编码的云端端点（Cloud 模式）
 3. 根据项目路径确定的端口
 
-**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。
+**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。使用 `--url` 时，所有命令仅在 URL 的协议、主机和端口与项目的 `host` 相同，或两者都是本地地址时，才会发送项目的 `token`（没有 `host` 的项目使用其本地服务器）。对于其他服务器，请用 `--token` 传入其令牌。调用之前，命令会检查项目的本地服务器上是否有正在运行的编辑器；它绝不会收到登录凭据或其他服务器的令牌，只会收到项目的 `token`（当 `host` 是本地地址或未设置时），或在 Cloud 模式下、或与本地 `--url` 一起传入的 `--token`。
 
 **示例 — 调用工具（URL 和授权来自配置）：**
 
@@ -515,13 +515,14 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 | `--once` | 否 | 如果编辑器是本次调用启动的，则在调用后关闭它 |
 | `--url <url>` | 否 | 覆盖服务器 URL；本地 URL 还会让新启动的编辑器启动该服务器 |
-| `--token <token>` | 否 | 覆盖 bearer 令牌 |
+| `--token <token>` | 否 | 覆盖 bearer 令牌；`--url` 指向其他服务器时需要 |
 
 `exec` 会调用 `csharp-exec` 工具，因此代码片段、`usings` 和 `include` 需要支持 Code-Exec 的插件版本。编译错误或异常会以退出码 6 退出，并指向你自己代码中的行。
 
 > **尚未登录？** 新项目以 **Cloud** 连接模式启动。在没有登录 ai-game.dev 的情况下，`exec`、
 > `run-tool`、`compile` 和 `tools` 会改用项目的**本地** MCP 服务器（它们会在 stderr 上说明）：它们启动的编辑器
 > 会在内存中被告知提供该服务器——项目配置不会被更改。运行 `login` 即可通过云端工作。
+> 只有当项目的 `host` 是本地地址或未设置时，才会向它发送项目的 `token`。
 >
 > 当项目的脚本无法编译时，由 CLI 启动的无界面编辑器会继续运行
 > （`-ignorecompilererrors`），以便 `compile` 能够报告错误；其日志为 `Logs/unity-mcp-cli-editor.log`。
@@ -556,7 +557,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | 否 | `text`、`json`、`ndjson` 或 `github` |
 | `-- <args>` | 否 | 额外的编辑器参数；由 `test` 管理的参数（`-batchmode`、`-runTests`、`-quit`、...）会被拒绝 |
 
-**退出码：** `0` 全部通过（运行零个测试也算通过，但会给出警告），`8` 有测试失败，`6` 没有结论（编译
+**退出码：** `0` 全部通过，`8` 有测试失败，`6` 没有结论（`NO_TESTS_RAN`：没有运行任何测试——没有测试匹配筛选条件，或全部被
+跳过——因此什么都没有验证，消息会回显筛选条件；编译
 错误——以 `file(line,col): error CS...` 形式列出——许可证问题、崩溃，或项目**已在某个
 编辑器中打开**：第二个编辑器无法打开它，因此请改为在该编辑器上使用 `run-tool tests-run`），`14` 超时，`2` 参数
 错误。按 Ctrl+C 或取消 CI 作业也会停止编辑器。
@@ -647,12 +649,12 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 最长等待时间，单位为毫秒（默认：120000） |
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。
+就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。已保存的 ai-game.dev 登录被服务器拒绝（401）时会续期一次；已发送的续期会在命令结束前保存，最多超出 `--timeout` 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **示例 — 使用默认超时（120 秒）等待：**
 
@@ -737,7 +739,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | 是 | 要为其生成 skill 的智能体（使用 `--list` 查看全部） |
 | `[path]` | 否 | Unity 项目路径（默认为当前工作目录） |
 | `--url <url>` | 否 | 覆盖服务器 URL |
-| `--token <token>` | 否 | 覆盖身份验证令牌 |
+| `--token <token>` | 否 | 覆盖身份验证令牌；`--url` 指向其他服务器时需要 |
 | `--list` | 否 | 列出所有智能体及其 skill 支持状态 |
 | `--offline` | 否 | 只写入 `unity-mcp-cli` skill；不询问编辑器 |
 | `--timeout <ms>` | 否 | 请求超时时间，单位为毫秒（默认：60000） |
@@ -779,12 +781,22 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`） |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 探测超时时间，单位为毫秒（默认：5000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-MCP 服务器有响应时退出码为 `0`，无响应时为 `7`，模态对话框阻塞编辑器时为 `18`（对话框会列在
-输出中；参见 [`dialog`](#dialog)）。
+输出会说明每个服务器是否 `ready`，若否则说明原因和处理方法。没有服务器就绪时，退出码和错误来自项目连接所使用的服务器：
+
+| 状态 | 含义 | 退出码 | `errors[].code` |
+|---|---|---|---|
+| `ready` | 可以调用工具 | `0` | — |
+| `no-editor` | 服务器正在运行，但没有 Unity 编辑器连接到它 | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | 服务器返回了 401 或 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | 其他 HTTP 错误（服务器繁忙、代理），或不是来自 MCP 服务器的响应 | `7` | `SERVER_ERROR` |
+| `unreachable` | 无响应 | `7` | `UNREACHABLE` |
+
+模态对话框阻塞编辑器时退出码为 `18`（对话框会列在输出中；参见 [`dialog`](#dialog)）。使用 `--format json` 时，
+`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（有响应但未就绪时）。已保存的 ai-game.dev 登录被服务器拒绝时会续期一次。`--timeout` 限制每次检查的时间；已发送的续期会先保存，最多再等 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **输出示例：**
 
@@ -852,8 +864,8 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 
 **未成功的工具调用**（`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`）在三个 CLI 中都映射到相同的退出码

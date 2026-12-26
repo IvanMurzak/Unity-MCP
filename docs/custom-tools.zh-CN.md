@@ -50,6 +50,148 @@ public class Tool_GameObject
 
 在 `[AiTool]` 上设置 `Visible = false` 会默认将工具从智能体的工具列表中隐藏（按名称调用时仍会运行）。可以在 AI Game Developer 窗口中、使用 `tool-set-visibility` 工具，或使用 `unity-mcp-cli configure <path> --enable-tools <ids>` 显示或隐藏任意工具。
 
+## 在工具中使用自己的类
+
+工具的参数和结果都是 [RQL](https://www.nuget.org/packages/com.IvanMurzak.Rql/) 值，在编辑器和构建后的游戏中都一样。智能体从工具描述中读取你的类型，并以文本形式写值：`{name: rope, count: 2}`、`[a, b]`、来自先前结果的 `ref("GameObject#12")`、`unity.find("Name")`。也可以使用 JSON 对象和列表。
+
+```csharp
+#if UNITY_EDITOR || UNITY_MCP_RUNTIME
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.McpPlugin.Common;
+using com.IvanMurzak.ReflectorNet.Utils;
+using Rql;
+using Rql.Execution;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace MyGame
+{
+    // No code needed: public fields and properties are the keys of the argument and the members of the result.
+    [Serializable]
+    public class Item
+    {
+        public string name = "";
+        public int count = 1;
+        [RqlDescription("0 is new, 1 is broken")] public float wear;
+        [RqlReadOnly] public string id = "i-1";              // shown, not taken
+        [RqlIgnore] public float cachedWeight;               // neither shown nor taken ([JsonIgnore] does the same)
+        public string Note { set => note = value; }          // write-only: taken, never shown
+        private string note = "";
+        public string ReadNote() => note;
+    }
+
+    // A System.Text.Json converter you already have is used as it is.
+    [JsonConverter(typeof(MoneyConverter))]
+    public readonly struct Money
+    {
+        public readonly int Cents;
+        public Money(int cents) { Cents = cents; }
+    }
+
+    public class MoneyConverter : JsonConverter<Money>
+    {
+        public override Money Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            new Money((int)Math.Round(reader.GetDecimal() * 100));
+
+        public override void Write(Utf8JsonWriter writer, Money value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value.Cents / 100m);
+    }
+
+    // State that is not in public members, or a shorter form: an RQL adapter.
+    public readonly struct Cell
+    {
+        private readonly int index;
+        public Cell(int column, int row) { index = row * 8 + column; }
+        public override string ToString() => $"{(char)('A' + index % 8)}{index / 8 + 1}";
+    }
+
+    public class CellAdapter : RqlTypeAdapter<Cell>
+    {
+        public override string Description => "a board cell such as \"C4\"";   // what the agent reads
+
+        protected override JsonNode? Encode(Cell value, EncodeContext context) => JsonValue.Create(value.ToString());
+
+        public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
+        {
+            var ok = value is string s && s.Length == 2 && s[0] >= 'A' && s[0] <= 'H' && s[1] >= '1' && s[1] <= '8';
+            result = ok ? new Cell(((string)value!)[0] - 'A', ((string)value!)[1] - '1') : (object?)null;
+            reason = ok ? null : "expected a cell such as \"C4\"";
+            return ok ? AdapterOutcome.Ok : AdapterOutcome.Failed;
+        }
+    }
+
+    // The plugin finds every IRqlModule, in the Editor and in a built game. Only reflection reaches it: see "Built games" below.
+    [Preserve]
+    public class MyGameRqlModule : IRqlModule
+    {
+        [Preserve] public MyGameRqlModule() { }
+        public int Order => 0;
+        public void Configure(RqlModuleContext ctx) => ctx.AddAdapter(new CellAdapter());
+    }
+
+    [Preserve]
+    [AiToolType(Target = ToolTarget.Runtime)]
+    public static class ShopTools
+    {
+        [AiTool("shop-buy", Title = "Buy items"), Preserve]
+        [Description("Buys items and puts them at a cell.")]
+        public static string Buy(List<Item> items, Money price, Cell at, Transform? buyer = null)
+        {
+            var by = MainThread.Instance.Run(() => buyer == null ? "" : " by " + buyer.name); // Unity API
+            return $"{items.Count} x {items[0].name} ({items[0].ReadNote()}) for {price.Cents} at {at}{by}";
+        }
+
+        [AiTool("shop-offer", Title = "Offer of a cell"), Preserve]
+        public static Dictionary<Cell, Item> Offer(Cell at) =>
+            new Dictionary<Cell, Item> { [at] = new Item { name = "rope", count = 2 } };
+    }
+}
+#endif
+```
+
+智能体在 `shop-buy` 的描述中读到的这些类型：
+
+```text
+Item {name string, count int, wear float (0 is new, 1 is broken), Note string (write-only)}
+Money — JSON that its converter MoneyConverter reads (text, a number, a list or an object: not known here)
+Cell — a board cell such as "C4"
+```
+
+两次调用及其结果：
+
+```text
+shop-buy {"items": "[{name: rope, count: 2, Note: \"dry\"}]", "price": "1.25", "at": "C4", "buyer": "unity.find(\"Trader\")"}
+1 x rope (dry) for 125 at C4 by Trader
+
+shop-offer {"at": "C4"}
+{C4:{name:rope,count:2,wear:0,id:"i-1"}}
+```
+
+| 你写的代码 | 作用 |
+| --- | --- |
+| 什么都不写 | 公共字段和可写属性就是键；没有无参构造函数的类通过其构造函数的参数创建。智能体省略的键保持默认值 |
+| `[RqlDescription("…")]` | 给智能体看的说明，可用于成员或类型 |
+| `[RqlReadOnly]` | 成员会显示，但不接受赋值 |
+| `[RqlIgnore]`、`[JsonIgnore]` | 成员既不显示也不接受赋值 |
+| 只有 `set` 的属性 | 只写：接受赋值，从不显示 |
+| `[JsonPropertyName("…")]` | 智能体也可以使用这个键 |
+| 类型、枚举或成员上的 `[JsonConverter(typeof(…))]` | 由你的 System.Text.Json 转换器读取参数并写出结果；智能体以文本形式给出数字（`"1.25"`）。Newtonsoft.Json 转换器不会运行（警告会指出类型）：请编写适配器 |
+| `[RqlKind(RqlKind.Object)]` / `[RqlKind(RqlKind.List)]` | 实现 `IEnumerable` 的类被当作带成员的对象 / 元素列表 |
+| `IRqlModule` 中的 `RqlTypeAdapter<T>` | 完全控制：智能体读到的文本、接受的内容、显示的内容。也适用于你无法修改的类型 |
+
+- **在你自己的 asmdef 中**：引用 `com.IvanMurzak.Unity.MCP.Runtime`；如果开启了 **Override References**，还要引用 `McpPlugin.dll`、`McpPlugin.Common.dll`、`System.Text.Json.dll`、`Rql.Contracts.dll` 和 `Rql.Execution.dll`（使用 `RqlRuntime.Binding` 时还要引用 `McpPlugin.Rql.dll`）。定义约束：`UNITY_EDITOR || UNITY_MCP_RUNTIME`。
+- **构建后的游戏**：模块、工具以及你的类的成员都只能通过反射访问。使用 **Medium** 或 **High** 托管代码剥离时，请保留它们所在的程序集：在 `Assets/link.xml` 中写 `<linker><assembly fullname="Assembly-CSharp" preserve="all"/></linker>`（或你的 asmdef 的名称）。或者全部加上 `[Preserve]`：模块及其构造函数、如上所示的工具类及其方法，以及值类的每个成员。播放器构建还会剥离只有反射才能访问的引擎成员：插件会保留常用值类型的成员；你的工具要显示的其他成员请自行添加（`<assembly fullname="UnityEngine.ParticleSystemModule"><type fullname="UnityEngine.ParticleSystem/MainModule" preserve="all"/></assembly>`）。
+- **显示值时会运行 getter。** 请让它们没有副作用、快速且安全：会加载、创建或修改东西的 getter 在每个结果中都会执行。给这样的成员加上 `[RqlIgnore]`，或改成方法。
+- **线程**：数字、布尔值、文本、向量、颜色以及它们的列表在调用线程上转换，因此只使用这些类型的工具在主线程繁忙时也能响应。其他一切（你的类、转换器、适配器、Unity 对象）都会等待主线程。
+
+为 ReflectorNet 编写的代码（转换器、`SerializedMember`、asmdef 中的 `ReflectorNet.dll`）：[从 ReflectorNet 迁移](migration-reflectornet.md)。
+
 ## 添加提示词
 
 ```csharp

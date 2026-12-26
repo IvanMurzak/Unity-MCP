@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../src/utils/cloud-credentials.js', async (original) => ({ ...(await original<object>()), refreshCloudAccessToken: async () => 'renewed' }));
+
 import { formatCompilerMessage, parseCompilerMessage, parseCompilerMessages } from '../src/utils/compiler-messages.js';
 import { COMPILE_STATUS_SNIPPET, parseCompileStatus, REFRESH_SNIPPET } from '../src/lib/compile-snippets.js';
 import { compileProject, type CompileDeps } from '../src/lib/compile.js';
@@ -74,6 +77,23 @@ function deps(answers: RunToolResult[], ensured?: Partial<Extract<EnsureEditorRe
 }
 
 describe('compileProject', () => {
+  it.each(['selected-server-token', undefined])('keeps the ready server credential while budgeting calls (%s)', async token => {
+    const { d, invoke } = deps([ok('True'), ok('state:ok'), ok('state:ok')]);
+    const credentialFor = vi.fn(() => ({ token, tokenFromCloudStore: false }));
+
+    expect(await compileProject({
+      projectPath: '/p', probeUrls: [URL], timeoutMs: 5_000, deps: d,
+      token: 'another-server-token', tokenFromCloudStore: true, credentialFor,
+    })).toMatchObject({ kind: 'completed' });
+
+    expect(credentialFor).toHaveBeenCalledWith(URL);
+    expect(invoke.mock.calls.map(([call]) => call.timeoutMs)).toEqual([5_000, 4_000, 3_000]);
+    for (const [call] of invoke.mock.calls) {
+      expect(call.token).toBe(token);
+      expect(call.tokenFromCloudStore).toBe(false);
+    }
+  });
+
   it('rejects a late settled answer and budgets every request from the remaining time', async () => {
     const { d, invoke } = deps([]);
     let clock = 0;
@@ -194,6 +214,14 @@ describe('compileProject', () => {
     expect(result.warnings.map(e => e.code)).toEqual(['CS0414']);
     expect((invoke.mock.calls[0][0].input as { csharpCode: string }).csharpCode).toBe(REFRESH_SNIPPET);
     expect(invoke).toHaveBeenCalledTimes(5);
+  });
+
+  it('goes on with the sign-in that the first call renewed', async () => {
+    const { d, invoke } = deps([ok('True'), ok('state:ok\n'), ok('state:ok\n')]);
+    invoke.mockImplementationOnce(async call => { await call.refreshCloudToken!(); return ok('True'); });
+    await compileProject({ projectPath: '/p', probeUrls: [URL], token: 'stored', tokenFromCloudStore: true, deps: d });
+    const tokens = invoke.mock.calls.map(([call]) => call.token);
+    expect([tokens[0], ...new Set(tokens.slice(1))]).toEqual(['stored', 'renewed']);
   });
 
   it('keeps calling a plugin from before the rename by the old name once it answered not found (DEV-314)', async () => {

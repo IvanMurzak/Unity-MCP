@@ -59,14 +59,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         )]
         [AiSkillDescription("List all Unity-MCP tools registered in the connected Unity Editor instance, hidden ones included (each with `Visible`). " +
             "Optional regex filter matches against tool name, description, and argument names/descriptions. " +
-            "Use the `includeDescription` / `includeInputs` toggles to control the response size.")]
+            "Use the `includeDescription` / `includeInputs` / `includeHints` toggles to control the response size.")]
         [AiSkillBody("List all Unity-MCP tools registered in the connected Unity Editor instance. " +
             "Optionally filter by regex across tool names, descriptions, and arguments.\n\n" +
             "## Inputs\n\n" +
             "- `regexSearch` (optional) — case-insensitive regex with a 200ms execution-timeout guard. " +
             "Invalid regex throws an `ArgumentException`. Matches name → description → input names → input descriptions.\n" +
             "- `includeDescription` (default `false`) — populate each tool's `Description` field.\n" +
-            "- `includeInputs` (default `None`) — one of `None`, `Inputs` (names only), `InputsWithDescription` (names + descriptions).\n\n" +
+            "- `includeInputs` (default `None`) — one of `None`, `Inputs` (names only), `InputsWithDescription` (names + descriptions).\n" +
+            "- `includeHints` (default `false`) — populate each tool's MCP behaviour hints `ReadOnlyHint` / `DestructiveHint` " +
+            "(null when the tool does not declare one).\n\n" +
             "## Behavior\n\n" +
             "Iterates `UnityMcpPluginEditor.Instance.Tools.GetAllTools()`, evaluates the filter (if any), and projects " +
             "each surviving tool into a `ToolInfoData` honoring the verbosity toggles. `Visible` is false for a hidden tool: " +
@@ -84,7 +86,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             bool? includeDescription = false,
 
             [Description("Include input arguments in the result. Default: None")]
-            InputRequest? includeInputs = InputRequest.None
+            InputRequest? includeInputs = InputRequest.None,
+
+            [Description("Include each tool's MCP behaviour hints (ReadOnlyHint, DestructiveHint) in the result. Default: false")]
+            bool? includeHints = false
         )
         {
             return MainThread.Instance.Run(() =>
@@ -108,6 +113,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
                 var inputsRequested = includeInputs ?? InputRequest.None;
                 var descriptionRequested = includeDescription == true;
+                var hintsRequested = includeHints == true;
                 var needInputs = regex != null || inputsRequested != InputRequest.None;
 
                 var results = new List<ToolInfoData>();
@@ -123,7 +129,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                             continue;
                     }
 
-                    var info = new ToolInfoData { Name = tool.Name, Visible = toolManager.IsToolVisible(tool.Name) };
+                    var info = hintsRequested
+                        ? new ToolInfoWithHintsData { ReadOnlyHint = tool.ReadOnlyHint, DestructiveHint = tool.DestructiveHint }
+                        : new ToolInfoData();
+                    info.Name = tool.Name;
+                    info.Visible = toolManager.IsToolVisible(tool.Name);
 
                     if (descriptionRequested)
                         info.Description = tool.Description;

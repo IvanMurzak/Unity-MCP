@@ -90,7 +90,7 @@ unity-mcp-cli update --no-plugin
 
 ## `install-extension`
 
-Unity-MCP の拡張機能 (Animation、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap、Timeline 向けの MCP ツールを追加する任意のツールパック) の 1 つを、Unity プロジェクトの `Packages/manifest.json` にインストールします。これは *AI Game Developer* エディターウィンドウの **Extensions** セクションに相当するコマンドラインで、同じ共有カタログからインストールします。
+Unity-MCP の拡張機能 (Animation、Asset Library、Cinemachine、Input System、Navigation、Particle System、ProBuilder、Splines、Terrain、Tilemap、Timeline 向けの MCP ツールを追加する任意のツールパック) の 1 つを、Unity プロジェクトの `Packages/manifest.json` にインストールします。これは *AI Game Developer* エディターウィンドウの **Extensions** セクションに相当するコマンドラインで、同じ共有カタログからインストールします。
 
 ```bash
 # See what is installable (no project and no network required)
@@ -379,7 +379,7 @@ unity-mcp-cli close ./MyGame
 追加するすべて — を、それぞれの機能と入力とともに一覧表示するか、1 つのツールを詳細に表示します (完全な説明、入力、呼び出し例、
 JSON 入力スキーマ)。エディターが実行されていなければ、[`exec`](#exec) と同様にヘッドレスのエディターを起動します。一覧は MCP
 (`tools/list`) で読み取られてプロジェクト内 (git 無視) に保存されるため、エディターが閉じている間でも `--cached` は即座に応答します。
-非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。
+非表示のツール (MCP クライアントに提供されないもの) は名前で一覧表示されます。`run-tool` はそれらも呼び出せます。各ツールには MCP の動作ヒントに基づいて `[read-only]`、`[modifies]`、`[destructive]` のいずれかが付きます (クラウド経由では `readOnlyHint` と `destructiveHint` のみ)。非表示のツールにはヒントがありません。
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | はい | 実行する MCP ツールの名前 |
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) — 設定の読み取りとポートの検出に使われます |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--input <json>` | いいえ | ツール引数の JSON 文字列 (デフォルトは `{}`) |
 | `--input-file <file>` | いいえ | ファイルから JSON 引数を読み込みます |
 | `--raw` | いいえ | 生の JSON を出力します (整形なし、スピナーなし) |
@@ -461,7 +461,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 2. 設定ファイル → `host` (Custom モード) またはハードコードされたクラウドエンドポイント (Cloud モード)
 3. プロジェクトパスから決定的に導かれるポート
 
-**認可**はプロジェクトの設定から自動的に読み取られます (Custom モードでは `token`、Cloud モードでは `cloudToken`)。設定から導かれたトークンを明示的に上書きするには `--token` を使います。
+**認可**はプロジェクトの設定から自動的に読み取られます (Custom モードでは `token`、Cloud モードでは `cloudToken`)。設定から導かれたトークンを明示的に上書きするには `--token` を使います。 `--url` を指定した場合、どのコマンドもプロジェクトの `token` を送信するのは、URL のスキーム、ホスト、ポートがプロジェクトの `host` と同じとき、または両方がローカルのときだけです (`host` のないプロジェクトはローカルサーバーを使います)。それ以外のサーバーには、そのトークンを `--token` で渡してください。 呼び出しの前に、コマンドは実行中のエディターがあるかプロジェクトのローカルサーバーを確認します。このサーバーにサインイン情報や別のサーバーのトークンが送られることはなく、`host` がローカルか未設定の場合のプロジェクトの `token`、または Cloud モードかローカルの `--url` で指定した `--token` だけが送られます。
 
 **例 — ツールを呼び出す (URL と認証は設定から):**
 
@@ -515,13 +515,14 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 | `--once` | いいえ | この呼び出しがエディターを起動した場合、呼び出し後にエディターを閉じます |
 | `--url <url>` | いいえ | サーバー URL の上書き。ローカルの URL の場合は、新たに起動したエディターがそのサーバーも起動します |
-| `--token <token>` | いいえ | Bearer トークンの上書き |
+| `--token <token>` | いいえ | Bearer トークンの上書き。別のサーバーの `--url` では必要 |
 
 `exec` は `csharp-exec` ツールを呼び出すため、スニペット、`usings`、`include` には Code-Exec をサポートするプラグインのバージョンが必要です。コンパイルエラーまたは例外は終了コード 6 で終了し、あなた自身のコードの該当行を示します。
 
 > **サインインしていない場合:** 新しいプロジェクトは **Cloud** 接続モードで始まります。ai-game.dev にサインインしていない場合、`exec`、
 > `run-tool`、`compile`、`tools` は代わりにプロジェクトの**ローカル** MCP サーバーを使います (その旨を stderr に表示します): これらが起動する
 > エディターには、メモリ上でのみそのサーバーを提供するよう指示され、プロジェクトの設定は変更されません。クラウド経由で作業するには `login` を実行してください。
+> プロジェクトの `token` がこのサーバーに送られるのは、プロジェクトの `host` がローカルか未設定の場合だけです。
 >
 > CLI が起動したヘッドレスのエディターは、プロジェクトのスクリプトがコンパイルできなくても実行を続けるため
 > (`-ignorecompilererrors`)、`compile` はエラーを報告できます。そのログは `Logs/unity-mcp-cli-editor.log` です。
@@ -556,7 +557,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | いいえ | `text`、`json`、`ndjson` または `github` |
 | `-- <args>` | いいえ | 追加のエディター引数。`test` が管理する引数 (`-batchmode`、`-runTests`、`-quit`、...) は拒否されます |
 
-**終了コード:** `0` すべて成功 (テストが 0 件の実行は警告付きで成功)、`8` テスト失敗、`6` 判定なし (コンパイル
+**終了コード:** `0` すべて成功、`8` テスト失敗、`6` 判定なし (`NO_TESTS_RAN`: テストが 1 件も実行されなかった — フィルターに一致
+するものがない、またはすべてスキップされた — ため何も検証されていない。メッセージはフィルターを示します。コンパイル
 エラー — `file(line,col): error CS...` として一覧表示 — ライセンスの問題、クラッシュ、またはプロジェクトが**すでにエディターで開かれている**:
 2 つ目のエディターでは開けないため、代わりにそのエディターに対して `run-tool tests-run` を使ってください)、`14` タイムアウト、`2` 不正な
 引数。Ctrl+C やキャンセルされた CI ジョブでもエディターは停止します。
@@ -647,12 +649,12 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) — 設定の読み取りとポートの検出に使われます |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--timeout <ms>` | いいえ | 最大待機時間 (ミリ秒) (デフォルト: 120000) |
 | `--interval <ms>` | いいえ | ポーリング間隔 (ミリ秒) (デフォルト: 3000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。
+準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。保存済みの ai-game.dev サインインがサーバーに拒否されると (401)、一度だけ更新されます。すでに送信された更新はコマンドの終了前に保存され、`--timeout` を最大 35 秒超えることがあります (クライアント ID なしで保存された古いサインインではさらに長くなることがあります)。
 
 **例 — デフォルトのタイムアウト (120 秒) で待つ:**
 
@@ -737,7 +739,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | はい | スキルを生成するエージェント (すべてを見るには `--list` を使用) |
 | `[path]` | いいえ | Unity プロジェクトのパス (デフォルトは cwd) |
 | `--url <url>` | いいえ | サーバー URL の上書き |
-| `--token <token>` | いいえ | 認証トークンの上書き |
+| `--token <token>` | いいえ | 認証トークンの上書き。別のサーバーの `--url` では必要 |
 | `--list` | いいえ | すべてのエージェントとスキルのサポート状況を一覧表示します |
 | `--offline` | いいえ | `unity-mcp-cli` スキルのみを書き出し、エディターには問い合わせません |
 | `--timeout <ms>` | いいえ | リクエストのタイムアウト (ミリ秒) (デフォルト: 60000) |
@@ -779,12 +781,23 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--timeout <ms>` | いいえ | プローブのタイムアウト (ミリ秒) (デフォルト: 5000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-MCP サーバーが応答すると `0`、応答しないと `7`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に
-一覧表示されます。[`dialog`](#dialog) を参照)。
+各サーバーが `ready` かどうかと、そうでない場合の理由と対処方法を表示します。どのサーバーも準備できていない場合、終了コードとエラーは
+プロジェクトの接続が使用するサーバーのものになります:
+
+| 状態 | 意味 | 終了コード | `errors[].code` |
+|---|---|---|---|
+| `ready` | ツールを呼び出せます | `0` | — |
+| `no-editor` | サーバーは実行中ですが、Unity Editor が接続されていません | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | サーバーが 401 または 403 を返しました | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | その他の HTTP エラー (ビジー状態のサーバー、プロキシ)、または MCP サーバーのものではない応答 | `7` | `SERVER_ERROR` |
+| `unreachable` | 応答なし | `7` | `UNREACHABLE` |
+
+モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に一覧表示されます。[`dialog`](#dialog) を参照)。`--format json` では、
+`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason` (準備できていない場合)、`httpStatus` (応答したが準備できていない場合) が含まれます。保存済みの ai-game.dev サインインがサーバーに拒否されると、一度だけ更新されます。`--timeout` は各チェックを制限します。すでに送信された更新は、最大 35 秒延長して先に保存されます (クライアント ID なしで保存された古いサインインではさらに長くなることがあります)。
 
 **出力例:**
 
@@ -852,8 +865,8 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
-`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
+`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
+`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...)。メッセージではなく、これと照合してください。
 
 **成功しなかったツール呼び出し** (`run-tool`、`run-system-tool`、`exec`、`rql`、`tools`) は、3 つの CLI すべてで同じ終了コード

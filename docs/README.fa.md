@@ -28,7 +28,7 @@
 
 ‏**AI Game Developer** (Unity-MCP) عامل هوش مصنوعی شما را به Unity وصل می‌کند. Claude Code، Codex، Cursor، GitHub Copilot، Gemini یا هر کلاینت [MCP](https://modelcontextprotocol.io/) دیگری می‌تواند در **ویرایشگر Unity** صحنه‌ها، پریفب‌ها، دارایی‌ها و کد C# را بخواند و تغییر دهد، تست اجرا کند و اسکرین‌شات بگیرد، و **درون بازیِ کامپایل‌شده** ابزارهایی را که خودتان نوشته‌اید فراخوانی کند. این پروژه به صورت یک پکیج رایگان Unity (`com.ivanmurzak.unity.mcp`)، یک ابزار خط فرمان (`unity-mcp-cli`) و افزونه‌های اختیاری ارائه می‌شود.
 
-**وضعیت:** [آخرین نسخه](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و [فهرست تغییرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). پلاگین و `unity-mcp-cli` نسخه مشترکی دارند. روی **Windows، macOS و Linux** آزمایش شده و پشتیبانی می‌شود. به Unity **2022.3** یا جدیدتر نیاز دارد؛ CI تست‌های EditMode، PlayMode و بیلد مستقل (standalone) را روی Unity 2022.3، 6000.0، 6000.3 و 6000.6 اجرا می‌کند.
+**وضعیت:** [آخرین نسخه](https://github.com/IvanMurzak/Unity-MCP/releases/latest) و [فهرست تغییرات](https://github.com/IvanMurzak/Unity-MCP/blob/main/Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/CHANGELOG.md). پلاگین و `unity-mcp-cli` نسخه مشترکی دارند. روی **Windows، macOS و Linux** آزمایش شده و پشتیبانی می‌شود. به Unity **2022.3** یا جدیدتر نیاز دارد؛ CI تست‌های EditMode، PlayMode و بیلد مستقل (standalone) را روی Unity 2022.3، 6000.0، 6000.3، 6000.6 و 6000.7 اجرا می‌کند.
 
 ## چگونه کار می‌کند
 
@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | سرور | [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server) که پلاگین روی `127.0.0.1` اجرا می‌کند، یا سروری که خودتان میزبانی می‌کنید | `https://ai-game.dev/mcp` |
 | حساب کاربری | لازم نیست | ورود به ai-game.dev |
-| داده‌های پروژه شما | روی دستگاه شما می‌ماند | فراخوانی‌های ابزار از یک رله بدون حالت (stateless) عبور می‌کنند که محتوای آن‌ها را بررسی یا ذخیره نمی‌کند؛ رله فراداده رویدادهای MCP را ثبت می‌کند که در یک بازه چرخشی ۹۰ روزه استفاده می‌شود ([سیاست حریم خصوصی](https://ai-game.dev/legal/privacy)) |
+| داده‌های پروژه شما | در پوشه پروژه شما | رله MCP فراخوانی‌های ابزار را منتقل می‌کند. گزارش‌های خطا ممکن است شامل بخش‌هایی از محتوای پروژه باشند ([سیاست حریم خصوصی](https://ai-game.dev/legal/privacy)) |
 | هزینه | رایگان | رایگان |
 
 **چرا Cloud پیش‌فرض است:** به هیچ پورت بازی نیاز ندارد، از تداخل پورت با برنامه‌های دیگر جلوگیری می‌کند و رایگان است. حالت محلی گزینه‌ای هم‌ارز برای کار آفلاین یا در محیط‌های ایزوله (air-gapped) است. جزئیات: [امنیت و حریم خصوصی](#امنیت-و-حریم-خصوصی).
@@ -244,7 +244,7 @@ tool_timeout_sec = 300
 ‏✅ ‏**سرور محلی روی loopback** — `gamedev-mcp-server` به `127.0.0.1` bind می‌شود، مگر اینکه برای میزبانی `MCP_BIND` را تنظیم کنید.\
 ‏✅ ‏**بررسی Origin** — درخواست‌های مرورگر با `Origin` غیرمجاز در همه حالت‌های احراز هویت رد می‌شوند (403).\
 ‏✅ ‏**حالت‌های احراز هویت** — `none` (پیش‌فرض محلی)، `token` (یک راز مشترک که عامل و پلاگین هر دو باید بفرستند)، `oauth` (حساب ai-game.dev).\
-‏✅ ‏**رله Cloud** — یک رله بدون حالت (stateless): فراخوانی‌های ابزار را بین عامل شما و ویرایشگر مسیریابی می‌کند، بدون اینکه محتوای آن‌ها را بررسی یا ذخیره کند، و گفتگوها، کد منبع، فایل‌های پروژه، دارایی‌ها یا داده‌های صحنه را جمع‌آوری نمی‌کند. فراداده رویدادهای MCP (نوع رویداد، زمان‌بندی، وضعیت، شناسه‌های نشست، نام ابزار، پرامپت یا منبع، جزئیات خطا) را ثبت می‌کند که در یک بازه چرخشی ۹۰ روزه استفاده می‌شود ([سیاست حریم خصوصی](https://ai-game.dev/legal/privacy)).\
+‏✅ ‏**رله Cloud** — رله MCP فراخوانی‌های ابزار را بین دستیار هوش مصنوعی و ویرایشگر شما منتقل می‌کند. ما رویدادهای فنی را ثبت می‌کنیم و جزئیات خطا ممکن است شامل بخش‌هایی از محتوای پروژه باشد. فراداده رویدادهای MCP (نوع رویداد، زمان‌بندی، وضعیت، شناسه‌های نشست، نام ابزار، پرامپت یا منبع، جزئیات خطا) را ثبت می‌کند که در یک بازه چرخشی ۹۰ روزه استفاده می‌شود ([سیاست حریم خصوصی](https://ai-game.dev/legal/privacy)).\
 ‏⚠️ ‏**محافظت‌نشده** — در حالت `none` هر پردازه‌ای روی دستگاه شما که به پورت دسترسی داشته باشد می‌تواند ابزارها را فراخوانی کند، و ابزارها با دسترسی‌های ویرایشگر اجرا می‌شوند (`csharp-exec` کد C# اجرا می‌کند). روی دستگاه‌های مشترک از حالت `token` استفاده کنید.
 
 گزینه‌های سرور و Docker: [سرور MCP و اتصال](mcp-server.fa.md).
@@ -264,6 +264,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | افزونه | چه اضافه می‌کند | پیش‌نیاز |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClip و AnimatorController |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | دارایی‌های آماده: جستجو، پیش‌نمایش و وارد کردن از Asset Library یونیتی | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | دوربین‌های مجازی، هدف‌ها و خط لوله دوربین | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | دارایی‌های اکشن ورودی، نقشه‌ها، اکشن‌ها و اتصال‌ها | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | سطوح NavMesh، بیک، عامل‌ها و لینک‌ها | `com.unity.ai.navigation` 1.1.7+ |

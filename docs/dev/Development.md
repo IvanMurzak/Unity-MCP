@@ -248,9 +248,9 @@ The Runtime component provides core infrastructure shared between Editor and Run
    - Critical for thread-safe MCP operation execution
 
 3. **Tool values: RQL** ([Runtime/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Rql/), [Editor/Scripts/Rql/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Editor/Scripts/Rql/))
-   - Tool schemas, arguments and results are RQL values (`RqlToolBindingCore`), in the Editor and in game builds
+   - Tool schemas, arguments and results are RQL values (`RqlToolBinding`), in the Editor and in game builds
    - Type adapters for Unity types (GameObject, Component, Transform, Vector3, Color, Scene, etc.) shared by the Editor and the player; the Editor adds Undo, prefab and asset members
-   - McpPlugin invokes the tool methods through ReflectorNet (MethodWrapper); there are no ReflectorNet converters for Unity types
+   - McpPlugin invokes the tool methods; `UnityRqlHost` tells its RQL layer (McpPlugin.Rql) about Unity
 
 4. **Logging & Diagnostics** ([Logger/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Logger/), [Unity/Logs/](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/Runtime/Unity/Logs/))
    - Bridges Microsoft.Extensions.Logging to Unity Console with color-coded levels
@@ -491,7 +491,7 @@ Provide position, rotation, and scale to minimize subsequent operations.")]
 
 # Running Tests
 
-Tests cover three modes across four Unity versions (2022.3, 6000.0, 6000.3, 6000.6) and two OSes (Windows, Ubuntu) — 24 combinations total.
+Tests cover three modes across five Unity versions (2022.3, 6000.0, 6000.3, 6000.6, 6000.7) and two OSes (Windows, Ubuntu) — 30 combinations total.
 
 ## Running locally
 
@@ -579,7 +579,7 @@ gh workflow run release.yml -R IvanMurzak/Unity-MCP --ref main                  
 1. **Version Check** - Extracts version from [package.json](../../Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/package.json). A real run fails if it is not on `main` or if the release tag already exists; a dry run warns and continues
 2. **Build Unity Installer** - Tests and exports Unity package installer (`AI-Game-Dev-Installer.unitypackage`)
 3. **Unity Plugin Testing** - Runs comprehensive tests across:
-   - 5 Unity versions: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `7000.0.0a11`
+   - 6 Unity versions: `2022.3.62f3`, `6000.0.85f1`, `6000.3.27f1`, `6000.6.7f1`, `6000.7.0f1`, `7000.0.0b1`
    - 3 test modes: `editmode`, `playmode`, `standalone`
    - 2 operating systems: `windows-latest`, `ubuntu-latest`
    - Total: **18 test matrix combinations**

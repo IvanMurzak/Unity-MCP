@@ -90,7 +90,7 @@ Outside a project it updates only the CLI. Installs from `file:` or git are left
 
 ## `install-extension`
 
-Install one of the Unity-MCP extensions — the optional tool packs that add MCP tools for Animation, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap, and Timeline — into a Unity project's `Packages/manifest.json`. This is the command-line equivalent of the **Extensions** section in the *AI Game Developer* editor window, and it installs from the same shared catalogue.
+Install one of the Unity-MCP extensions — the optional tool packs that add MCP tools for Animation, Asset Library, Cinemachine, Input System, Navigation, Particle System, ProBuilder, Splines, Terrain, Tilemap, and Timeline — into a Unity project's `Packages/manifest.json`. This is the command-line equivalent of the **Extensions** section in the *AI Game Developer* editor window, and it installs from the same shared catalogue.
 
 ```bash
 # See what is installable (no project and no network required)
@@ -379,7 +379,7 @@ List the AI tools the project's Unity Editor offers — the scene, assets, tests
 extensions add — with what each does and its inputs, or show one tool in detail (full description, inputs, an example
 call, its JSON input schema). Starts a headless editor when none runs, like [`exec`](#exec). The list is read over MCP
 (`tools/list`) and saved in the project (git-ignored), so `--cached` answers instantly while the editor is closed.
-Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them.
+Hidden tools (not offered to MCP clients) are listed by name; `run-tool` still calls them. Each tool is marked `[read-only]`, `[modifies]` or `[destructive]` from its MCP behaviour hints (through the cloud: `readOnlyHint` and `destructiveHint` only); hidden tools have no hints.
 
 ```bash
 unity-mcp-cli tools                 # every tool, one line each, with its inputs
@@ -438,7 +438,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | Yes | Name of the MCP tool to execute |
 | `[path]` | No | Unity project path (positional or `--path`) — used to read config and detect port |
 | `--url <url>` | No | Direct server URL override (bypasses config) |
-| `--token <token>` | No | Bearer token override (bypasses config) |
+| `--token <token>` | No | Bearer token override (bypasses config); needed with the `--url` of another server |
 | `--input <json>` | No | JSON string of tool arguments (defaults to `{}`) |
 | `--input-file <file>` | No | Read JSON arguments from a file |
 | `--raw` | No | Output raw JSON (no formatting, no spinner) |
@@ -463,7 +463,7 @@ editor 17, and a call blocked by a modal dialog 18 — the full table, with the 
 2. Config file → `host` (Custom mode) or hardcoded cloud endpoint (Cloud mode)
 3. Deterministic port from project path
 
-**Authorization** is read automatically from the project config (`token` in Custom mode, `cloudToken` in Cloud mode). Use `--token` to override the config-derived token explicitly.
+**Authorization** is read automatically from the project config (`token` in Custom mode, `cloudToken` in Cloud mode). Use `--token` to override the config-derived token explicitly. With `--url`, every command sends the project's `token` only when the URL has the same scheme, host and port as the project's `host`, or when both are local (a project without a `host` uses its local server). For any other server pass its token with `--token`. Before a call the commands check the project's local server for a running editor; it never gets the sign-in or the token of another server, only the project's `token` when `host` is local or not set, or a `--token` in Cloud mode or with a local `--url`.
 
 **Example — call a tool (URL and auth from config):**
 
@@ -517,13 +517,14 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 | `--once` | No | Close the editor after the call if this call started it |
 | `--url <url>` | No | Server URL override; a local URL also makes a newly started editor start that server |
-| `--token <token>` | No | Bearer token override |
+| `--token <token>` | No | Bearer token override; needed with the `--url` of another server |
 
 `exec` calls the `csharp-exec` tool, so snippets, `usings` and `include` need a plugin version with Code-Exec support. A compile error or an exception exits with code 6 and points at your own lines.
 
 > **Not signed in?** A fresh project starts in **Cloud** connection mode. Without an ai-game.dev sign-in, `exec`,
 > `run-tool`, `compile` and `tools` use the project's **local** MCP server instead (they say so on stderr): an editor
 > they start is told to serve it, in memory — the project config is not changed. Run `login` to work through the cloud.
+> The project's `token` is sent to it only when the project's `host` is local or not set.
 >
 > A headless editor started by the CLI keeps running when the project's scripts do not compile
 > (`-ignorecompilererrors`), so `compile` can report the errors; its log is `Logs/unity-mcp-cli-editor.log`.
@@ -558,7 +559,8 @@ unity-mcp-cli test ./MyGame --format json --timeout 900 -- -nographics
 | `--format <format>` | No | `text`, `json`, `ndjson` or `github` |
 | `-- <args>` | No | Extra editor arguments; the ones `test` manages (`-batchmode`, `-runTests`, `-quit`, ...) are rejected |
 
-**Exit codes:** `0` all passed (a run of zero tests passes with a warning), `8` tests failed, `6` no verdict (compile
+**Exit codes:** `0` all passed, `8` tests failed, `6` no verdict (`NO_TESTS_RAN`: no test ran — none matched the filters, or every
+one was skipped — so nothing was verified, and the message echoes the filters; compile
 errors — listed as `file(line,col): error CS...` — a license problem, a crash, or the project is **already open in an
 editor**: a second editor cannot open it, so use `run-tool tests-run` on that editor instead), `14` timeout, `2` bad
 arguments. Ctrl+C or a cancelled CI job also stops the editor.
@@ -649,12 +651,12 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | No | Unity project path (positional or `--path`) — used to read config and detect port |
 | `--url <url>` | No | Direct server URL override (bypasses config) |
-| `--token <token>` | No | Bearer token override (bypasses config) |
+| `--token <token>` | No | Bearer token override (bypasses config); needed with the `--url` of another server |
 | `--timeout <ms>` | No | Maximum time to wait in milliseconds (default: 120000) |
 | `--interval <ms>` | No | Polling interval in milliseconds (default: 3000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor.
+Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready. A stored ai-game.dev sign-in that the server refuses (401) is renewed once; a renewal that was already sent is saved before the command ends, up to 35 seconds past `--timeout` (longer for an old sign-in stored without a client id).
 
 **Example — wait with default timeout (120s):**
 
@@ -739,7 +741,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | Yes | Agent to generate skills for (use `--list` to see all) |
 | `[path]` | No | Unity project path (defaults to cwd) |
 | `--url <url>` | No | Server URL override |
-| `--token <token>` | No | Auth token override |
+| `--token <token>` | No | Auth token override; needed with the `--url` of another server |
 | `--list` | No | List all agents with skills support status |
 | `--offline` | No | Only write the `unity-mcp-cli` skill; do not ask the editor |
 | `--timeout <ms>` | No | Request timeout in milliseconds (default: 60000) |
@@ -781,12 +783,26 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | No | Unity project path (positional or `--path`) |
 | `--url <url>` | No | Direct server URL override (bypasses config) |
-| `--token <token>` | No | Bearer token override (bypasses config) |
+| `--token <token>` | No | Bearer token override (bypasses config); needed with the `--url` of another server |
 | `--timeout <ms>` | No | Probe timeout in milliseconds (default: 5000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when the MCP server answers, `7` when it does not, and `18` when a modal dialog blocks the editor (listed in
-the output; see [`dialog`](#dialog)).
+Each server is `ready` or not, and the output says why and what to do. When none is ready, the exit code and the error are
+those of the server the project's connection uses:
+
+| State | Meaning | Exit | `errors[].code` |
+|---|---|---|---|
+| `ready` | Tools can be called | `0` | — |
+| `no-editor` | The server runs, but no Unity Editor is connected to it | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | The server answered 401 or 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | Another HTTP error (a busy server, a proxy), or an answer that is not the MCP server's | `7` | `SERVER_ERROR` |
+| `unreachable` | No answer | `7` | `UNREACHABLE` |
+
+Exits `18` when a modal dialog blocks the editor (listed in the output; see [`dialog`](#dialog)). With `--format json`,
+each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`,
+`reason` (when it is not ready) and `httpStatus` (when it answered but is not ready).
+A stored ai-game.dev sign-in that the server refuses is renewed once. `--timeout` limits each check; a renewal that was already
+sent is saved first, for up to 35 seconds more (longer for an old sign-in stored without a client id).
 
 **Example output:**
 
@@ -854,8 +870,8 @@ same envelope as one line and streams progress lines (`{"type":"progress",...}`)
 }
 ```
 
-`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
-`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
+`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
+`BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); match it, never the message.
 
 **A tool call that did not succeed** (`run-tool`, `run-system-tool`, `exec`, `rql`, `tools`) maps to the same exit code

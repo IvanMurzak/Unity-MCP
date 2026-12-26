@@ -37,9 +37,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql
         /// <summary>Targets one rql-mutate statement may change without <c>max_targets</c>.</summary>
         public const int DefaultMaxTargets = 200;
 
-        private static RqlEngine? _engine;
+        private static volatile RqlEngine? _engine;
 
         public static RqlEngine Engine => _engine ??= Create();
+
+        /// <summary>What the Editor's tool binding and JSON converter share.</summary>
+        public static UnityRqlHost Host { get; } = new UnityRqlHost(() => Engine, () => _engine, assetPaths: true);
 
         /// <summary>Drop the engine (tests, or after changing adapters).</summary>
         public static void Reset() => _engine = null;

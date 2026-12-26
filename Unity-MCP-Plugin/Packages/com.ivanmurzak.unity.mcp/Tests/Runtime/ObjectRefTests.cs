@@ -176,7 +176,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             foreach (var type in new[] { typeof(Material), typeof(Texture2D), typeof(Mesh) })
             {
                 var asset = Resources.Load(Prefix + type.Name, type);
-                Assert.IsNotNull(asset, type.Name);
+                Assert.IsTrue(asset != null, type.Name);
                 all.Add(asset);
             }
             return all;

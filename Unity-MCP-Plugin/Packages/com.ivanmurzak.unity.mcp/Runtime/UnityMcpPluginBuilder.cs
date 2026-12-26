@@ -79,7 +79,6 @@ namespace com.IvanMurzak.Unity.MCP
                     "Microsoft",
                     "R3",
                     "McpPlugin",
-                    "ReflectorNet",
                     "com.IvanMurzak.Unity.MCP.TestFiles",
                     "com.IvanMurzak.Unity.MCP.Editor.Tests",
                     "com.IvanMurzak.Unity.MCP.Tests");

@@ -48,7 +48,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             string.IsNullOrWhiteSpace(name) ? "a GameObject name cannot be empty" : null;
 
         // A player cannot list the project's tags (the Editor adapter checks them): only an empty tag is refused here.
-        private static string? ValidateTag(string? tag) =>
+        internal static string? ValidateTag(string? tag) =>
             string.IsNullOrEmpty(tag) ? "a tag cannot be empty (use \"Untagged\")" : null;
 
         public static string? ValidateLayer(int layer) =>

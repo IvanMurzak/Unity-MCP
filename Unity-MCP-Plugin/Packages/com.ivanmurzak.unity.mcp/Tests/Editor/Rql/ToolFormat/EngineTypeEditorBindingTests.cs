@@ -29,6 +29,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
             base.OneTimeSetUp();
         }
 
+        public override void OneTimeTearDown()
+        {
+            base.OneTimeTearDown();
+            RqlToolBinding.Instance.Reset(); // the signatures of the matrix' tools
+        }
+
         protected override Reflector CreateReflector() => UnityMcpPluginEditor.Instance.Reflector!;
 
         protected override void Install(McpToolManager tools)
@@ -40,7 +46,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.ToolFormat
 
         protected override bool InEditor => true;
 
+        protected override IToolManager OwnTools()
+        {
+            UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
+            return UnityMcpPluginEditor.Instance.Tools!;
+        }
+
         protected override string RefOf(object o) => RqlUnity.Engine.RefOf(o);
+
+        protected override global::Rql.Execution.RqlEngine ValueEngine => RqlUnity.Engine;
 
         protected override void Destroy(Object o) => Object.DestroyImmediate(o);
     }

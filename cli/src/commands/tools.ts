@@ -2,11 +2,12 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
-import { describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';
+import { behaviourLabel, describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';
 import { canStartEditor, classifyEditorFailure } from './run-tool-builder.js';
 import { parsePositiveIntFlag } from './open.js';
 
@@ -35,10 +36,12 @@ function exampleInput(tool: ToolInfo): string {
 
 function printCatalog(catalog: ToolCatalog, tools: ToolInfo[], source: string): void {
   console.log(`AI tools of the Unity Editor (${source}).`);
-  console.log('Details of one: unity-mcp-cli tools <name>. Call one: unity-mcp-cli run-tool <name> --input \'<json>\'.\n');
+  console.log('Details of one: unity-mcp-cli tools <name>. Call one: unity-mcp-cli run-tool <name> --input \'<json>\'.');
+  console.log('[read-only] never changes the project; [modifies] changes it; [destructive] may delete or overwrite (MCP tool hints).\n');
   const width = Math.max(...tools.map(t => t.name.length), 8);
   for (const t of tools) {
-    console.log(`  ${t.name.padEnd(width)}  ${summary(t.description)}`);
+    const label = behaviourLabel(t.annotations);
+    console.log(`  ${t.name.padEnd(width)}  ${label ? `[${label}] ` : ''}${summary(t.description)}`);
     const inputs = describeInputs(t.inputSchema).map(i => i.split(' — ')[0]);
     if (inputs.length > 0) console.log(`  ${' '.repeat(width)}  inputs: ${inputs.join(', ')}`);
   }
@@ -50,6 +53,10 @@ function printCatalog(catalog: ToolCatalog, tools: ToolInfo[], source: string): 
 function printTool(tool: ToolInfo): void {
   console.log(`${tool.name}\n`);
   console.log(tool.description.trim());
+  if (tool.annotations) {
+    const hints = Object.entries(tool.annotations).map(([key, value]) => `${key}=${value}`).join(', ');
+    console.log(`\nBehaviour: ${behaviourLabel(tool.annotations) ?? 'not declared'} (${hints})`);
+  }
   const inputs = describeInputs(tool.inputSchema);
   console.log(`\nInputs (* = required):${inputs.length === 0 ? ' none' : ''}`);
   for (const i of inputs) console.log(`  ${i}`);
@@ -85,7 +92,9 @@ export const toolsCommand = new Command('tools')
     } else {
       const conn = await resolveEditorConnection(projectPath, options);
       if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+      requireSendableToken(out, conn.token);
       if (conn.localFallback) out.warn(localFallbackNote(conn.url));
+      const credentialFor = credentialsOf(projectPath, conn, options);
       const spinner = out.machine ? null : ui.startSpinner('Connecting to the Unity Editor...');
       const mayStart = options.start !== false && canStartEditor(projectPath, options.url);
       let baseUrl: string | undefined = conn.url;
@@ -94,7 +103,7 @@ export const toolsCommand = new Command('tools')
         const ensured = await ensureEditor({
           projectPath,
           probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
-          token: conn.token,
+          credentialFor,
           overrideUrl: conn.overrideUrl,
           overrideToken: options.token,
           readyTimeoutMs,
@@ -119,8 +128,11 @@ export const toolsCommand = new Command('tools')
         }
       }
       if (baseUrl !== undefined) {
-        const listed = await listTools({ baseUrl, token: conn.token });
+        const listed = await listTools({ baseUrl, token: credentialFor(baseUrl).token });
         if (options.once) await closeIfStarted();
+        const hint = refusedHint(conn, baseUrl);
+        const message = listed.kind === 'success' ? ''
+          : hint && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${hint}` : listed.message;
         if (listed.kind === 'success') {
           catalog = listed.catalog;
           writeToolCache(projectPath, catalog);
@@ -128,12 +140,12 @@ export const toolsCommand = new Command('tools')
           spinner?.stop();
           // The shared table, as run-tool: 401 → NOT_AUTHENTICATED, 503 → BUSY, no answer → UNREACHABLE, ...
           const failed = classifyToolFailure(listed.failure);
-          out.fail(failed.exitCode, { code: failed.code, message: listed.message, httpStatus: failed.httpStatus }, null,
-            failed.code === 'NOT_AUTHENTICATED' ? 'Sign in again: unity-mcp-cli login'
+          out.fail(failed.exitCode, { code: failed.code, message, httpStatus: failed.httpStatus }, null,
+            failed.code === 'NOT_AUTHENTICATED' ? (hint ? undefined : 'Sign in again: unity-mcp-cli login')
               : failed.code === 'UNREACHABLE' ? 'Start the editor (`unity-mcp-cli open --headless`) or let this command start it (no --no-start).'
                 : undefined);
         } else {
-          out.warn(`${listed.message}; showing the list saved ${cached.readAt}.`);
+          out.warn(`${message}; showing the list saved ${cached.readAt}.`);
         }
       }
       spinner?.stop();

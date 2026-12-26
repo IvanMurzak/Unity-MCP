@@ -227,7 +227,7 @@ namespace com.IvanMurzak.Unity.MCP.EngineFree.Tests
 
             foreach (var editorOnly in new[] { "Microsoft.CodeAnalysis", "Microsoft.CodeAnalysis.CSharp", "System.Reflection.Metadata", "System.Text.Encoding.CodePages" })
                 Assert.Equal(BuildInclusion.EditorOnly, result[editorOnly]);
-            foreach (var runtime in new[] { "McpPlugin", "McpPlugin.Common", "ReflectorNet", "R3", "System.Text.Json", "System.Text.Encodings.Web",
+            foreach (var runtime in new[] { "McpPlugin", "McpPlugin.Common", "McpPlugin.Rql", "R3", "System.Text.Json", "System.Text.Encodings.Web",
                                             "Microsoft.AspNetCore.SignalR.Client", "Microsoft.AspNetCore.SignalR.Protocols.Json", "Microsoft.Bcl.AsyncInterfaces",
                                             "System.IO.Pipelines", "Microsoft.Extensions.Logging" })
                 Assert.Equal(BuildInclusion.OptIn, result[runtime]);

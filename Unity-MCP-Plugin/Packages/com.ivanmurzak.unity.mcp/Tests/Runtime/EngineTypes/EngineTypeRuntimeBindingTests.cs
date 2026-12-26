@@ -17,7 +17,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
-using com.IvanMurzak.Unity.MCP.Runtime.Rql.ToolFormat;
+using com.IvanMurzak.McpPlugin.Rql;
 using EngineTypesGame;
 using NUnit.Framework;
 using UnityEngine;
@@ -28,7 +28,9 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
     /// <summary>Engine-type tool parameters through the runtime plugin's binding, in Play Mode and in a built player.</summary>
     public class EngineTypeRuntimeBindingTests : EngineTypeBindingSuite
     {
-        protected override Reflector CreateReflector() => new Reflector();
+        sealed class Probe : UnityMcpPluginRuntime { }
+
+        protected override Reflector CreateReflector() => new Probe().CreateDefaultReflector();
 
         protected override void Install(McpToolManager tools)
         {
@@ -38,7 +40,21 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
 
         protected override bool InEditor => false;
 
+        UnityMcpPluginRuntime? _own;
+
+        protected override IToolManager OwnTools() => (_own ??= UnityMcpPluginRuntime.Initialize(builder => builder.WithConfig(c => c.GenerateSkillFiles = false)).Build()).Tools!;
+
+        public override void OneTimeTearDown()
+        {
+            base.OneTimeTearDown();
+            RqlRuntime.Reset();
+            if (_own != null) UnityMcpPluginRuntime.StaticDispose();
+            _own = null;
+        }
+
         protected override string RefOf(object o) => RqlRuntime.Engine.RefOf(o);
+
+        protected override global::Rql.Execution.RqlEngine ValueEngine => RqlRuntime.Engine;
 
         protected override void Destroy(Object o) => Object.Destroy(o);
 
@@ -52,7 +68,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             try
             {
                 var tools = plugin.Tools!;
-                Assert.IsInstanceOf<RqlToolBindingCore>(tools.ToolBinding);
+                Assert.IsInstanceOf<RqlToolBinding>(tools.ToolBinding);
                 var at = new Vector3(1, 2, 3);
                 var area = new Bounds(new Vector3(0, 1, 0), new Vector3(2, 4, 6));
                 foreach (var (tool, json, expected) in new (string, string, object)[]
