@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-26
+
 ### Changed
 
 - McpPlugin 9.2.0 (NuGet gate `UNITY_MCP_DEPS_64`).
