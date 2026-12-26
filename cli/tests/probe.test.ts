@@ -5,7 +5,6 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import { spawn } from 'child_process';
 import { pathToFileURL } from 'url';
-import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { describeProbeFailure as describeFailure, probe, probeServerData, probeTargets, type ProbeFailure } from '../src/utils/probe.js';
 import { CLOUD_SERVER_URL } from '../src/utils/config.js';
 import { SIGNED_IN_BUT_UNUSABLE_MESSAGE } from '../src/utils/connection.js';
@@ -156,13 +155,13 @@ describe('probeTargets', () => {
   const local = `http://localhost:${generatePortFromDirectory('/proj')}`;
 
   it('lists the local server, then the one of the connection when it is another', () => {
-    expect(probeTargets('/proj', { url: local, token: 't', localFallback: false })).toEqual([{ kind: 'local', url: local, token: 't' }]);
-    expect(probeTargets('/proj', { url: 'http://127.0.0.1:1', token: 't', localFallback: false }))
-      .toEqual([{ kind: 'local', url: local, token: 't' }, { kind: 'config', url: 'http://127.0.0.1:1', token: 't' }]);
+    expect(probeTargets('/proj', { url: local, token: 't', localFallback: false }, {})).toEqual([{ kind: 'local', url: local, token: 't' }]);
+    expect(probeTargets('/proj', { url: 'http://127.0.0.1:1', token: 't', localFallback: false }, {}))
+      .toEqual([{ kind: 'local', url: local, token: undefined }, { kind: 'config', url: 'http://127.0.0.1:1', token: 't' }]);
   });
 
   it('never sends the local token to ai-game.dev', () => {
-    expect(probeTargets('/proj', { url: local, token: 'local-tok', localFallback: true }))
+    expect(probeTargets('/proj', { url: local, token: 'local-tok', localFallback: true }, {}))
       .toEqual([{ kind: 'local', url: local, token: 'local-tok' }, { kind: 'config', url: CLOUD_SERVER_URL, token: undefined }]);
   });
 });
@@ -176,7 +175,8 @@ describe('describeProbeFailure', () => {
     expect(custom.error.message).toContain('--token');
     expect(custom.error.message).not.toContain('login');
     const cloud = { ...refused, baseUrl: CLOUD_SERVER_URL };
-    expect(describeProbeFailure(cloud, { ...CUSTOM, tokenFromCloudStore: true }, null).error.message).toContain('`run-tool` tries to renew');
+    expect(describeProbeFailure(cloud, { ...CUSTOM, tokenFromCloudStore: true }, null).error.message).toContain('Renewing the stored sign-in did not help');
+    expect(describeProbeFailure({ ...cloud, httpStatus: 403 }, { ...CUSTOM, tokenFromCloudStore: true }, null).error.message).not.toContain('Renewing');
     expect(describeProbeFailure(cloud, CUSTOM, null).error.message).toContain('`unity-mcp-cli login --force`');
     expect(describeProbeFailure(cloud, { ...CUSTOM, signInRequired: SIGNED_IN_BUT_UNUSABLE_MESSAGE }, null).error.message)
       .toContain(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
@@ -366,23 +366,6 @@ describe('status / wait-for-ready with a server that answers an error', () => {
       const wait = await runCli(['wait-for-ready', dir, '--timeout', '800', '--interval', '400', '--format', 'json'], env);
       expect(wait.exitCode).toBe(14);
       expect(JSON.parse(wait.stdout).errors[0].message).toContain('run `unity-mcp-cli login`');
-    });
-
-    it('a refused stored sign-in is reported as it is, without renewing it', async () => {
-      const env = cloudEnv('signed-in');
-      const store = new MachineCredentialStore(path.join(env['HOME']!, '.ai-game-dev'));
-      store.write({
-        version: 1, accessToken: 'stale', refreshToken: 'first', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), clientId: 'unity-mcp-cli', serverTarget: 'https://ai-game.dev',
-      });
-      const dir = project('Signed In', { connectionMode: 'Cloud' });
-      const status = await runCli(['status', dir, '--format', 'json'], env);
-      expect(status.exitCode).toBe(6);
-      expect(JSON.parse(status.stdout).errors).toMatchObject([{ code: 'NOT_AUTHENTICATED', httpStatus: 401 }]);
-      expect(JSON.parse(status.stdout).errors[0].message).toContain('`run-tool` tries to renew the sign-in by itself');
-      const wait = await runCli(['wait-for-ready', dir, '--timeout', '800', '--interval', '400', '--format', 'json'], env);
-      expect(wait.exitCode).toBe(14);
-      expect(JSON.parse(wait.stdout).errors[0].message).toContain('`unity-mcp-cli login --force`');
-      expect(store.read()?.refreshToken).toBe('first');
     });
   });
 });

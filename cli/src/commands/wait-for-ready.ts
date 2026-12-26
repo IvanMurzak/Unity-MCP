@@ -3,7 +3,8 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
-import { describeProbeFailure, probe, probeServerData, probeTargets, requireSendableToken, type ProbeResult } from '../utils/probe.js';
+import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, type ProbeResult } from '../utils/probe.js';
+import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess } from '../utils/unity-process.js';
 import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -45,12 +46,15 @@ export const waitForReadyCommand = new Command('wait-for-ready')
 
     const deadline = Date.now() + timeoutMs;
     const remainingMs = () => Math.max(0, deadline - Date.now());
+    // Short, as a probe: a busy credential store must not hide the other server getting ready.
+    const signIn = new TimedCloudSignIn(() => Math.min(remainingMs(), MAX_PROBE_TIMEOUT_MS));
+    const readCloudToken = () => signIn.read();
     // The process scan for a user's editor is slow and changes only the message: it waits for the timeout.
     const connect = async () => {
-      const conn = await resolveEditorConnection(projectPath, options, { userEditorOpen: () => false });
+      const conn = await resolveEditorConnection(projectPath, options, { readCloudToken, userEditorOpen: () => false });
       requireSendableToken(out, conn.token);
       // With an explicit --url only that server; otherwise whichever answers first wins.
-      return { conn, targets: probeTargets(projectPath, conn).filter(target => !options.url || target.url === conn.url) };
+      return { conn, targets: probeTargets(projectPath, conn, options).filter(target => !options.url || target.url === conn.url) };
     };
     let { conn, targets } = await connect();
 
@@ -64,7 +68,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     // Unlike the library's `waitForReady`, a refused sign-in is not "ready": tools cannot be called.
     const probeAll = () => new Promise<string | undefined>((resolve, reject) => {
       void Promise.all(targets.map(async target => {
-        const result = await probe(target, Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS));
+        const result = await probeAndRenew(target, Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS), conn, signIn);
         last.set(target.url, result);
         if (result.ok) resolve(target.url);
       })).then(() => resolve(undefined), reject);
@@ -86,6 +90,8 @@ export const waitForReadyCommand = new Command('wait-for-ready')
       timeoutMs: remainingMs(),
       intervalMs,
     });
+    // One server may be ready while the refused sign-in for the other is being renewed.
+    await signIn.settle();
     const elapsedMs = Date.now() - (deadline - timeoutMs);
 
     if (result.kind === 'ready') {
@@ -100,7 +106,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     }) };
     await failIfAwaitingInput(out, projectPath, ExitCode.Timeout, data);
     // Without a sign-in, an editor the user has open is reached only through the cloud.
-    const now = conn.localFallback ? await resolveEditorConnection(projectPath, options).catch(() => conn) : conn;
+    const now = conn.localFallback ? await resolveEditorConnection(projectPath, options, { readCloudToken }).catch(() => conn) : conn;
     const used = now.signInRequired ? now : conn;
     const answer = last.get(used.url);
     const reason = answer && !answer.ok ? ` ${describeProbeFailure(answer, used, findUnityProcess(projectPath), projectPath).error.message}` : '';

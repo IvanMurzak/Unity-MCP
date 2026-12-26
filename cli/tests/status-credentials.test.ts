@@ -1,0 +1,361 @@
+// Which token `status` and `wait-for-ready` send to which server, and how they renew the stored ai-game.dev sign-in.
+// Fake servers and a temporary home only: a preload maps https://ai-game.dev and a remote host to loopback servers.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MachineCredentialLock } from '@baizor/gamedev-cli-core';
+import { spawn } from 'child_process';
+import * as fs from 'fs';
+import http from 'http';
+import type { AddressInfo } from 'net';
+import * as path from 'path';
+import { pathToFileURL } from 'url';
+import { refreshCloudAccessToken } from '../src/utils/cloud-credentials.js';
+import { TimedCloudSignIn } from '../src/utils/cloud-sign-in.js';
+import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
+import { generatePortFromDirectory } from '../src/utils/port.js';
+import { CLI_PATH } from './helpers/cli.js';
+import { createTempHome, type TempHome } from './helpers/temp-home.js';
+
+const PONG = '{"status":"success","structured":{"result":"pong"}}';
+const NO_EDITOR = '{"error":"No engine plugin is connected to this session."}';
+const REMOTE = 'https://mcp.example.com';
+/** Every token of these tests contains this, so an output that shows one is found. */
+const SECRET = 'tok-';
+const STALE = `${SECRET}stale`;
+const FRESH = `${SECRET}fresh`;
+const LOCAL = `${SECRET}local`;
+const GIVEN = `${SECRET}given`;
+
+/** A server that records the token of every ping (`none` without one) and is ready for `accepts`. */
+class Fake {
+  got: string[] = [];
+  accepts: string | undefined;
+  refusal = 401;
+  readonly server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      const token = req.headers.authorization?.replace('Bearer ', '') ?? 'none';
+      this.got.push(token);
+      const ok = token === this.accepts;
+      res.writeHead(ok ? 200 : this.refusal);
+      res.end(ok ? PONG : this.refusal === 503 ? NO_EDITOR : '');
+    });
+  });
+  url = '';
+  async listen(port = 0): Promise<this> {
+    await new Promise<void>((resolve, reject) => { this.server.once('error', reject); this.server.listen(port, '127.0.0.1', resolve); });
+    this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+    return this;
+  }
+}
+
+let home: TempHome;
+let dir: string;
+let cloud: Fake;
+let remote: Fake;
+let local: Fake;
+let auth: http.Server;
+let authUrl: string;
+let store: MachineCredentialStore;
+/** The refresh tokens the authorization server got, and the one it accepts: each only once, as the real one. */
+let presented: string[];
+let current: string;
+let renewDelayMs: number;
+let renewStatus: number;
+let env: NodeJS.ProcessEnv;
+
+beforeEach(async () => {
+  home = createTempHome();
+  dir = path.join(home.dir, 'Game');
+  fs.mkdirSync(path.join(dir, 'Assets'), { recursive: true });
+  [cloud, remote, local] = await Promise.all([new Fake().listen(), new Fake().listen(), new Fake().listen(generatePortFromDirectory(dir))]);
+  local.refusal = 503;
+  cloud.accepts = FRESH;
+  presented = [];
+  current = 'refresh-1';
+  renewDelayMs = 0;
+  renewStatus = 200;
+  auth = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d: Buffer) => (body += d.toString()));
+    req.on('end', () => {
+      const token = new URLSearchParams(body).get('refresh_token') ?? '';
+      presented.push(token);
+      const ok = renewStatus === 200 && token === current;
+      if (ok) current = `refresh-${presented.length + 1}`;
+      const answer = ok ? { access_token: FRESH, refresh_token: current, expires_in: 3600, token_type: 'Bearer' } : { error: 'invalid_grant' };
+      setTimeout(() => {
+        res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(answer));
+      }, renewDelayMs);
+    });
+  });
+  authUrl = await new Promise((resolve) => auth.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(auth.address() as AddressInfo).port}`)));
+  store = new MachineCredentialStore(path.join(home.dir, '.ai-game-dev'));
+  const preload = path.join(home.dir, 'preload.mjs');
+  fs.writeFileSync(preload, `import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';
+    const real = globalThis.fetch;
+    const map = [['https://ai-game.dev/oauth', '${authUrl}/oauth'], ['https://ai-game.dev', '${cloud.url}'], ['${REMOTE}', '${remote.url}']];
+    globalThis.fetch = (url, init) => {
+      const to = map.find(([from]) => String(url).startsWith(from));
+      if (!to && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1):/.test(String(url))) throw new Error('unexpected host in a test: ' + url);
+      return real(to ? String(url).replace(to[0], to[1]) : url, init);
+    };
+    if (process.env.TEST_READ_ONLY) {
+      const open = fs.openSync;
+      fs.openSync = (p, ...rest) => { if (String(p).endsWith('credentials.lock')) throw Object.assign(new Error('EROFS: read-only file system'), { code: 'EROFS' }); return open(p, ...rest); };
+      syncBuiltinESMExports();
+    }`);
+  env = { ...home.env, NODE_OPTIONS: `--import ${pathToFileURL(preload).href}` };
+});
+
+afterEach(async () => {
+  await Promise.all([cloud.server, remote.server, local.server, auth].map(s => { s.closeAllConnections(); return new Promise(r => s.close(r)); }));
+  home.dispose();
+});
+
+/** Sign in with an access token that expires in `ttlMs`. */
+function signIn(ttlMs = 3_600_000, serverTarget = 'https://ai-game.dev'): void {
+  store.write({
+    version: 1, accessToken: STALE, refreshToken: 'refresh-1', expiresAt: new Date(Date.now() + ttlMs).toISOString(), clientId: 'unity-mcp-cli', serverTarget,
+  });
+}
+
+function configure(config: object): void {
+  fs.mkdirSync(path.join(dir, 'UserSettings'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'), JSON.stringify(config));
+}
+
+async function run(args: string[], extra: NodeJS.ProcessEnv = {}): Promise<{ exitCode: number; output: string; envelope: any }> {
+  return new Promise((resolve) => {
+    const child = spawn('node', [CLI_PATH, ...args, '--format', 'json'], { stdio: 'pipe', env: { ...env, ...extra } });
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => child.kill(), 25_000);
+    child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+    child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      expect(stdout + stderr).not.toContain(SECRET);
+      expect(stdout + stderr).not.toContain('refresh-');
+      resolve({ exitCode: code ?? 1, output: stdout + stderr, envelope: stdout ? JSON.parse(stdout) : undefined });
+    });
+  });
+}
+const status = (args: string[] = [], extra?: NodeJS.ProcessEnv) => run(['status', dir, ...args], extra);
+const wait = (args: string[] = [], extra?: NodeJS.ProcessEnv) => run(['wait-for-ready', dir, '--interval', '300', ...args], extra);
+const once = (fake: Fake): string[] => [...new Set(fake.got)];
+
+describe('which token goes to which server', () => {
+  type Case = [name: string, config: object | null, args: string[], got: { local: string[]; cloud?: string[]; remote?: string[] }];
+  const CLOUD_CONFIG = { connectionMode: 'Cloud', token: LOCAL };
+  const REMOTE_CONFIG = { connectionMode: 'Custom', host: REMOTE, token: `${SECRET}remote` };
+  const cases: Case[] = [
+    ['Cloud sign-in', CLOUD_CONFIG, [], { local: [LOCAL], cloud: [STALE, FRESH] }],
+    ['Cloud sign-in, project not configured', null, [], { local: ['none'], cloud: [STALE, FRESH] }],
+    ['Custom remote host', REMOTE_CONFIG, [], { local: ['none'], remote: [`${SECRET}remote`] }],
+    ['Custom remote host, --token', REMOTE_CONFIG, ['--token', GIVEN], { local: ['none'], remote: [GIVEN] }],
+    ['Custom local server', { connectionMode: 'Custom', token: LOCAL }, [], { local: [LOCAL] }],
+    ['Custom local server, --token', { connectionMode: 'Custom', token: LOCAL }, ['--token', GIVEN], { local: [GIVEN] }],
+    ['Cloud, --token', CLOUD_CONFIG, ['--token', GIVEN], { local: [GIVEN], cloud: [GIVEN] }],
+    ['Cloud, remote --url --token', CLOUD_CONFIG, ['--url', REMOTE, '--token', GIVEN], { local: [LOCAL], remote: [GIVEN] }],
+    ['Cloud, remote --url', CLOUD_CONFIG, ['--url', REMOTE], { local: [LOCAL], remote: ['none'] }],
+    ['Cloud, the cloud as --url --token', CLOUD_CONFIG, ['--url', 'https://ai-game.dev/mcp', '--token', GIVEN], { local: [LOCAL], cloud: [GIVEN] }],
+    ['local token HTTP cannot carry', { connectionMode: 'Cloud', token: `${SECRET}a\nb` }, [], { local: ['none'], cloud: [STALE, FRESH] }],
+  ];
+
+  it.each(cases)('status: %s', async (_name, config, args, got) => {
+    signIn();
+    if (config) configure(config);
+    await status(args);
+    expect({ local: once(local), cloud: once(cloud), remote: once(remote) }).toEqual({ cloud: [], remote: [], ...got });
+  });
+
+  it.each(cases)('wait-for-ready: %s', async (_name, config, args, got) => {
+    signIn();
+    if (config) configure(config);
+    await wait([...args, '--timeout', '700']);
+    // With --url only that server is asked.
+    expect({ local: once(local), cloud: once(cloud), remote: once(remote) })
+      .toEqual({ cloud: [], remote: [], ...got, ...(args.includes('--url') ? { local: [] } : {}) });
+  });
+
+  it('a loopback --url and its --token', async () => {
+    configure(CLOUD_CONFIG);
+    await status(['--url', remote.url, '--token', GIVEN]);
+    expect([once(local), once(remote), once(cloud)]).toEqual([[GIVEN], [GIVEN], []]);
+  });
+
+  it('a remote host\'s config token does not go to localhost with a loopback --url', async () => {
+    configure(REMOTE_CONFIG);
+    await status(['--url', cloud.url]);
+    expect(once(local)).toEqual(['none']);
+  });
+
+  it('Cloud mode: a local editor started with the --token is ready', async () => {
+    configure({ connectionMode: 'Cloud' });
+    local.accepts = GIVEN;
+    expect((await status(['--token', GIVEN])).exitCode).toBe(0);
+    expect((await wait(['--token', GIVEN, '--timeout', '5000'])).exitCode).toBe(0);
+  });
+});
+
+describe('renewing a refused stored sign-in', () => {
+  it.each([['status', status], ['wait-for-ready', wait]])('%s renews it, saves it and is ready', async (_name, command) => {
+    signIn();
+    const { exitCode } = await command(['--timeout', '5000']);
+    expect(exitCode).toBe(0);
+    expect(cloud.got).toEqual([STALE, FRESH]);
+    expect(presented).toEqual(['refresh-1']);
+    expect(store.read()).toMatchObject({ accessToken: FRESH, refreshToken: 'refresh-2' });
+  });
+
+  it('a renewed sign-in that is refused too is renewed only once, however long the wait', async () => {
+    signIn();
+    cloud.accepts = undefined;
+    const { exitCode, envelope } = await wait(['--timeout', '2000']);
+    expect(exitCode).toBe(14);
+    expect(envelope.errors[0].message).toContain('Renewing the stored sign-in did not help');
+    expect(cloud.got.length).toBeGreaterThan(3);
+    expect(presented).toEqual(['refresh-1']);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it('wait-for-ready keeps asking with the renewed token while no editor is connected', async () => {
+    signIn();
+    cloud.accepts = undefined;
+    cloud.refusal = 503;
+    const stale = (req: http.IncomingMessage) => { cloud.refusal = req.headers.authorization === `Bearer ${STALE}` ? 401 : 503; };
+    cloud.server.prependListener('request', stale);
+    const { exitCode, envelope } = await wait(['--timeout', '2000']);
+    expect(exitCode).toBe(14);
+    expect(envelope.errors[0].message).toContain('no Unity Editor is connected');
+    expect(cloud.got.filter(token => token === STALE)).toHaveLength(1);
+  });
+
+  it('a renewal the server refuses: the 401 as before, and the stored sign-in is kept', async () => {
+    signIn();
+    renewStatus = 400;
+    const { exitCode, envelope } = await status();
+    expect(exitCode).toBe(6);
+    expect(envelope.errors).toMatchObject([{ code: 'NOT_AUTHENTICATED', httpStatus: 401 }]);
+    expect(envelope.errors[0].message).toContain('`unity-mcp-cli login --force`');
+    expect((await wait(['--timeout', '1500'])).exitCode).toBe(14);
+    expect(presented).toEqual(['refresh-1']); // remembered as dead across the two commands
+    expect(store.read()?.refreshToken).toBe('refresh-1');
+  });
+
+  it('a --token is never renewed', async () => {
+    signIn();
+    expect((await status(['--token', GIVEN])).exitCode).toBe(6);
+    expect((await wait(['--token', GIVEN, '--timeout', '700'])).exitCode).toBe(14);
+    expect(presented).toEqual([]);
+  });
+
+  it.each([['status', status], ['wait-for-ready', wait]])('%s: a renewal slower than --timeout is still saved', async (_name, command) => {
+    signIn();
+    renewDelayMs = 1500;
+    await command(['--timeout', '500']);
+    expect(presented).toEqual(['refresh-1']);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it('wait-for-ready saves a renewal in flight when the local server is ready first', async () => {
+    signIn();
+    configure({ connectionMode: 'Cloud', token: LOCAL });
+    renewDelayMs = 1000;
+    // Ready only once the renewal is on its way.
+    const timer = setInterval(() => { if (presented.length > 0) local.accepts = LOCAL; }, 10);
+    const { exitCode } = await wait(['--timeout', '8000']);
+    clearInterval(timer);
+    expect(exitCode).toBe(0);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it('two processes at once present the refresh token once and are both ready', async () => {
+    signIn();
+    renewDelayMs = 400;
+    const results = await Promise.all([status(), wait(['--timeout', '8000'])]);
+    expect(results.map(r => r.exitCode)).toEqual([0, 0]);
+    expect(presented).toEqual(['refresh-1']);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it.each([['valid', 3_600_000, 'Renewing the stored'], ['expired', -60_000, 'cannot be used right now']])(
+    'a read-only store with a sign-in that is %s: a classified refusal, no raw error', async (_name, ttl, text) => {
+      signIn(ttl);
+      const one = await status([], { TEST_READ_ONLY: '1' });
+      expect(one.exitCode).toBe(6);
+      expect(one.envelope.errors[0]).toMatchObject({ code: 'NOT_AUTHENTICATED', httpStatus: 401 });
+      expect(one.envelope.errors[0].message).toContain(text);
+      const two = await wait(['--timeout', '700'], { TEST_READ_ONLY: '1' });
+      expect(two.exitCode).toBe(14);
+      expect(two.envelope.errors[0].message).toContain(text);
+      expect(one.output + two.output).not.toContain('EROFS');
+      expect(presented).toEqual([]);
+    });
+
+  it('a token in its last minute is used while the store cannot be locked', async () => {
+    signIn(30_000);
+    cloud.accepts = STALE;
+    expect((await status([], { TEST_READ_ONLY: '1' })).exitCode).toBe(0);
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    expect((await status(['--timeout', '500'])).exitCode).toBe(0);
+    lock.release();
+  });
+});
+
+describe('TimedCloudSignIn', () => {
+  const credentials = () => ({ store, serverBaseUrl: authUrl });
+
+  it('waits for the lock up to the limit and sends nothing later; the tool commands\' renewal still waits longer', async () => {
+    signIn(3_600_000, authUrl);
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    const started = Date.now();
+    expect(await new TimedCloudSignIn(() => 200, credentials()).renew()).toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(1500);
+    const tool = refreshCloudAccessToken(credentials());
+    await new Promise(r => setTimeout(r, 600));
+    expect(presented).toEqual([]);
+    lock.release();
+    expect(await tool).toBe(FRESH);
+    expect(presented).toEqual(['refresh-1']);
+  });
+
+  it('sends nothing when no time is left, and after settle', async () => {
+    signIn(3_600_000, authUrl);
+    expect(await new TimedCloudSignIn(() => 0, credentials()).renew()).toBeUndefined();
+    const stopped = new TimedCloudSignIn(() => 5000, credentials());
+    await stopped.settle();
+    expect(await stopped.renew()).toBeUndefined();
+    expect(presented).toEqual([]);
+    expect(await new TimedCloudSignIn(() => 5000, credentials()).read()).toBe(STALE);
+  });
+
+  it('settle does not wait for a renewal that only waits for the lock', async () => {
+    signIn(3_600_000, authUrl);
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    const timed = new TimedCloudSignIn(() => 1500, credentials());
+    const renewal = timed.renew();
+    const started = Date.now();
+    await timed.settle();
+    expect(Date.now() - started).toBeLessThan(500);
+    lock.release();
+    expect(await renewal).toBeUndefined();
+    expect(presented).toEqual([]);
+  });
+
+  it('repeats a lost answer once, past the limit, and keeps the new token', async () => {
+    signIn(3_600_000, authUrl);
+    let calls = 0;
+    const fetchImpl: typeof fetch = async (...request) => {
+      if (++calls === 1) throw new TypeError('fetch failed');
+      return fetch(...request);
+    };
+    expect(await new TimedCloudSignIn(() => 300, { ...credentials(), fetchImpl }).renew()).toBe(FRESH);
+    expect(calls).toBe(2);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+});

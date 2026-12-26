@@ -800,6 +800,8 @@ those of the server the project's connection uses:
 Exits `18` when a modal dialog blocks the editor (listed in the output; see [`dialog`](#dialog)). With `--format json`,
 each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`,
 `reason` (when it is not ready) and `httpStatus` (when it answered but is not ready).
+A stored ai-game.dev sign-in that the server refuses is renewed once. `--timeout` limits each check; a renewal that was already
+sent is saved first, for up to 35 seconds more.
 
 **Example output:**
 

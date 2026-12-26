@@ -8,6 +8,7 @@ import {
   CredentialLockBusyError,
   HttpTokenRefresher,
   LoginRequiredError,
+  type MachineCredentialLock,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
@@ -31,6 +32,10 @@ export interface CloudCredentialProviderOptions {
   serverBaseUrl?: string;
   /** Injectable `fetch` for the refresher (tests). */
   fetchImpl?: typeof fetch;
+  /** The lock of the credential store; defaults to cli-core's, which waits up to 75 s. */
+  lock?: MachineCredentialLock;
+  /** A provider to use as it is, instead of building one from the options above (`TimedCloudSignIn`). */
+  provider?: MachineCredentialProvider;
 }
 
 /**
@@ -47,6 +52,7 @@ export function createCloudCredentialProvider(
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
   return new MachineCredentialProvider(store, refresher, {
+    ...(options.lock ? { lock: options.lock } : {}),
     defaultClientId: unityAdapter.clientId, // unity-mcp-cli
     onWarning: (message) => verbose(`[credential-provider] ${message}`),
     onTelemetry: (event) => verbose(`[credential-provider] ${event.type}: ${event.family} (${event.reason})`),
@@ -57,6 +63,7 @@ export function createCloudCredentialProvider(
 let defaultProvider: MachineCredentialProvider | undefined;
 
 function resolveProvider(options?: CloudCredentialProviderOptions): MachineCredentialProvider {
+  if (options?.provider) return options.provider;
   if (options?.store || options?.serverBaseUrl || options?.fetchImpl) {
     return createCloudCredentialProvider(options);
   }
