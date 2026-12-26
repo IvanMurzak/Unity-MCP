@@ -8,6 +8,9 @@
 
 ### Fixed
 
+- The log sequence sidecar no longer warns on every Play Mode transition on Windows when
+  `File.Replace` fails transiently after a domain reload: the swap retries briefly, falls back to
+  copying over the sidecar, and leaves no `.tmp` file behind (#1237).
 - An editor opened before this computer signed in, or signed in to another account since, connects with the new sign-in by
   itself within seconds, without a restart or a script reload (DEV-850). The **AI Game Dev** window follows, and agent
   configs that still carry the previous account's project key show that they need to be configured again.

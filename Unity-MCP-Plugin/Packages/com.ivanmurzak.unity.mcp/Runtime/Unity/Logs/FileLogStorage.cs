@@ -15,6 +15,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin.Common;
 using com.IvanMurzak.ReflectorNet;
@@ -187,14 +188,68 @@ namespace com.IvanMurzak.Unity.MCP
             {
                 var tempPath = _sequenceFilePath + ".tmp";
                 File.WriteAllText(tempPath, value.ToString());
-                if (File.Exists(_sequenceFilePath))
-                    File.Replace(tempPath, _sequenceFilePath, null);
-                else
-                    File.Move(tempPath, _sequenceFilePath);
+                SwapInFile(tempPath, _sequenceFilePath);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to persist sequence {value} to {file}.", value, _sequenceFilePath);
+            }
+        }
+
+        /// <summary>
+        /// Swaps a written temp file into place. On Windows, <see cref="File.Replace"/> can fail
+        /// transiently right after a domain reload / Play Mode transition
+        /// (ERROR_UNABLE_TO_REMOVE_REPLACED, #1237) even though the same call succeeds moments
+        /// later, so retry briefly and then fall back to copying over the destination. The temp
+        /// file is removed on every path, so a failed swap leaves no <c>.tmp</c> behind.
+        /// The delegates exist so tests can drive the failure paths on any platform.
+        /// </summary>
+        internal static void SwapInFile(
+            string tempPath,
+            string destinationPath,
+            Action<string, string>? replace = null,
+            Action<string, string>? copy = null,
+            Action<int>? sleep = null)
+        {
+            replace ??= (source, destination) => File.Replace(source, destination, null);
+            copy ??= (source, destination) => File.Copy(source, destination, overwrite: true);
+            sleep ??= Thread.Sleep;
+
+            if (!File.Exists(destinationPath))
+            {
+                File.Move(tempPath, destinationPath);
+                return;
+            }
+
+            Exception? lastError = null;
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    replace(tempPath, destinationPath);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    lastError = ex;
+                    if (attempt < 2)
+                        sleep(10 * (attempt + 1));
+                }
+            }
+
+            try
+            {
+                copy(tempPath, destinationPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Report the original Replace failure, not the fallback's.
+                throw lastError ?? ex;
+            }
+            finally
+            {
+                try { File.Delete(tempPath); }
+                catch { /* best effort: the next persist rewrites it */ }
             }
         }
 

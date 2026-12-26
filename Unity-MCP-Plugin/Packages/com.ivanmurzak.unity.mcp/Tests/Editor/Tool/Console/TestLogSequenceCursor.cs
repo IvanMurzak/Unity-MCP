@@ -526,5 +526,47 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.AreEqual(7, roundTrip.Sequence);
         }
 
+        [Test]
+        public void SwapInFile_ReplaceFailsTransiently_RetriesAndSucceeds()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+            File.WriteAllText(temp, "42");
+
+            var attempts = 0;
+            FileLogStorage.SwapInFile(temp, destination,
+                replace: (source, dest) =>
+                {
+                    attempts++;
+                    if (attempts < 3)
+                        throw new IOException("Unable to remove the file to be replaced.");
+                    File.Replace(source, dest, null);
+                },
+                sleep: _ => { });
+
+            Assert.AreEqual(3, attempts);
+            Assert.AreEqual("42", File.ReadAllText(destination));
+            Assert.IsFalse(File.Exists(temp));
+        }
+
+        [Test]
+        public void SwapInFile_ReplaceKeepsFailing_FallsBackToCopyAndRemovesTemp()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+            File.WriteAllText(temp, "42");
+
+            FileLogStorage.SwapInFile(temp, destination,
+                replace: (_, _) => throw new IOException("Unable to remove the file to be replaced."),
+                sleep: _ => { });
+
+            Assert.AreEqual("42", File.ReadAllText(destination),
+                "The copy fallback still records the high-water mark.");
+            Assert.IsFalse(File.Exists(temp), "A failed Replace must not leave the .tmp behind.");
+        }
     }
 }
