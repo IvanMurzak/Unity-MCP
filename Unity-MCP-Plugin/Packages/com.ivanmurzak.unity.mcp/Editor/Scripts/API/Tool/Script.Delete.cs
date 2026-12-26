@@ -75,21 +75,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (invalidFiles.Length > 0)
                 return ResponseCallTool.Error(Error.ScriptFileNotFound(invalidFiles)).SetRequestID(requestId);
 
-            foreach (var f in files)
+            // On the main thread: a refresh running there must never see a script without its .meta, or a .meta that is
+            // being deleted (Unity logs an error for either).
+            MainThread.Instance.Run(() =>
             {
-                File.Delete(f);
-                if (File.Exists(f + ".meta"))
-                    File.Delete(f + ".meta");
-            }
+                foreach (var f in files)
+                {
+                    File.Delete(f);
+                    if (File.Exists(f + ".meta"))
+                        File.Delete(f + ".meta");
+                }
 
-            // Posted, not dispatched: the files are already deleted, so the refresh must happen even if the call is
-            // cancelled (a dispatch skips a cancelled call's work) or a modal window is open.
-            com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.Post(() =>
-            {
-                // Schedule notification to be sent after compilation completes (survives domain reload)
-                ScriptUtils.SchedulePostCompilationNotification(requestId, string.Join(",", files), "Script deletion");
+                // Posted from here, not dispatched by the caller: once the files are deleted, the refresh must happen
+                // even if the call is cancelled (a dispatch skips a cancelled call's work) or a modal window opens.
+                com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.Post(() =>
+                {
+                    // Schedule notification to be sent after compilation completes (survives domain reload)
+                    ScriptUtils.SchedulePostCompilationNotification(requestId, string.Join(",", files), "Script deletion");
 
-                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                });
             });
 
             var scriptWord = files.Length > 1 ? "Scripts" : "Script";
