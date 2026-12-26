@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, credentialsOf, refusedHint as hintForRefusal } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse, CSHARP_EXEC_TOOL } from '../lib/exec.js';
 import { parsePositiveIntFlag } from './open.js';
 import {

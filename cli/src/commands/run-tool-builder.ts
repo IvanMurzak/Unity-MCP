@@ -8,7 +8,7 @@ import {
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, credentialsOf, refusedHint as hintForRefusal } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -152,7 +152,6 @@ export async function runToolAction(
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
-  const authSource = options.token ? '--token flag' : 'config or machine store';
 
   verbose(`${cfg.verboseLabel}: ${toolName}`);
   verbose(`Body: ${body}`);
@@ -186,6 +185,7 @@ export async function runToolAction(
     editor = ensured;
   }
   const { token, tokenFromCloudStore } = credentialFor(baseUrl);
+  const authSource = token === options.token ? '--token flag' : 'config or machine store';
   if (token) verbose(`Authorization header set (source: ${authSource})`);
   const refusedHint = hintForRefusal(conn, baseUrl);
   const endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
