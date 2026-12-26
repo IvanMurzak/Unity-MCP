@@ -103,8 +103,9 @@ export function probeTargets(
 }
 
 /** Fail as a usage error on a token that HTTP cannot carry: `fetch` would quote it in its error message. */
-export function requireSendableToken(out: CommandOutput, token: string | undefined): void {
+export function requireSendableToken(out: CommandOutput, token: string | undefined, spinner?: { stop(): unknown } | null): void {
   if (!isSendable(token)) {
+    spinner?.stop();
     out.fail(ExitCode.Usage, { code: 'USAGE', message: 'The token cannot be sent: it contains a line break or another character that is not allowed in an HTTP header.' });
   }
 }
@@ -185,7 +186,9 @@ export async function probeAndRenew(
 /** What a server answered, to be shown: some servers echo the token they were sent. */
 export function withoutToken(text: string, token: string | undefined): string {
   const sent = token?.trim(); // as `fetch` sends it
-  return sent ? text.split(sent).join('***') : text;
+  if (!sent) return text;
+  // In JSON text a quote or a backslash of the token is escaped.
+  return text.split(JSON.stringify(sent).slice(1, -1)).join('***').split(sent).join('***');
 }
 
 function httpFailure(baseUrl: string, httpStatus: number, serverText: string | undefined, token: string | undefined): ProbeFailure {

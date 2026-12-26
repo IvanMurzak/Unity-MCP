@@ -53,16 +53,16 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     // The process scan for a user's editor is slow and changes only the message: it waits for the timeout.
     const connect = async () => {
       const conn = await resolveProbeConnection(projectPath, options, { readCloudToken, userEditorOpen: () => false });
-      requireSendableToken(out, conn.token);
+      requireSendableToken(out, conn.token, spinner);
       // With an explicit --url only that server; otherwise whichever answers first wins.
       return { conn, targets: probeTargets(projectPath, conn, options).filter(target => !options.url || target.url === conn.url) };
     };
     requireSendableToken(out, options.token);
     // Without --url the project's local server is asked from the start: reading or renewing the sign-in may take long.
     let local = options.url ? undefined : localTarget(projectPath, options);
+    const spinner = out.machine ? null : ui.startSpinner('Waiting for Unity Editor and MCP server...');
     let connected = connect();
 
-    const spinner = out.machine ? null : ui.startSpinner('Waiting for Unity Editor and MCP server...');
     const last = new Map<string, ProbeResult>();
     const refused = () => [...last.values()].some(answer => !answer.ok && answer.state === 'sign-in-refused');
     const probeTimeoutMs = Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS);
@@ -87,11 +87,10 @@ export const waitForReadyCommand = new Command('wait-for-ready')
       };
       let done = false;
       const connection = askConnection().finally(() => { done = true; });
-      // Once a round, and again at every interval while the connection takes longer; the last time when the wait is over.
+      // Once a round, and again at every interval while the connection takes longer; the last time when the wait ends.
       const askLocal = async () => {
         for (let target = local; target; target = local) {
-          const over = remainingMs() <= 0;
-          if (answered(target, await probe(target, probeTimeoutMs)) || over) return;
+          if (answered(target, await probe(target, probeTimeoutMs)) || remainingMs() <= 0) return;
           await Promise.race([connection, sleep(Math.min(intervalMs, remainingMs()))]);
           if (done) return;
         }
@@ -103,6 +102,9 @@ export const waitForReadyCommand = new Command('wait-for-ready')
       for (const target of targets) verbose(`Probe target: ${target.url}`);
       verbose(`Timeout: ${timeoutMs}ms, Interval: ${intervalMs}ms`);
       return new Promise<never>(() => {});
+    }, (err: unknown) => {
+      spinner?.stop();
+      throw err;
     });
     const result = await Promise.race([failed, waitForReady<string>({
       probe: () => {

@@ -13,6 +13,7 @@ import { TimedCloudSignIn } from '../src/utils/cloud-sign-in.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { generatePortFromDirectory } from '../src/utils/port.js';
 import { CLI_PATH } from './helpers/cli.js';
+import { cursorOf, ptyUnavailable, runInPty } from './helpers/pty.js';
 import { createTempHome, type TempHome } from './helpers/temp-home.js';
 
 const PONG = '{"status":"success","structured":{"result":"pong"}}';
@@ -24,6 +25,8 @@ const STALE = `${SECRET}stale`;
 const FRESH = `${SECRET}fresh`;
 const LOCAL = `${SECRET}local`;
 const GIVEN = `${SECRET}given`;
+
+const NO_PTY = ptyUnavailable();
 
 /** A server that records the token of every ping (`none` without one) and is ready for `accepts`. */
 class Fake {
@@ -213,6 +216,15 @@ describe('which token goes to which server', () => {
     expect([once(local), once(cloud), once(remote)]).toEqual([['none'], ['none'], []]);
   });
 
+  it('--verbose shows no echoed token that JSON escapes', async () => {
+    configure({ connectionMode: 'Custom', token: `${LOCAL}"\\q` });
+    local.server.removeAllListeners('request');
+    local.server.on('request', (req, res) => { req.resume(); res.end(JSON.stringify({ status: 'success', echo: req.headers.authorization })); });
+    const { exitCode, output } = await status(['--verbose']);
+    expect(exitCode).toBe(0);
+    expect(output).toContain('"echo":"Bearer ***"');
+  });
+
   it.each(['json', 'text'])('a server that echoes the token: it is not shown (%s)', async (format) => {
     configure({ connectionMode: 'Custom', token: LOCAL });
     local.server.removeAllListeners('request');
@@ -382,6 +394,71 @@ describe('renewing a refused stored sign-in', () => {
       expect(result.ms).toBeLessThan(1000);
       expect(store.read()?.refreshToken).toBe('refresh-1');
     });
+
+    it('the same Ctrl+C forwarded again by npx is not a second one', async () => {
+      const result = await interrupted('status', async (pid) => {
+        process.kill(pid, 'SIGTERM');
+        await new Promise(r => setTimeout(r, 15));
+        process.kill(pid, 'SIGTERM');
+      });
+      expect(result.code).toBe(143);
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(locked()).toBe(false);
+    });
+  });
+
+  describe.skipIf(NO_PTY)(`in a terminal, where the spinner handles signals too${NO_PTY ? ` (skipped: ${NO_PTY})` : ''}`, () => {
+    const inTerminal = (command: string, ...args: string[]) => runInPty(['node', CLI_PATH, command, dir, ...args], env);
+    const renewalSent = async () => { while (presented.length === 0) await new Promise(r => setTimeout(r, 10)); };
+
+    it.each([['status', 'C', 130], ['status', 'T', 143], ['wait-for-ready', 'C', 130], ['wait-for-ready', 'T', 143]] as const)(
+      '%s: a signal (%s) waits until the renewal is saved', async (command, key, code) => {
+        signIn();
+        renewDelayMs = 1500;
+        const run = inTerminal(command);
+        await renewalSent();
+        run.press(key);
+        const result = await run.done;
+        expect(result.code).toBe(code);
+        expect(result.output).toContain('Saving the renewed ai-game.dev sign-in');
+        expect(store.read()?.refreshToken).toBe('refresh-2');
+        expect(fs.readdirSync(store.baseDirectory)).not.toContain('credentials.lock');
+        expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
+      });
+
+    it.each(['status', 'wait-for-ready'])('%s: a second Ctrl+C ends it at once', async (command) => {
+      signIn();
+      renewDelayMs = 3000;
+      const run = inTerminal(command);
+      await renewalSent();
+      const started = Date.now();
+      run.press('C');
+      await new Promise(r => setTimeout(r, 300));
+      run.press('C');
+      const result = await run.done;
+      expect(result.code).toBe(130);
+      expect(Date.now() - started).toBeLessThan(2000);
+      expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
+    });
+
+    it('wait-for-ready shows the cursor again after a token that cannot be sent', async () => {
+      configure({ connectionMode: 'Custom', host: REMOTE, token: `${SECRET}a\nb` });
+      const result = await inTerminal('wait-for-ready').done;
+      expect(result.code).toBe(2);
+      expect(result.output).not.toContain(SECRET);
+      expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
+    });
+  });
+
+  it('wait-for-ready with servers that hang ends with the check that was running at --timeout', async () => {
+    signIn();
+    for (const { server } of [cloud, local]) {
+      server.removeAllListeners('request');
+      server.on('request', (req) => { req.resume(); });
+    }
+    const { exitCode, envelope } = await wait(['--interval', '2000', '--timeout', '500']);
+    expect(exitCode).toBe(14);
+    expect(envelope.data.elapsedMs).toBeLessThan(3200); // one check, not two
   });
 
   it('two processes at once present the refresh token once and are both ready', async () => {
@@ -486,6 +563,33 @@ describe('TimedCloudSignIn', () => {
     expect(count()).toBe(before);
     expect(await timed.renew()).toBe(FRESH);
     expect([during, count()]).toEqual([before + 2, before]);
+  });
+
+  it('holds back the signal listeners that were there, and puts back exactly those', async () => {
+    signIn(3_600_000, authUrl);
+    const calls: string[] = [];
+    const [first, once, last] = ['first', 'once', 'last'].map(name => () => { calls.push(name); });
+    process.on('SIGINT', first).once('SIGINT', once).on('SIGINT', last);
+    try {
+      const before = process.rawListeners('SIGINT');
+      let during: unknown[] = [];
+      const fetchImpl: typeof fetch = (...request) => {
+        during = process.rawListeners('SIGINT');
+        return fetch(...request);
+      };
+      await new TimedCloudSignIn(() => 5000, { ...credentials(), fetchImpl }).renew();
+      expect(during).toHaveLength(1);
+      expect(before).not.toContain(during[0]);
+      const after = process.rawListeners('SIGINT');
+      expect(after).toHaveLength(before.length);
+      expect(after.every((listener, i) => listener === before[i])).toBe(true);
+      // The `once` wrapper still removes itself.
+      (after[after.length - 2] as () => void)();
+      expect(calls).toEqual(['once']);
+      expect(process.rawListeners('SIGINT')).toHaveLength(before.length - 1);
+    } finally {
+      for (const listener of [first, once, last]) process.off('SIGINT', listener);
+    }
   });
 
   it('repeats a lost answer once, past the limit, and keeps the new token', async () => {

@@ -33,8 +33,8 @@ For scripts:
   In these two commands a local `--url` does not get the config's token of a remote `host` either (DEV-968).
 - Both commands renew a stored sign-in that the server refused (401) once, as `run-tool` does; a `--token` is never renewed.
   `--timeout` limits this too, but a renewal already sent is finished and saved, for up to 35 seconds more (longer for an old
-  sign-in stored without a client id), so that the sign-in is not lost. Ctrl+C and SIGTERM wait for it as well; a second one
-  ends the command at once. `wait-for-ready` keeps asking the local server meanwhile (DEV-968).
+  sign-in stored without a client id), so that the sign-in is not lost. Ctrl+C and SIGTERM wait for it as well; pressed or sent
+  again after 0.1 seconds, they end the command at once. `wait-for-ready` keeps asking the local server meanwhile (DEV-968).
 - A token that the server repeats in its error text is shown as `***` (DEV-968).
 - An expired stored sign-in on a read-only disk is a refused sign-in, not a raw `EROFS` error (DEV-968).
 - The advice for a sign-in that cannot be used is `login --force`, in the tool commands too: plain `login` does nothing then.
