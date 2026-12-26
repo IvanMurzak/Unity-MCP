@@ -796,7 +796,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | 応答なし | `7` | `UNREACHABLE` |
 
 モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に一覧表示されます。[`dialog`](#dialog) を参照)。`--format json` では、
-`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason` (準備できていない場合)、`httpStatus` (エラーで応答した場合) が含まれます。
+`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason` (準備できていない場合)、`httpStatus` (応答したが準備できていない場合) が含まれます。`--timeout` は各チェックを制限します。すでに送信された ai-game.dev のサインイン更新は、最大 35 秒延長して先に保存されます。
 
 **出力例:**
 

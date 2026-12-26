@@ -1,13 +1,14 @@
 import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
-import { CLOUD_SERVER_URL } from './config.js';
+import { CLOUD_SERVER_URL, isCloudMode, readConfig, PLUGIN_DEFAULT_CONNECTION_MODE } from './config.js';
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import { isUnityProject, type EditorConnection } from './connection.js';
-import { refreshCloudAccessToken } from './cloud-credentials.js';
+import type { ConnectionOptions, EditorConnection } from './connection.js';
+import { type CloudCredentialProviderOptions, cloudTokenWithin, refreshCloudAccessToken } from './cloud-credentials.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
+import { isUnityProjectDir } from '../lib/open.js';
 
 export const PING_ENDPOINT = '/api/system-tools/ping';
 
@@ -47,10 +48,29 @@ export interface ProbeTarget {
 
 const TIMED_OUT = 'timed out';
 
+/**
+ * The token for the project's local server when the connection is `conn`. The token of a remote server or the ai-game.dev
+ * sign-in is not for whatever listens on localhost: the project's own local token is used then. A `--token` without
+ * `--url` in Cloud mode names no server, and a local one the user started with it answers only to it.
+ */
+function localToken(projectPath: string, conn: Pick<EditorConnection, 'url' | 'token'>, options: Pick<ConnectionOptions, 'url' | 'token'>): string | undefined {
+  if (isLoopbackUrl(conn.url)) return conn.token;
+  const config = readConfig(projectPath);
+  const cloud = isCloudMode({ connectionMode: config?.connectionMode ?? PLUGIN_DEFAULT_CONNECTION_MODE });
+  if (cloud && options.token !== undefined && options.url === undefined) return options.token;
+  // The config's token belongs to its `host`.
+  const token = config?.host && !isLoopbackUrl(config.host) ? undefined : config?.token;
+  return isSendable(token) ? token : undefined;
+}
+
 /** The project's servers, the local one first. The commands that call tools use the one at `conn.url`. */
-export function probeTargets(projectPath: string, conn: Pick<EditorConnection, 'url' | 'token' | 'localFallback'>): ProbeTarget[] {
+export function probeTargets(
+  projectPath: string,
+  conn: Pick<EditorConnection, 'url' | 'token' | 'localFallback'>,
+  options: Pick<ConnectionOptions, 'url' | 'token'> = {},
+): ProbeTarget[] {
   const localUrl = `http://localhost:${generatePortFromDirectory(projectPath)}`;
-  const targets: ProbeTarget[] = [{ kind: 'local', url: localUrl, token: conn.token }];
+  const targets: ProbeTarget[] = [{ kind: 'local', url: localUrl, token: localToken(projectPath, conn, options) }];
   // Cloud mode without a sign-in: the connection fell back to the local server, whose token is not for ai-game.dev.
   if (conn.localFallback) targets.push({ kind: 'config', url: CLOUD_SERVER_URL, token: undefined });
   else if (conn.url !== localUrl) targets.push({ kind: 'config', url: conn.url, token: conn.token });
@@ -59,10 +79,17 @@ export function probeTargets(projectPath: string, conn: Pick<EditorConnection, '
 
 /** Fail as a usage error on a token that HTTP cannot carry: `fetch` would quote it in its error message. */
 export function requireSendableToken(out: CommandOutput, token: string | undefined): void {
+  if (!isSendable(token)) {
+    out.fail(ExitCode.Usage, { code: 'USAGE', message: 'The token cannot be sent: it contains a line break or another character that is not allowed in an HTTP header.' });
+  }
+}
+
+function isSendable(token: string | undefined): boolean {
   try {
     new Headers(probeHeaders(token));
+    return true;
   } catch {
-    out.fail(ExitCode.Usage, { code: 'USAGE', message: 'The token cannot be sent: it contains a line break or another character that is not allowed in an HTTP header.' });
+    return false;
   }
 }
 
@@ -114,18 +141,19 @@ export async function probe({ url: baseUrl, token }: Pick<ProbeTarget, 'url' | '
 
 /**
  * A prober that treats a stored ai-game.dev sign-in as the tool commands do: when the server answers 401 to it, renew it
- * once and ask again.
+ * once and ask again. `renewalMs`: the time left for that (see `cloudTokenWithin`); without a new token the 401 stands.
  */
 export function createProber(
   timeoutMs: number,
-  refreshToken: () => Promise<string | undefined> = refreshCloudAccessToken,
+  renewalMs: () => number,
+  credentials?: CloudCredentialProviderOptions,
 ): (target: ProbeTarget, conn: Pick<EditorConnection, 'url' | 'tokenFromCloudStore'>) => Promise<ProbeResult> {
   let renewed = false;
   return async (target, conn) => {
     const result = await probe(target, timeoutMs);
     if (result.ok || result.httpStatus !== 401 || renewed || !conn.tokenFromCloudStore || target.url !== conn.url) return result;
     renewed = true;
-    const token = await refreshToken();
+    const token = await cloudTokenWithin(refreshCloudAccessToken, renewalMs(), credentials);
     return token ? probe({ url: target.url, token }, timeoutMs) : result;
   };
 }
@@ -185,7 +213,7 @@ function howToOpen(baseUrl: string, conn: FailedConnection, projectPath: string,
   // An editor opened now dials ai-game.dev, not this server.
   if (conn.localFallback) return NOT_SIGNED_IN;
   // `open --url` switches the editor to a local server only. With --url the folder may be no project at all.
-  if (!isUnityProject(projectPath) || (conn.overrideUrl !== undefined && !isLoopbackUrl(baseUrl))) {
+  if (!isUnityProjectDir(projectPath) || (conn.overrideUrl !== undefined && !isLoopbackUrl(baseUrl))) {
     return 'Open the project in Unity and connect it to this server in Window > AI Game Dev.';
   }
   return `Open it with \`unity-mcp-cli open "${projectPath}"${conn.overrideUrl !== undefined ? ` --url ${baseUrl}` : ''} --keep-connected`

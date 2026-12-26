@@ -795,7 +795,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | 无响应 | `7` | `UNREACHABLE` |
 
 模态对话框阻塞编辑器时退出码为 `18`（对话框会列在输出中；参见 [`dialog`](#dialog)）。使用 `--format json` 时，
-`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（以错误响应时）。
+`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（有响应但未就绪时）。`--timeout` 限制每次检查的时间；已发送的 ai-game.dev 登录续期会先保存，最多再等 35 秒。
 
 **输出示例：**
 
