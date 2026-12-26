@@ -367,10 +367,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     }
                 }
 
-                UpdateTokenDisplay();
-                UpdateRevokeButtonVisibility();
-                UpdateCloudAuthState();
-
                 // Disconnect if currently in Cloud mode
                 if (UnityMcpPluginEditor.ConnectionMode == ConnectionMode.Cloud
                     && UnityMcpPluginEditor.Instance.HasMcpPluginInstance)
@@ -458,23 +454,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             RefreshAuthFlowUi(); // render pre-window state (e.g. an auto flow already in flight, or the carousel status)
 
-            async Task AuthorizeThenRefreshUiAsync()
-            {
-                // NOTE (d1): DeviceAuthFlowState.Authorized means the DEVICE GRANT was approved —
-                // the service completes the F1 login commit (agent family → exchange → plugin
-                // family), reloads the provider, and reconnects (KeepConnected intent respected)
-                // before this await returns Committed.
-                await AssistedReauthService.AuthorizeAsync();
-
-                await com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.RunAsyncThroughModalWindows(() =>
-                {
-                    UpdateTokenDisplay();
-                    UpdateRevokeButtonVisibility();
-                    UpdateCloudAuthState();
-                    Repaint();
-                });
-            }
-
             _startAuthorizeAction = () =>
             {
                 // Click while the flow is running = cancel (unchanged UX).
@@ -483,7 +462,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                     AssistedReauthService.CancelFlow();
                     return;
                 }
-                _ = AuthorizeThenRefreshUiAsync();
+                // The service commits the sign-in, reloads the provider and reconnects (KeepConnected
+                // intent respected); its events refresh this window.
+                _ = AssistedReauthService.AuthorizeAsync();
             };
 
             btnAuthorize.RegisterCallback<ClickEvent>(_ => _startAuthorizeAction?.Invoke());
