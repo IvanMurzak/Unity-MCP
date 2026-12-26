@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import re
@@ -8,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 COMMANDS = Path(__file__).resolve().parents[1]
@@ -463,6 +465,28 @@ gitTagIgnore: ''
             'githubReleaseAssetName': 'com.ivanmurzak.unity.mcp.particlesystem-',
             'gitTagIgnore': '',
         })
+
+    def test_route_metadata_survives_server_and_network_errors(self):
+        def http_error(code):
+            return urllib.error.HTTPError('https://example.invalid', code, 'Backend.max_conn reached', {}, None)
+
+        failures = [http_error(503), http_error(429), urllib.error.URLError('reset'), http.client.IncompleteRead(b'')]
+        with patch.object(release.time, 'sleep') as sleep, patch('builtins.print'):
+            with patch.object(release.urllib.request, 'urlopen',
+                              side_effect=[*failures, io.BytesIO(b'trackingMode: githubRelease')]):
+                self.assertEqual({'trackingMode': 'githubRelease'}, release.openupm_metadata('any'))
+            self.assertEqual(list(release.RETRY_PAUSES), [call.args[0] for call in sleep.call_args_list])
+            # An outage that outlasts every pause still fails the release.
+            attempts = len(release.RETRY_PAUSES) + 1
+            with patch.object(release.urllib.request, 'urlopen', side_effect=[http_error(503)] * attempts) as get:
+                with self.assertRaisesRegex(RuntimeError, 'any.yml: HTTP Error 503'):
+                    release.openupm_metadata('any')
+            self.assertEqual(attempts, get.call_count)
+            # A missing registration is an answer, not an outage.
+            with patch.object(release.urllib.request, 'urlopen', side_effect=[http_error(404)]) as get:
+                with self.assertRaisesRegex(RuntimeError, '404'):
+                    release.openupm_metadata('any')
+            self.assertEqual(1, get.call_count)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
