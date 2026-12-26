@@ -9,6 +9,11 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — do not repeat C# after an ambiguous failure
+
+`exec` no longer repeats user code because an error mentions a pending script reload. It preserves the final failure,
+while keeping the explicit tool-not-found fallback for older plugins and the credential of the server that answered.
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.
