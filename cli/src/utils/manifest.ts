@@ -337,12 +337,17 @@ export function addPackageToManifest(
     modified = true;
   }
 
-  // --- Find or create the OpenUPM registry
+  // Registry names are display labels; the URL determines where UPM fetches packages.
   let openUpmRegistry = manifest.scopedRegistries.find(
-    (r) => r.name === REGISTRY_NAME
+    (r) => r.url?.replace(/\/+$/, '').toLowerCase() === REGISTRY_URL
   );
 
   if (!openUpmRegistry) {
+    if (manifest.scopedRegistries.some((r) => r.name === REGISTRY_NAME)) {
+      throw new Error(
+        `Scoped registry '${REGISTRY_NAME}' points to a different URL. Configure ${REGISTRY_URL} before installing OpenUPM packages.`,
+      );
+    }
     openUpmRegistry = {
       name: REGISTRY_NAME,
       url: REGISTRY_URL,

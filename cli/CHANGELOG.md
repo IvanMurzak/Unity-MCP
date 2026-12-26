@@ -9,6 +9,11 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — reuse OpenUPM registries by URL
+
+Package installation reuses an existing OpenUPM registry even when its display name differs. A default registry name
+pointing to another server is reported as a conflict without changing the manifest, rather than routing packages there.
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.

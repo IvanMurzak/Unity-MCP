@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- The installer and extension panel identify OpenUPM registries by URL, preserving custom display names and rejecting
+  a conflicting registry name before changing the manifest.
 - `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non
   empty YAML buffer" or "A meta data file (.meta) exists but its asset can't be found" (DEV-971).
 
