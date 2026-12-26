@@ -1002,7 +1002,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | لا إجابة | `7` | `UNREACHABLE` |
 
 يخرج بالرمز `18` عندما تحجب نافذة مشروطة المحرر (تُسرد في المخرجات؛ راجع [`dialog`](#dialog)). مع `--format json`
-يحتوي كل عنصر في `data.servers` على `kind` و`url` و`ok` و`reachable` (أجاب الخادم) و`state` و`reason` و`httpStatus`.
+يحتوي كل عنصر في `data.servers` على `kind` و`url` و`ok` و`reachable` (أجاب الخادم) و`state` و`reason` (إذا لم يكن جاهزًا) و`httpStatus` (إذا أجاب بخطأ).
 
 **مثال على المخرجات:**
 

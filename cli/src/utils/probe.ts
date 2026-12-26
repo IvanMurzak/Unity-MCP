@@ -4,7 +4,8 @@ import { CLOUD_SERVER_URL } from './config.js';
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import type { EditorConnection } from './connection.js';
+import { isUnityProject, type EditorConnection } from './connection.js';
+import { refreshCloudAccessToken } from './cloud-credentials.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
 
@@ -92,7 +93,7 @@ export async function probe({ url: baseUrl, token }: Pick<ProbeTarget, 'url' | '
     try { data = JSON.parse(text); } catch { data = text; }
     if (response.ok) {
       // Another web server on this URL also answers 200: only the tool's own answer means an editor.
-      if (typeof data === 'object' && data !== null && (data as { status?: unknown }).status !== 'error') return { ok: true, baseUrl, data };
+      if ((data as { status?: unknown } | null)?.status === 'success') return { ok: true, baseUrl, data };
       verbose(`[${baseUrl}] HTTP ${httpStatus} without a ping answer`);
       return { ok: false, baseUrl, state: 'server-error', reason: `HTTP ${httpStatus} without a ping answer`, httpStatus };
     }
@@ -109,6 +110,24 @@ export async function probe({ url: baseUrl, token }: Pick<ProbeTarget, 'url' | '
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A prober that treats a stored ai-game.dev sign-in as the tool commands do: when the server answers 401 to it, renew it
+ * once and ask again.
+ */
+export function createProber(
+  timeoutMs: number,
+  refreshToken: () => Promise<string | undefined> = refreshCloudAccessToken,
+): (target: ProbeTarget, conn: Pick<EditorConnection, 'url' | 'tokenFromCloudStore'>) => Promise<ProbeResult> {
+  let renewed = false;
+  return async (target, conn) => {
+    const result = await probe(target, timeoutMs);
+    if (result.ok || result.httpStatus !== 401 || renewed || !conn.tokenFromCloudStore || target.url !== conn.url) return result;
+    renewed = true;
+    const token = await refreshToken();
+    return token ? probe({ url: target.url, token }, timeoutMs) : result;
+  };
 }
 
 function httpFailure(baseUrl: string, httpStatus: number, serverText: string | undefined): ProbeFailure {
@@ -158,17 +177,19 @@ export interface ProbeFailureReport {
 
 type FailedConnection = Pick<EditorConnection, 'localFallback' | 'overrideUrl' | 'signInRequired'>;
 
+const NOT_SIGNED_IN = 'The project is in Cloud mode and this machine is not signed in to ai-game.dev: run `unity-mcp-cli login` to use '
+  + 'the cloud. Until then the tool commands use this local server.';
+
 /** How to get an editor connected to `baseUrl` when none runs; `startServer`: the editor has to start that server too. */
-function howToOpen(baseUrl: string, conn: FailedConnection, startServer: boolean): string {
-  if (conn.localFallback) {
-    // An editor opened now dials ai-game.dev (Cloud mode); only the commands that start one themselves use this server.
-    return 'The project is in Cloud mode and this machine is not signed in to ai-game.dev: run `unity-mcp-cli login` to use the cloud, '
-      + 'or call a tool (`tools`, `run-tool`, `exec`): it starts a headless editor on this local server.';
+function howToOpen(baseUrl: string, conn: FailedConnection, projectPath: string, startServer: boolean): string {
+  // An editor opened now dials ai-game.dev, not this server.
+  if (conn.localFallback) return NOT_SIGNED_IN;
+  // `open --url` switches the editor to a local server only. With --url the folder may be no project at all.
+  if (!isUnityProject(projectPath) || (conn.overrideUrl !== undefined && !isLoopbackUrl(baseUrl))) {
+    return 'Open the project in Unity and connect it to this server in Window > AI Game Dev.';
   }
-  const explicit = conn.overrideUrl !== undefined && baseUrl !== CLOUD_SERVER_URL;
-  // `open --url` switches the editor to a local server only; a remote one is set in the window.
-  if (explicit && !isLoopbackUrl(baseUrl)) return 'Open the project in Unity and connect it to this server in Window > AI Game Dev.';
-  return `Open it with \`unity-mcp-cli open${explicit ? ` --url ${baseUrl}` : ''} --keep-connected${startServer ? ' --start-server true' : ''}\`.`;
+  return `Open it with \`unity-mcp-cli open "${projectPath}"${conn.overrideUrl !== undefined ? ` --url ${baseUrl}` : ''} --keep-connected`
+    + `${startServer ? ' --start-server true' : ''}\`.`;
 }
 
 /**
@@ -179,6 +200,7 @@ export function describeProbeFailure(
   failure: ProbeFailure,
   conn: FailedConnection,
   proc: Pick<UnityProcess, 'commandLine'> | null,
+  projectPath: string,
 ): ProbeFailureReport {
   const { baseUrl, state, reason, httpStatus } = failure;
   const answer = `${reason}${quotedServerText(failure.serverText)}`;
@@ -190,8 +212,9 @@ export function describeProbeFailure(
   const openAdvice = proc
     ? isBatchModeEditor(proc.commandLine)
       ? 'Unity is running this project in batch mode: a headless editor may still be starting; a build or a test run never connects.'
+        + (conn.localFallback ? ` ${NOT_SIGNED_IN}` : '')
       : undefined
-    : `Unity is not running with this project. ${howToOpen(baseUrl, conn, state === 'unreachable')}`;
+    : `Unity is not running with this project. ${howToOpen(baseUrl, conn, projectPath, state === 'unreachable')}`;
 
   switch (state) {
     case 'no-editor':
@@ -205,7 +228,7 @@ export function describeProbeFailure(
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
         + (conn.signInRequired
           ?? (baseUrl === CLOUD_SERVER_URL
-            ? 'Run `unity-mcp-cli login --force`. If you pass a token yourself with --token, check it.'
+            ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));
     case 'server-error':
       return report(ExitCode.Unreachable, 'SERVER_ERROR',

@@ -190,7 +190,8 @@ export interface EditorConnection {
   signInRequired?: string;
 }
 
-export const SIGNED_IN_BUT_UNUSABLE_MESSAGE = signedInButUnusableMessage('unity-mcp-cli');
+// Plain `login` answers "Already signed in" while the credential file exists.
+export const SIGNED_IN_BUT_UNUSABLE_MESSAGE = signedInButUnusableMessage('unity-mcp-cli').replace('`unity-mcp-cli login`', '`unity-mcp-cli login --force`');
 
 export const USER_EDITOR_IN_CLOUD_MESSAGE = 'The project is open in a Unity Editor connected to ai-game.dev (Cloud mode), and you are not signed in. '
   + 'Run `unity-mcp-cli login`, or switch the editor\'s connection to Custom (a local server), or pass --url.';

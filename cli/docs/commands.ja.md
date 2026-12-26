@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | いいえ | ポーリング間隔 (ミリ秒) (デフォルト: 3000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。 タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。
+準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。
 
 **例 — デフォルトのタイムアウト (120 秒) で待つ:**
 
@@ -796,7 +796,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | 応答なし | `7` | `UNREACHABLE` |
 
 モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に一覧表示されます。[`dialog`](#dialog) を参照)。`--format json` では、
-`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason`、`httpStatus` が含まれます。
+`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason` (準備できていない場合)、`httpStatus` (エラーで応答した場合) が含まれます。
 
 **出力例:**
 

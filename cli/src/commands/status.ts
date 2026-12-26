@@ -3,7 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
 import { findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
-import { describeProbeFailure, probe, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import { createProber, describeProbeFailure, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
@@ -70,6 +70,7 @@ export const statusCommand = new Command('status')
     }
 
     // 3. The local server, then the config-resolved one (if different from local)
+    const probe = createProber(timeoutMs);
     const probed: { target: ProbeTarget; result: ProbeResult }[] = [];
     for (const target of probeTargets(projectPath, conn)) {
       let spinner: ReturnType<typeof ui.startSpinner> | null = null;
@@ -78,7 +79,7 @@ export const statusCommand = new Command('status')
         ui.label('URL', target.url);
         spinner = ui.startSpinner(`Probing ${target.url}...`);
       }
-      const result = await probe(target, timeoutMs);
+      const result = await probe(target, conn);
       probed.push({ target, result });
       if (result.ok) {
         spinner?.success('Connected');
@@ -113,7 +114,7 @@ export const statusCommand = new Command('status')
       out.succeed(data);
       process.exit(ExitCode.Success);
     }
-    const { exitCode, error } = describeProbeFailure(used, conn, proc);
+    const { exitCode, error } = describeProbeFailure(used, conn, proc, projectPath);
     let hint: string | undefined;
     if (used.state === 'no-editor' || used.state === 'unreachable') {
       if (proc) hint = 'Wait for it with `unity-mcp-cli wait-for-ready`.';

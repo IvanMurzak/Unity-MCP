@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
-import { describeProbeFailure, probe, probeServerData, probeTargets, requireSendableToken, type ProbeResult } from '../utils/probe.js';
+import { createProber, describeProbeFailure, probeServerData, probeTargets, requireSendableToken, type ProbeResult } from '../utils/probe.js';
 import { findUnityProcess } from '../utils/unity-process.js';
 import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -33,10 +33,14 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('wait-for-ready', parseFormat(options.format));
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
-    const conn = await resolveEditorConnection(projectPath, options);
-    requireSendableToken(out, conn.token);
-    // With an explicit --url only that server; otherwise whichever answers first wins.
-    const targets = probeTargets(projectPath, conn).filter(target => !options.url || target.url === conn.url);
+    // The process scan for a user's editor is slow and changes only the message: it waits for the timeout.
+    const connect = async () => {
+      const conn = await resolveEditorConnection(projectPath, options, { userEditorOpen: () => false });
+      requireSendableToken(out, conn.token);
+      // With an explicit --url only that server; otherwise whichever answers first wins.
+      return { conn, targets: probeTargets(projectPath, conn).filter(target => !options.url || target.url === conn.url) };
+    };
+    let { conn, targets } = await connect();
 
     const timeoutMs = parseInt(options.timeout ?? '120000', 10);
     const intervalMs = parseInt(options.interval ?? '3000', 10);
@@ -57,18 +61,25 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     const startTime = Date.now();
     const last = new Map<string, ProbeResult>();
     // Unlike the library's `waitForReady`, a refused sign-in is not "ready": tools cannot be called.
+    const probe = createProber(Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS));
     const probeAll = () => new Promise<string | undefined>(resolve => {
       void Promise.all(targets.map(async target => {
-        const result = await probe(target, Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS));
+        const result = await probe(target, conn);
         last.set(target.url, result);
         if (result.ok) resolve(target.url);
       })).then(() => resolve(undefined));
     });
     const result = await waitForReady<string>({
-      probe: () => {
+      probe: async () => {
         const remaining = Math.ceil((timeoutMs - (Date.now() - startTime)) / 1000);
         out.progress(`Waiting for Unity Editor and MCP server (${remaining}s remaining)`);
         if (spinner) spinner.text = `Waiting for Unity Editor and MCP server... (${remaining}s remaining)`;
+        // A sign-in or a token saved during the wait is used from the next round on.
+        const refused = targets.some(target => {
+          const answer = last.get(target.url);
+          return answer?.ok === false && answer.state === 'sign-in-refused';
+        });
+        if (refused) ({ conn, targets } = await connect());
         return probeAll();
       },
       timeoutMs,
@@ -84,9 +95,10 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     spinner?.stop();
     const data = { elapsedMs, ready: false, servers: targets.map(target => probeServerData(target, last.get(target.url)!)) };
     await failIfAwaitingInput(out, projectPath, ExitCode.Timeout, data);
-    // Without a sign-in the server depends on whether a user's editor is open, and it may have opened during the wait.
-    const used = conn.localFallback ? await resolveEditorConnection(projectPath, options) : conn;
+    // Without a sign-in, an editor the user has open is reached only through the cloud.
+    const now = conn.localFallback ? await resolveEditorConnection(projectPath, options) : conn;
+    const used = now.signInRequired ? now : conn;
     const answer = last.get(used.url);
-    const reason = answer && !answer.ok ? ` ${describeProbeFailure(answer, used, findUnityProcess(projectPath)).error.message}` : '';
+    const reason = answer && !answer.ok ? ` ${describeProbeFailure(answer, used, findUnityProcess(projectPath), projectPath).error.message}` : '';
     out.fail(ExitCode.Timeout, { code: 'TIMEOUT', message: `Timed out after ${(timeoutMs / 1000).toFixed(1)}s waiting for MCP server.${reason}` }, data);
   });

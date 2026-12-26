@@ -4,7 +4,7 @@ import * as path from 'path';
 import http from 'http';
 import type { AddressInfo } from 'net';
 import { spawn } from 'child_process';
-import { describeProbeFailure, probe, probeServerData, probeTargets, type ProbeFailure } from '../src/utils/probe.js';
+import { createProber, describeProbeFailure as describeFailure, probe, probeServerData, probeTargets, type ProbeFailure } from '../src/utils/probe.js';
 import { CLOUD_SERVER_URL } from '../src/utils/config.js';
 import { SIGNED_IN_BUT_UNUSABLE_MESSAGE } from '../src/utils/connection.js';
 import { generatePortFromDirectory } from '../src/utils/port.js';
@@ -17,6 +17,10 @@ const PONG = '{"status":"success","structured":{"result":"pong"}}';
 const WINDOW = { commandLine: '/opt/Unity/Editor/Unity -projectPath /p' };
 const BATCH = { commandLine: '/opt/Unity/Editor/Unity -batchmode -projectPath /p' };
 const CUSTOM = { localFallback: false, overrideUrl: undefined };
+/** The advice for the temp home, made a Unity project, or for `projectPath`. */
+const describeProbeFailure = (
+  failed: ProbeFailure, conn: Parameters<typeof describeFailure>[1], proc: { commandLine: string } | null, projectPath = home.dir,
+): ReturnType<typeof describeFailure> => describeFailure(failed, conn, proc, projectPath);
 const json = (error: string): string => JSON.stringify({ error });
 
 /** What the stub answers next. */
@@ -41,6 +45,7 @@ const stub = (reply: () => [number, string]): http.Server => http.createServer((
 
 beforeAll(async () => {
   home = createTempHome();
+  fs.mkdirSync(path.join(home.dir, 'Assets'));
   server = stub(() => answer);
   url = await listen(server);
   deadUrl = `http://127.0.0.1:${await closedPort()}`;
@@ -117,7 +122,7 @@ describe('probe: why the ping failed', () => {
     expect((await failure(status, '')).state).toBe('sign-in-refused');
   });
 
-  it.each([['a web page', '<html></html>'], ['an empty body', ''], ['an error status', '{"status":"error"}']])(
+  it.each([['a web page', '<html></html>'], ['an empty body', ''], ['an error status', '{"status":"error"}'], ['another API', json('no such route')], ['an empty object', '{}'], ['null', 'null']])(
     'HTTP 200 with %s is not a connected editor', async (_name, body) => {
       expect(await failure(200, body)).toMatchObject({ state: 'server-error', httpStatus: 200 });
     });
@@ -159,6 +164,39 @@ describe('probeTargets', () => {
   });
 });
 
+describe('createProber', () => {
+  it('renews a stored sign-in once on a 401, only for the server of the connection', async () => {
+    const asked: (string | undefined)[] = [];
+    const secured = http.createServer((req, res) => {
+      asked.push(req.headers.authorization);
+      const ok = req.headers.authorization === 'Bearer fresh';
+      res.writeHead(ok ? 200 : 401);
+      res.end(ok ? PONG : '');
+    });
+    const securedUrl = await listen(secured);
+    const target = { kind: 'config', url: securedUrl, token: 'stale' } as const;
+    let refreshes = 0;
+    const prober = (fresh: string | undefined) => createProber(5000, async () => { refreshes++; return fresh; });
+    try {
+      expect(await prober('fresh')(target, { url: securedUrl, tokenFromCloudStore: true })).toMatchObject({ ok: true });
+      expect(asked).toEqual(['Bearer stale', 'Bearer fresh']);
+      expect(refreshes).toBe(1);
+
+      refreshes = 0;
+      const dead = prober('still-refused');
+      for (let i = 0; i < 3; i++) expect(await dead(target, { url: securedUrl, tokenFromCloudStore: true })).toMatchObject({ state: 'sign-in-refused' });
+      expect(refreshes).toBe(1);
+
+      refreshes = 0;
+      expect(await prober('fresh')(target, { url: securedUrl, tokenFromCloudStore: false })).toMatchObject({ state: 'sign-in-refused' });
+      expect(await prober('fresh')(target, { url: 'https://elsewhere', tokenFromCloudStore: true })).toMatchObject({ state: 'sign-in-refused' });
+      expect(refreshes).toBe(0);
+    } finally {
+      await new Promise((r) => secured.close(r));
+    }
+  });
+});
+
 describe('describeProbeFailure', () => {
   it('a refused sign-in: the login command only for ai-game.dev', async () => {
     const refused = await failure(401, json('invalid_token'));
@@ -171,6 +209,7 @@ describe('describeProbeFailure', () => {
     expect(describeProbeFailure(cloud, CUSTOM, null).error.message).toContain('`unity-mcp-cli login --force`');
     expect(describeProbeFailure(cloud, { ...CUSTOM, signInRequired: SIGNED_IN_BUT_UNUSABLE_MESSAGE }, null).error.message)
       .toContain(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
+    expect(SIGNED_IN_BUT_UNUSABLE_MESSAGE).toContain('`unity-mcp-cli login --force`');
   });
 
   it('quotes the server text, never an HTML page', async () => {
@@ -186,7 +225,7 @@ describe('describeProbeFailure', () => {
   it('no editor: says whether Unity runs with the project', async () => {
     const noEditor = await failure(503, json(NO_EDITOR));
     const message = (proc: { commandLine: string } | null): string => describeProbeFailure(noEditor, CUSTOM, proc).error.message;
-    expect(message(null)).toContain('Unity is not running with this project. Open it with `unity-mcp-cli open --keep-connected`');
+    expect(message(null)).toContain('Unity is not running with this project. Open it with `unity-mcp-cli open "' + home.dir + '" --keep-connected`');
     expect(message(WINDOW)).toContain('Unity is running with this project: check in Window > AI Game Dev');
     expect(message(BATCH)).toContain('batch mode');
   });
@@ -195,12 +234,15 @@ describe('describeProbeFailure', () => {
     const dead = await failureAt(deadUrl);
     const message = (conn: Parameters<typeof describeProbeFailure>[1], proc: { commandLine: string } | null = null, failed = dead): string =>
       describeProbeFailure(failed, conn, proc).error.message;
-    expect(message(CUSTOM)).toContain('`unity-mcp-cli open --keep-connected --start-server true`');
+    expect(message(CUSTOM)).toContain(`\`unity-mcp-cli open "${home.dir}" --keep-connected --start-server true\``);
     expect(message(CUSTOM, WINDOW)).toContain('press Start');
-    expect(message({ ...CUSTOM, overrideUrl: deadUrl })).toContain(`\`unity-mcp-cli open --url ${deadUrl} --keep-connected --start-server true\``);
+    expect(message({ ...CUSTOM, overrideUrl: deadUrl })).toContain(`\`unity-mcp-cli open "${home.dir}" --url ${deadUrl} --keep-connected --start-server true\``);
     // `open` would dial ai-game.dev, not this server.
     expect(message({ localFallback: true, overrideUrl: deadUrl })).toContain('`unity-mcp-cli login`');
     expect(message({ localFallback: true, overrideUrl: deadUrl })).not.toContain('unity-mcp-cli open');
+    expect(message({ localFallback: true, overrideUrl: deadUrl }, BATCH)).toContain('`unity-mcp-cli login`');
+    // With --url the folder may be no Unity project: `open` would refuse it.
+    expect(describeProbeFailure(dead, { ...CUSTOM, overrideUrl: deadUrl }, null, '/no/project').error.message).not.toContain('unity-mcp-cli open');
     expect(message(CUSTOM, null, { ...dead, baseUrl: 'https://mcp.example.com' })).toContain('Check the URL and your network connection');
     expect(message(CUSTOM, null, { ...dead, reason: 'timed out' })).toContain('did not answer in time');
   });
@@ -287,5 +329,25 @@ describe('status / wait-for-ready with a server that answers an error', () => {
     expect(envelope.errors[0].message).toContain(text);
     expect(envelope.data).toMatchObject({ ready: false, servers: [{ kind: 'config', url, reachable: true, state }] });
     expect(envelope.data.elapsedMs).toBeGreaterThanOrEqual(800);
+  });
+
+  it('wait-for-ready uses a token saved during the wait', async () => {
+    const secured = http.createServer((req, res) => {
+      const ok = req.headers.authorization === 'Bearer new';
+      if (!ok) save('new'); // the user fixes the token after the first refusal
+      res.writeHead(ok ? 200 : 401);
+      res.end(ok ? PONG : '');
+    });
+    const host = await listen(secured);
+    const dir = project('Token', { connectionMode: 'Custom', host, token: 'old' });
+    const save = (token: string): void =>
+      fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'), JSON.stringify({ connectionMode: 'Custom', host, token }));
+    try {
+      const { stdout, exitCode } = await runCli(['wait-for-ready', dir, '--timeout', '10000', '--interval', '300', '--format', 'json']);
+      expect(exitCode).toBe(0);
+      expect(JSON.parse(stdout).data).toMatchObject({ baseUrl: host, ready: true });
+    } finally {
+      await new Promise((r) => secured.close(r));
+    }
   });
 });

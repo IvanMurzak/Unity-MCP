@@ -798,7 +798,8 @@ those of the server the project's connection uses:
 | `unreachable` | No answer | `7` | `UNREACHABLE` |
 
 Exits `18` when a modal dialog blocks the editor (listed in the output; see [`dialog`](#dialog)). With `--format json`,
-each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`, `reason` and `httpStatus`.
+each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`,
+`reason` (when it is not ready) and `httpStatus` (when it answered with an error).
 
 **Example output:**
 

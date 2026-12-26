@@ -796,7 +796,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | कोई उत्तर नहीं | `7` | `UNREACHABLE` |
 
 जब कोई मोडल डायलॉग एडिटर को अवरुद्ध करता है तो `18` पर बाहर निकलता है (वह आउटपुट में सूचीबद्ध होता है; देखें [`dialog`](#dialog))। `--format json` के साथ
-`data.servers` की हर प्रविष्टि में `kind`, `url`, `ok`, `reachable` (सर्वर ने उत्तर दिया), `state`, `reason` और `httpStatus` होते हैं।
+`data.servers` की हर प्रविष्टि में `kind`, `url`, `ok`, `reachable` (सर्वर ने उत्तर दिया), `state`, `reason` (तैयार न होने पर) और `httpStatus` (एरर के साथ उत्तर देने पर) होते हैं।
 
 **उदाहरण आउटपुट:**
 

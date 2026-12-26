@@ -796,7 +796,7 @@ los del servidor que usa la conexión del proyecto:
 | `unreachable` | Sin respuesta | `7` | `UNREACHABLE` |
 
 Sale con `18` cuando un diálogo modal bloquea el editor (listado en la salida; consulta [`dialog`](#dialog)). Con `--format json`,
-cada entrada de `data.servers` tiene `kind`, `url`, `ok`, `reachable` (el servidor respondió), `state`, `reason` y `httpStatus`.
+cada entrada de `data.servers` tiene `kind`, `url`, `ok`, `reachable` (el servidor respondió), `state`, `reason` (si no está listo) y `httpStatus` (si respondió con un error).
 
 **Ejemplo de salida:**
 
