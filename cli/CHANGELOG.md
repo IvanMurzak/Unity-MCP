@@ -9,6 +9,11 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — bound compile requests by the remaining timeout
+
+`compile` applies its remaining overall timeout to every refresh/status request, legacy tool-name fallback and polling
+sleep. It cancels timed-out calls and rejects late successful answers while retaining server-specific credentials.
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.
