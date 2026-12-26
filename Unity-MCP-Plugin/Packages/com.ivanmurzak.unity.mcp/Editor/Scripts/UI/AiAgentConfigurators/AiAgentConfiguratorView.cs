@@ -187,6 +187,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             SetAgentName(_configurator.AgentName);
             SetAgentIcon();
+            SetupOpenButton();
             SetupHeaderLinks();
             SetupSignInChip();
             BuildTransportSections();
@@ -220,6 +221,25 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             agentIcon.style.backgroundImage = icon == null ? null : new StyleBackground(icon);
             agentIcon.style.display = icon == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        private void SetupOpenButton()
+        {
+            var button = Root!.Q<Button>("btnOpenAgent");
+            if (button == null) return;
+            button.style.display = AgentLauncher.CanLaunch(AgentId) ? DisplayStyle.Flex : DisplayStyle.None;
+            button.text = "Open " + AgentName;
+            button.tooltip = "Open " + AgentName + " in this Unity project's folder.";
+            button.clicked += async () =>
+            {
+                button.SetEnabled(false);
+                var error = await AgentLauncher.LaunchAsync(AgentId, ProjectRootPath);
+                MainThread.Instance.Run(() =>
+                {
+                    button.SetEnabled(true);
+                    if (error != null) EditorUtility.DisplayDialog("Could not open " + AgentName, error, "OK");
+                });
+            };
         }
 
         /// <summary>

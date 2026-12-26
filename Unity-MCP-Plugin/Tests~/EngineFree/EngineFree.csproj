@@ -60,6 +60,9 @@
 
   <ItemGroup>
     <!-- LinkXmlMerger: the pure-BCL merge step of the LinkExtractor build preprocessor. -->
+    <!-- AgentLauncher: real process-launch planning and executable discovery, with no Unity dependency.
+         Tests inject a resolver and inspect launch requests; they never open an interactive agent. -->
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\UI\AiAgentConfigurators\AgentLauncher.cs" Link="Source\AgentLauncher.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Utils\LinkXmlMerger.cs" Link="Source\LinkXmlMerger.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Runtime\Utils\McpDisable.cs" Link="Source\McpDisable.cs" />
     <!-- ── (a) NuGet resolver: pins + the asmdef generation gate (issue #957) ──────────────────────

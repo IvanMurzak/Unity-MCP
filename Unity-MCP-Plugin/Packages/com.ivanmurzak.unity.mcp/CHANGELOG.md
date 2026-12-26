@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Open VS Code, Cursor, Claude Code or Codex from the AI Agent panel in the current project's folder. Terminal agents open
+  in a new terminal; agents without a supported launch command do not show the button (#542).
+
 ### Fixed
 
 - `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non
