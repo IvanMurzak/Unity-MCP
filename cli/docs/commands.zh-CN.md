@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。
+就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。已保存的 ai-game.dev 登录被服务器拒绝（401）时会续期一次；已发送的续期会在命令结束前保存，最多超出 `--timeout` 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **示例 — 使用默认超时（120 秒）等待：**
 
@@ -795,7 +795,7 @@ unity-mcp-cli status ./MyGame
 | `unreachable` | 无响应 | `7` | `UNREACHABLE` |
 
 模态对话框阻塞编辑器时退出码为 `18`（对话框会列在输出中；参见 [`dialog`](#dialog)）。使用 `--format json` 时，
-`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（有响应但未就绪时）。已保存的 ai-game.dev 登录被服务器拒绝时会续期一次。`--timeout` 限制每次检查的时间；已发送的续期会先保存，最多再等 35 秒。
+`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason`（未就绪时）和 `httpStatus`（有响应但未就绪时）。已保存的 ai-game.dev 登录被服务器拒绝时会续期一次。`--timeout` 限制每次检查的时间；已发送的续期会先保存，最多再等 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **输出示例：**
 

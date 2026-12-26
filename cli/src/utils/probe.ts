@@ -4,7 +4,7 @@ import { CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE, isCloudMode, readConf
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import type { ConnectionOptions, EditorConnection } from './connection.js';
+import { resolveEditorConnection, type ConnectionOptions, type EditorConnection, type ResolveConnectionDeps } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
@@ -56,13 +56,35 @@ const TIMED_OUT = 'timed out';
  */
 function localToken(projectPath: string, options: Pick<ConnectionOptions, 'url' | 'token'>): string | undefined {
   const config = readConfig(projectPath);
-  // The config's `token` belongs to its `host`; without one that is the project's local server.
-  const localHost = !config?.host || isLoopbackUrl(config.host);
+  const localHost = hasLocalHost(config);
   if (options.token !== undefined) {
     const cloud = isCloudMode({ connectionMode: config?.connectionMode ?? PLUGIN_DEFAULT_CONNECTION_MODE });
     if (options.url !== undefined ? isLoopbackUrl(options.url) : cloud || localHost) return options.token;
   }
   return localHost && isSendable(config?.token) ? config?.token : undefined;
+}
+
+/** The config's `token` belongs to its `host`; without one that is the project's local server. */
+function hasLocalHost(config: ReturnType<typeof readConfig>): boolean {
+  return !config?.host || isLoopbackUrl(config.host);
+}
+
+/** The connection of the tool commands, as `status` and `wait-for-ready` ask it. */
+export interface ProbeConnection extends EditorConnection {
+  /** The config's token was left out: it is the one of the project's remote host, the connection is a local server. */
+  tokenWithheld?: boolean;
+}
+
+/** `resolveEditorConnection`, except that the token of a remote host in the config is not used for a local server. */
+export async function resolveProbeConnection(projectPath: string, options: ConnectionOptions, deps: ResolveConnectionDeps): Promise<ProbeConnection> {
+  const conn = await resolveEditorConnection(projectPath, options, deps);
+  if (!conn.token || options.token !== undefined || !isLoopbackUrl(conn.url) || hasLocalHost(readConfig(projectPath))) return conn;
+  return { ...conn, token: undefined, tokenWithheld: true };
+}
+
+/** The project's local server when the connection is another one, or not known yet. */
+export function localTarget(projectPath: string, options: Pick<ConnectionOptions, 'url' | 'token'>): ProbeTarget {
+  return { kind: 'local', url: `http://localhost:${generatePortFromDirectory(projectPath)}`, token: localToken(projectPath, options) };
 }
 
 /** The project's servers, the local one first. The commands that call tools use the one at `conn.url`. */
@@ -71,11 +93,12 @@ export function probeTargets(
   conn: Pick<EditorConnection, 'url' | 'token' | 'localFallback'>,
   options: Pick<ConnectionOptions, 'url' | 'token'>,
 ): ProbeTarget[] {
-  const localUrl = `http://localhost:${generatePortFromDirectory(projectPath)}`;
-  const targets: ProbeTarget[] = [{ kind: 'local', url: localUrl, token: conn.url === localUrl ? conn.token : localToken(projectPath, options) }];
+  const local = localTarget(projectPath, options);
+  if (conn.url === local.url) local.token = conn.token;
+  const targets = [local];
   // Cloud mode without a sign-in: the connection fell back to the local server, whose token is not for ai-game.dev.
   if (conn.localFallback) targets.push({ kind: 'config', url: CLOUD_SERVER_URL, token: undefined });
-  else if (conn.url !== localUrl) targets.push({ kind: 'config', url: conn.url, token: conn.token });
+  else if (conn.url !== local.url) targets.push({ kind: 'config', url: conn.url, token: conn.token });
   return targets;
 }
 
@@ -127,7 +150,7 @@ export async function probe({ url: baseUrl, token }: Pick<ProbeTarget, 'url' | '
       return { ok: false, baseUrl, state: 'server-error', reason: `HTTP ${httpStatus} without a ping answer`, httpStatus };
     }
 
-    const failure = httpFailure(baseUrl, httpStatus, serverErrorText(data));
+    const failure = httpFailure(baseUrl, httpStatus, serverErrorText(data), token);
     verbose(`[${baseUrl}] ${failure.reason} — ${failure.state}`);
     return failure;
   } catch (err) {
@@ -159,12 +182,18 @@ export async function probeAndRenew(
   return probe(target, timeoutMs);
 }
 
-function httpFailure(baseUrl: string, httpStatus: number, serverText: string | undefined): ProbeFailure {
+/** What a server answered, to be shown: some servers echo the token they were sent. */
+export function withoutToken(text: string, token: string | undefined): string {
+  const sent = token?.trim(); // as `fetch` sends it
+  return sent ? text.split(sent).join('***') : text;
+}
+
+function httpFailure(baseUrl: string, httpStatus: number, serverText: string | undefined, token: string | undefined): ProbeFailure {
   // By the server's text, not the status: a proxy or an overloaded server also answers 503. The shared contract knows
   // the texts of every server version; it calls each 502 UNREACHABLE too, so the text is classified as a 503.
   const noEditor = httpStatus !== 422 && classifyHttpFailure(503, serverText).code === 'UNREACHABLE';
   const state = noEditor ? 'no-editor' : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused' : 'server-error';
-  return { ok: false, baseUrl, state, reason: `HTTP ${httpStatus}`, httpStatus, ...(serverText ? { serverText } : {}) };
+  return { ok: false, baseUrl, state, reason: `HTTP ${httpStatus}`, httpStatus, ...(serverText ? { serverText: withoutToken(serverText, token) } : {}) };
 }
 
 const NETWORK_REASON_TEXT = {
@@ -204,7 +233,7 @@ export interface ProbeFailureReport {
   error: EnvelopeError;
 }
 
-type FailedConnection = Pick<EditorConnection, 'localFallback' | 'overrideUrl' | 'signInRequired' | 'tokenFromCloudStore'>;
+type FailedConnection = Pick<ProbeConnection, 'localFallback' | 'overrideUrl' | 'signInRequired' | 'tokenFromCloudStore' | 'tokenWithheld'>;
 
 const NOT_SIGNED_IN = 'The project is in Cloud mode and this machine is not signed in to ai-game.dev: run `unity-mcp-cli login` to use '
   + 'the cloud. Until then the tool commands use this local server.';
@@ -258,6 +287,8 @@ export function describeProbeFailure(
         + (conn.signInRequired
           ?? (conn.tokenFromCloudStore && httpStatus === 401
             ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
+            : conn.tokenWithheld
+            ? 'No token was sent: the one in the project\'s settings is for its remote host. Pass the token of this server with --token.'
             : baseUrl === CLOUD_SERVER_URL
             ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));

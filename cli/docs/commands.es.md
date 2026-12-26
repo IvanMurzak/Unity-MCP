@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Intervalo de sondeo en milisegundos (por defecto: 3000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo.
+Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo. Un inicio de sesión de ai-game.dev guardado que el servidor rechaza (401) se renueva una vez; una renovación ya enviada se guarda antes de que el comando termine, hasta 35 segundos después de `--timeout` (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
 
 **Ejemplo — esperar con el tiempo de espera predeterminado (120s):**
 
@@ -798,7 +798,7 @@ los del servidor que usa la conexión del proyecto:
 Sale con `18` cuando un diálogo modal bloquea el editor (listado en la salida; consulta [`dialog`](#dialog)). Con `--format json`,
 cada entrada de `data.servers` tiene `kind`, `url`, `ok`, `reachable` (el servidor respondió), `state`, `reason` (si no está listo) y `httpStatus` (si respondió pero no está listo).
 Un inicio de sesión de ai-game.dev guardado que el servidor rechaza se renueva una vez. `--timeout` limita cada comprobación;
-una renovación ya enviada se guarda antes, durante un máximo de 35 segundos más.
+una renovación ya enviada se guarda antes, durante un máximo de 35 segundos más (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
 
 **Ejemplo de salida:**
 

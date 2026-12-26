@@ -23,6 +23,7 @@ export class TimedCloudSignIn {
   private stopped = false;
   /** The running call sent the refresh token: the process must not end before it is done. */
   private sent = false;
+  private releaseSignals: () => void = () => {};
   private running: Promise<unknown> = Promise.resolve();
   private sends = 0;
   private renewed = false;
@@ -35,6 +36,7 @@ export class TimedCloudSignIn {
       provider: createCloudCredentialProvider({
         ...options,
         fetchImpl: (...request) => {
+          if (!this.sent) this.holdSignals();
           this.sent = true;
           this.sends++;
           return send(...request);
@@ -66,9 +68,33 @@ export class TimedCloudSignIn {
     if (this.sent) await this.running;
   }
 
+  /** Until the sent renewal is saved, the first Ctrl+C or SIGTERM waits for it. A second one ends the process at once. */
+  private holdSignals(): void {
+    const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
+    let received: NodeJS.Signals | undefined;
+    const onSignal = (signal: NodeJS.Signals) => {
+      const second = received !== undefined;
+      received = signal;
+      if (second) this.releaseSignals();
+      else process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
+    };
+    for (const s of signals) process.on(s, onSignal);
+    this.releaseSignals = () => {
+      this.releaseSignals = () => {};
+      for (const s of signals) process.removeListener(s, onSignal);
+      if (!received) return;
+      // As the signal alone would have ended it; Windows has no such exit codes of its own.
+      if (process.platform === 'win32') process.exit(received === 'SIGINT' ? 130 : 143);
+      process.kill(process.pid, received);
+    };
+  }
+
   private call(run: typeof readCloudAccessToken): Promise<string | undefined> {
     this.deadline = Date.now() + this.limitMs();
-    const result = run(this.credentials).finally(() => { this.sent = false; });
+    const result = run(this.credentials).finally(() => {
+      this.sent = false;
+      this.releaseSignals();
+    });
     this.running = result.catch(() => undefined);
     return result;
   }

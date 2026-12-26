@@ -26,12 +26,16 @@ For scripts:
 - `wait-for-ready` no longer reports ready on a 401 or 403: tools cannot be called, so it keeps waiting and names the refusal at
   the timeout; a sign-in or a token saved meanwhile is used. The library's `waitForReady` is unchanged.
 - An HTTP 200 that is not a ping answer (another web server on the URL) is not ready.
-- The token of a remote server (a Custom host, or `--url` with `--token`) or the ai-game.dev sign-in is no longer sent to the
-  project's local server, which got it in the check of both servers: that server is asked with the project's own local token, or
-  none. In Cloud mode a `--token` without `--url` still goes to both, as a local editor may have been started with it (DEV-968).
+- The project's local server, which both commands check too, no longer gets the token of another server: neither the
+  ai-game.dev sign-in, nor the config's token when its `host` is a remote server, nor a `--token` given with a remote `--url` or
+  in a project set to a remote Custom host. It is asked with the config's own token when `host` is empty or local, or without
+  one. In Cloud mode a `--token` without `--url` still goes to both servers: a local editor may have been started with it.
+  In these two commands a local `--url` does not get the config's token of a remote `host` either (DEV-968).
 - Both commands renew a stored sign-in that the server refused (401) once, as `run-tool` does; a `--token` is never renewed.
-  `--timeout` limits this too, but a renewal already sent is finished and saved, for up to 35 seconds more, so that the sign-in
-  is not lost (DEV-968).
+  `--timeout` limits this too, but a renewal already sent is finished and saved, for up to 35 seconds more (longer for an old
+  sign-in stored without a client id), so that the sign-in is not lost. Ctrl+C and SIGTERM wait for it as well; a second one
+  ends the command at once. `wait-for-ready` keeps asking the local server meanwhile (DEV-968).
+- A token that the server repeats in its error text is shown as `***` (DEV-968).
 - An expired stored sign-in on a read-only disk is a refused sign-in, not a raw `EROFS` error (DEV-968).
 - The advice for a sign-in that cannot be used is `login --force`, in the tool commands too: plain `login` does nothing then.
 - A token with a line break is a usage error (exit `2`) that does not print the token.

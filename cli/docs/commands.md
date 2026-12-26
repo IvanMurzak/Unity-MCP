@@ -655,7 +655,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Polling interval in milliseconds (default: 3000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready.
+Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready. A stored ai-game.dev sign-in that the server refuses (401) is renewed once; a renewal that was already sent is saved before the command ends, up to 35 seconds past `--timeout` (longer for an old sign-in stored without a client id).
 
 **Example — wait with default timeout (120s):**
 
@@ -801,7 +801,7 @@ Exits `18` when a modal dialog blocks the editor (listed in the output; see [`di
 each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`,
 `reason` (when it is not ready) and `httpStatus` (when it answered but is not ready).
 A stored ai-game.dev sign-in that the server refuses is renewed once. `--timeout` limits each check; a renewal that was already
-sent is saved first, for up to 35 seconds more.
+sent is saved first, for up to 35 seconds more (longer for an old sign-in stored without a client id).
 
 **Example output:**
 

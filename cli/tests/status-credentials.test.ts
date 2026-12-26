@@ -125,9 +125,9 @@ function configure(config: object): void {
   fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'), JSON.stringify(config));
 }
 
-async function run(args: string[], extra: NodeJS.ProcessEnv = {}): Promise<{ exitCode: number; output: string; envelope: any }> {
+async function run(args: string[], extra: NodeJS.ProcessEnv = {}, format = 'json'): Promise<{ exitCode: number; output: string; envelope: any }> {
   return new Promise((resolve) => {
-    const child = spawn('node', [CLI_PATH, ...args, '--format', 'json'], { stdio: 'pipe', env: { ...env, ...extra } });
+    const child = spawn('node', [CLI_PATH, ...args, '--format', format], { stdio: 'pipe', env: { ...env, ...extra } });
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => child.kill(), 25_000);
@@ -137,7 +137,7 @@ async function run(args: string[], extra: NodeJS.ProcessEnv = {}): Promise<{ exi
       clearTimeout(timer);
       expect(stdout + stderr).not.toContain(SECRET);
       expect(stdout + stderr).not.toContain('refresh-');
-      resolve({ exitCode: code ?? 1, output: stdout + stderr, envelope: stdout ? JSON.parse(stdout) : undefined });
+      resolve({ exitCode: code ?? 1, output: stdout + stderr, envelope: format === 'json' && stdout ? JSON.parse(stdout) : undefined });
     });
   });
 }
@@ -185,10 +185,41 @@ describe('which token goes to which server', () => {
     expect([once(local), once(remote), once(cloud)]).toEqual([[GIVEN], [GIVEN], []]);
   });
 
-  it('a remote host\'s config token does not go to localhost with a loopback --url', async () => {
+  it.each([['status', status], ['wait-for-ready', wait]])('%s: the config token of a remote host goes to no loopback --url', async (_name, command) => {
     configure(REMOTE_CONFIG);
-    await status(['--url', cloud.url]);
+    cloud.refusal = 401;
+    const { envelope } = await command(['--url', cloud.url, '--timeout', '700']); // another port
+    expect(once(cloud)).toEqual(['none']);
+    expect(envelope.errors[0].message).toContain('No token was sent');
+    await command(['--url', local.url.replace('127.0.0.1', 'localhost'), '--timeout', '700']); // the project's port
     expect(once(local)).toEqual(['none']);
+    expect(once(remote)).toEqual([]);
+  });
+
+  it('the config token of a local host goes to a loopback --url', async () => {
+    configure({ connectionMode: 'Custom', host: 'http://localhost:1', token: LOCAL });
+    await status(['--url', cloud.url]);
+    expect(once(cloud)).toEqual([LOCAL]);
+  });
+
+  it('a config token that is not sent is not checked either', async () => {
+    configure({ ...REMOTE_CONFIG, token: `${SECRET}a\nb` });
+    expect((await status(['--url', cloud.url])).exitCode).toBe(6);
+  });
+
+  it.each([['status', status], ['wait-for-ready', wait]])('%s: never signed in, a remote host left in a Cloud config: its token goes nowhere', async (_name, command) => {
+    configure({ ...REMOTE_CONFIG, connectionMode: 'Cloud' });
+    await command(['--timeout', '700']);
+    expect([once(local), once(cloud), once(remote)]).toEqual([['none'], ['none'], []]);
+  });
+
+  it.each(['json', 'text'])('a server that echoes the token: it is not shown (%s)', async (format) => {
+    configure({ connectionMode: 'Custom', token: LOCAL });
+    local.server.removeAllListeners('request');
+    local.server.on('request', (req, res) => { req.resume(); res.writeHead(401); res.end(JSON.stringify({ error: `bad ${req.headers.authorization}` })); });
+    // `run` checks that no output contains a token.
+    const result = format === 'json' ? await status(['--verbose']) : await run(['status', dir, '--verbose'], {}, 'text');
+    expect(result.output).toContain('bad Bearer ***');
   });
 
   it('Cloud mode: a local editor started with the --token is ready', async () => {
@@ -261,14 +292,96 @@ describe('renewing a refused stored sign-in', () => {
 
   it('wait-for-ready saves a renewal in flight when the local server is ready first', async () => {
     signIn();
-    configure({ connectionMode: 'Cloud', token: LOCAL });
-    renewDelayMs = 1000;
-    // Ready only once the renewal is on its way.
-    const timer = setInterval(() => { if (presented.length > 0) local.accepts = LOCAL; }, 10);
-    const { exitCode } = await wait(['--timeout', '8000']);
-    clearInterval(timer);
+    renewDelayMs = 1500;
+    // The local answer comes after the renewal was sent and long before it is done.
+    local.server.removeAllListeners('request');
+    local.server.on('request', (req, res) => { req.resume(); setTimeout(() => res.end(PONG), 500); });
+    const { exitCode, envelope } = await wait(['--interval', '3000', '--timeout', '8000']);
     expect(exitCode).toBe(0);
+    expect(envelope.data.baseUrl).toBe(local.url.replace('127.0.0.1', 'localhost'));
+    expect(presented).toEqual(['refresh-1']);
     expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it.each([['refused', 3_600_000], ['expired', -60_000]])('wait-for-ready finds a local editor that gets ready during a slow renewal (sign-in %s)', async (_name, ttl) => {
+    signIn(ttl);
+    configure({ connectionMode: 'Cloud', token: LOCAL });
+    cloud.accepts = undefined;
+    renewDelayMs = 3000;
+    let open = 0;
+    let most = 0;
+    local.server.prependListener('request', (_req, res) => { most = Math.max(most, ++open); res.on('close', () => { open--; }); });
+    const timer = setTimeout(() => { local.accepts = LOCAL; }, 1200);
+    const { exitCode, envelope } = await wait(['--timeout', '2500']);
+    clearTimeout(timer);
+    expect(exitCode).toBe(0);
+    expect(envelope.data.baseUrl).toContain('localhost');
+    expect(local.got.length).toBeGreaterThan(2);
+    expect(most).toBe(1);
+    expect(presented).toEqual(['refresh-1']);
+    expect(store.read()?.refreshToken).toBe('refresh-2');
+  });
+
+  it('wait-for-ready finds a local editor that gets ready while the credential store is locked', async () => {
+    signIn();
+    configure({ connectionMode: 'Cloud', token: LOCAL });
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    const timer = setTimeout(() => { local.accepts = LOCAL; }, 1000);
+    const started = Date.now();
+    const { exitCode } = await wait(['--timeout', '8000']);
+    clearTimeout(timer);
+    lock.release();
+    expect(exitCode).toBe(0);
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(presented).toEqual([]);
+  });
+
+  describe.skipIf(process.platform === 'win32')('a signal while a sent renewal is unfinished', () => {
+    /** Runs the command in a shell, for the exit code a script sees, and calls `act` with its PID once the renewal is sent. */
+    async function interrupted(command: string, act: (pid: number) => Promise<void> | void): Promise<{ code: number | null; ms: number }> {
+      signIn();
+      renewDelayMs = 1500;
+      const child = spawn('sh', ['-c', 'node "$@" & echo $!; wait $!; exit $?', 'sh', CLI_PATH, command, dir], { stdio: ['ignore', 'pipe', 'ignore'], env });
+      let stdout = '';
+      child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+      const closed = new Promise<number | null>(resolve => child.on('close', resolve));
+      while (presented.length === 0) await new Promise(r => setTimeout(r, 10));
+      const started = Date.now();
+      await act(parseInt(stdout, 10));
+      return { code: await closed, ms: Date.now() - started };
+    }
+    const locked = () => fs.existsSync(path.join(store.baseDirectory, 'credentials.lock'));
+
+    it.each([['status', 'SIGTERM', 143], ['wait-for-ready', 'SIGTERM', 143]] as const)('%s: %s waits until it is saved', async (command, signal, code) => {
+      const result = await interrupted(command, (pid) => { process.kill(pid, signal); });
+      expect(result.code).toBe(code);
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(locked()).toBe(false);
+    });
+
+    it.each(['status', 'wait-for-ready'])('%s: SIGINT waits until it is saved', async (command) => {
+      signIn();
+      renewDelayMs = 1500;
+      const child = spawn('node', [CLI_PATH, command, dir], { stdio: 'ignore', env });
+      const closed = new Promise(resolve => child.on('close', (_code, signal) => resolve(signal)));
+      while (presented.length === 0) await new Promise(r => setTimeout(r, 10));
+      child.kill('SIGINT');
+      expect(await closed).toBe('SIGINT'); // a shell reports it as 130
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(locked()).toBe(false);
+    });
+
+    it('a second signal ends it at once', async () => {
+      const result = await interrupted('status', async (pid) => {
+        process.kill(pid, 'SIGTERM');
+        await new Promise(r => setTimeout(r, 200));
+        process.kill(pid, 'SIGTERM');
+      });
+      expect(result.code).toBe(143);
+      expect(result.ms).toBeLessThan(1000);
+      expect(store.read()?.refreshToken).toBe('refresh-1');
+    });
   });
 
   it('two processes at once present the refresh token once and are both ready', async () => {
@@ -357,6 +470,22 @@ describe('TimedCloudSignIn', () => {
     lock.release();
     expect(await renewal).toBeUndefined();
     expect(presented).toEqual([]);
+  });
+
+  it('handles signals only while a sent renewal is unfinished', async () => {
+    signIn(3_600_000, authUrl);
+    const count = () => process.listenerCount('SIGINT') + process.listenerCount('SIGTERM');
+    const before = count();
+    let during = 0;
+    const fetchImpl: typeof fetch = (...request) => {
+      during = count();
+      return fetch(...request);
+    };
+    const timed = new TimedCloudSignIn(() => 5000, { ...credentials(), fetchImpl });
+    await timed.read();
+    expect(count()).toBe(before);
+    expect(await timed.renew()).toBe(FRESH);
+    expect([during, count()]).toEqual([before + 2, before]);
   });
 
   it('repeats a lost answer once, past the limit, and keeps the new token', async () => {
