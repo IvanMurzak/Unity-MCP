@@ -225,8 +225,10 @@ describe('which token goes to which server', () => {
 
   it.each([['status', status], ['wait-for-ready', wait]])('%s: never signed in, a remote host left in a Cloud config: its token goes nowhere', async (_name, command) => {
     configure({ ...REMOTE_CONFIG, connectionMode: 'Cloud' });
-    await command(['--timeout', '700']);
+    local.refusal = 401;
+    const { output } = await command(['--timeout', '700']);
     expect([once(local), once(cloud), once(remote)]).toEqual([['none'], ['none'], []]);
+    expect(output).toContain(`--url http://localhost:${generatePortFromDirectory(dir)} --token`);
   });
 
   describe.each([
@@ -234,7 +236,7 @@ describe('which token goes to which server', () => {
     ['run-system-tool', () => run(['run-system-tool', 'ping', dir, '--no-start'])],
     ['tools', () => run(['tools', '--path', dir, '--no-start'])],
   ] as const)('%s, never signed in, Cloud mode', (_name, command) => {
-    it('a remote host left in the config: its token goes nowhere, and the advice works', async () => {
+    it('a remote host left in the config: its token goes nowhere, and the error names --url with --token', async () => {
       configure({ ...REMOTE_CONFIG, connectionMode: 'Cloud' });
       local.refusal = 401;
       const { envelope } = await command();

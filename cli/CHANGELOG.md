@@ -20,8 +20,10 @@ when it asks a running server. A `--token` and the ai-game.dev sign-in work as b
 
 The same holds for a project in Cloud mode on a machine that never signed in, where `run-tool`, `run-system-tool`, `rql`, `exec`,
 `compile`, `tools` and `unity-account` use the project's local server: they sent it the project's `token` even when `host` is a
-remote server (left from Custom mode). Now it is called without a token. **What to do** when it refuses the call: run `login`, or
-pass the token of the local server with `--url http://localhost:<port> --token <token>`; the error shows the URL (DEV-991).
+remote server (left from Custom mode). Now it is called without a token. **What to do** when it refuses the call: pass the
+token of the local server with `--url http://localhost:<port> --token <token>` (the error shows the URL). A server started by
+the project's editor with authorization on expects the `token` of `UserSettings/AI-Game-Developer-Config.json`. Or close that
+editor and run `login` (DEV-991).
 
 ### Fixed — `status` and `wait-for-ready` say why the server is not ready
 
