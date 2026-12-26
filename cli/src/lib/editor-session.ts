@@ -12,7 +12,7 @@ import {
   defaultSessionProcessOps,
   readSessionLease,
   isLoopbackHost,
-  mcpReadinessProbe,
+  probeMcpServer,
   unityAdapter,
   type EditorLaunchSpec,
   type SessionLease,
@@ -35,6 +35,8 @@ import { readToolResponse } from './exec.js';
 export const SESSION_QUIT_TOOL = 'editor-session-quit';
 
 const QUIT_CALL_TIMEOUT_MS = 15_000;
+
+const PROBE_TIMEOUT_MS = 2_000;
 
 /**
  * Default wait for an editor the CLI did not start (the user's GUI) to answer. Shorter than the start timeout: such an
@@ -132,14 +134,24 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
   const tokenFor = (url: string) => options.credentialFor
     ? options.credentialFor(url).token
     : options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
+  /** Asks all `urls` at once, each with its own token: the first that is ready, else one that refused the token (401 / 403). */
   const probe = (urls: string[]) => {
-    const probes = urls.map(url => mcpReadinessProbe({ urls: [url], token: tokenFor(url), ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) }));
-    return () => new Promise<string | undefined>(resolve => {
-      void Promise.all(probes.map(async ask => {
-        const url = await ask();
-        if (url !== undefined) resolve(url);
-      })).then(() => resolve(undefined));
-    });
+    const targets = urls.map(url => ({ url, token: tokenFor(url) }));
+    return async (): Promise<{ url: string; refused: boolean } | undefined> => {
+      const losers = new AbortController();
+      let refused: string | undefined;
+      try {
+        return await new Promise(resolve => {
+          void Promise.all(targets.map(async ({ url, token }) => {
+            const result = await probeMcpServer(url, { token, timeoutMs: PROBE_TIMEOUT_MS, signal: losers.signal, fetchImpl: deps.fetchImpl });
+            if (result.ok) resolve({ url, refused: false });
+            else if (result.status === 401 || result.status === 403) refused ??= url;
+          })).then(() => resolve(refused === undefined ? undefined : { url: refused, refused: true }));
+        });
+      } finally {
+        losers.abort();
+      }
+    };
   };
   const probeLocal = probe(options.urls.filter(isLoopbackUrl));
   const remoteUrls = options.urls.filter(url => !isLoopbackUrl(url));
@@ -147,8 +159,14 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
   // The process scan is slow (PowerShell on Windows): once an editor was seen, polling does not rescan.
   let editorSeen = false;
   const editorRunning = () => (editorSeen ||= deps.findEditorPid(projectPath) !== undefined);
-  const probeReady = async (): Promise<string | undefined> =>
-    (await probeLocal()) ?? (remoteUrls.length > 0 && editorRunning() ? probeRemote() : undefined);
+  // A refusal means that the editor is up: the call then reports it. But a local server that refuses may be the configured
+  // one under its other name (this machine's LAN name), whose token is only for that name: ask there first.
+  const probeReady = async (): Promise<string | undefined> => {
+    const local = await probeLocal();
+    if (local?.refused === false) return local.url;
+    const remote = remoteUrls.length > 0 && editorRunning() ? await probeRemote() : undefined;
+    return (remote ?? local)?.url;
+  };
 
   const editor: EditorLaunchSpec = {
     ...unityAdapter.editor!,
@@ -269,8 +287,10 @@ export async function createProjectSession(
   factory: (options: UnitySessionOptions) => EditorSession<string> = createUnitySession,
 ): Promise<EditorSession<string>> {
   const conn = await resolveConnection(projectPath, connection);
+  // `open --token` is for the server the new editor connects to: in Cloud mode that is ai-game.dev, not a local one.
+  const given = conn.url === CLOUD_SERVER_URL ? { ...connection, token: undefined } : connection;
   return factory({
-    projectPath, urls: resolveProbeUrls(projectPath, conn.url, connection.url), credentialFor: credentialsOf(projectPath, conn, connection),
+    projectPath, urls: resolveProbeUrls(projectPath, conn.url, connection.url), credentialFor: credentialsOf(projectPath, conn, given),
     serverUrl: conn.url, ...extra,
   });
 }

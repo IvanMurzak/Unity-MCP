@@ -6,6 +6,8 @@ import { EditorSessionError, SESSION_ENV, readSessionLease, type SessionProcessO
 import {
   createProjectSession, createUnitySession, hasLiveSessionLease, sessionErrorMessage, SESSION_QUIT_TOOL, type UnitySessionDeps,
 } from '../src/lib/editor-session.js';
+import { credentialsOf } from '../src/utils/connection.js';
+import { resetCloudCredentialProviderForTests } from '../src/utils/cloud-credentials.js';
 
 const LOCAL = 'http://localhost:53101';
 const REMOTE = 'https://ai-game.dev/mcp';
@@ -252,6 +254,80 @@ describe('createUnitySession', () => {
     const { urls, credentialFor, token } = factory.mock.calls[0][0];
     expect(urls.map((url: string) => [new URL(url).hostname, credentialFor(url).token])).toEqual([['mcp.example.com', 'remote'], ['localhost', undefined]]);
     expect(token).toBeUndefined();
+  });
+
+  describe('a local server that refuses, and the same machine configured by its network name', () => {
+    const NAMED = 'http://mybox:53101';
+    const make = (named: () => Promise<Response>, editorOpen = true) => {
+      const { world, deps, userEditor } = fakeWorld();
+      const asked: string[] = [];
+      if (editorOpen) userEditor();
+      else world.editorPid = undefined;
+      deps.fetchImpl = (async (input: string) => {
+        asked.push(new URL(input).hostname);
+        return input.startsWith(LOCAL) ? new Response('', { status: 401 }) : named();
+      }) as typeof fetch;
+      return { asked, session: createUnitySession({ projectPath: project, urls: [NAMED, LOCAL], credentialFor: url => ({ token: url === NAMED ? 'tk' : undefined }), deps }) };
+    };
+
+    it.each([200, 401])('the configured server is used when it answers (%i)', async (status) => {
+      expect((await make(async () => new Response('{}', { status })).session.ensure()).ready).toBe(NAMED);
+    });
+
+    it('the refusal is the answer when the configured server is down, or no editor runs here', async () => {
+      expect((await make(async () => { throw new TypeError('fetch failed'); }).session.ensure()).ready).toBe(LOCAL);
+      const { asked, session } = make(async () => new Response('{}'), false);
+      expect((await session.ensure()).ready).toBe(LOCAL);
+      expect(asked).not.toContain('mybox');
+    });
+  });
+
+  it('a server that hangs is not waited for once another is ready', async () => {
+    const { deps } = fakeWorld();
+    let hanging: AbortSignal | undefined;
+    deps.fetchImpl = (async (input: string, init: RequestInit) => {
+      if (input.startsWith(LOCAL)) return new Response('{}');
+      hanging = init.signal!;
+      return new Promise<Response>((_resolve, reject) => { init.signal!.addEventListener('abort', () => reject(new Error('aborted'))); });
+    }) as typeof fetch;
+    expect((await createUnitySession({ projectPath: project, urls: ['http://localhost:1', LOCAL], deps }).ensure()).ready).toBe(LOCAL);
+    expect(hanging!.aborted).toBe(true);
+  });
+
+  it('`open --token`: the token goes to the headless editor it replaces only when the new one connects locally', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'unity-home-'));
+    for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
+    resetCloudCredentialProviderForTests();
+    try {
+      const configFile = path.join(project, 'UserSettings', 'AI-Game-Developer-Config.json');
+      fs.mkdirSync(path.dirname(configFile), { recursive: true });
+      const local = async (config: object, connection: { url?: string } = {}) => {
+        fs.writeFileSync(configFile, JSON.stringify(config));
+        const factory = vi.fn();
+        await createProjectSession(project, { token: 'given', ...connection }, {}, factory);
+        return factory.mock.calls[0][0].credentialFor(LOCAL).token;
+      };
+      expect(await local({ connectionMode: 'Cloud' })).toBeUndefined();
+      expect(await local({ connectionMode: 'Cloud', token: 'own' })).toBe('own');
+      expect(await local({ connectionMode: 'Custom', host: 'https://mcp.example.com' })).toBeUndefined();
+      expect(await local({ connectionMode: 'Custom' })).toBe('given');
+      expect(await local({ connectionMode: 'Cloud' }, { url: LOCAL })).toBe('given');
+    } finally {
+      vi.unstubAllEnvs();
+      resetCloudCredentialProviderForTests();
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('the token read before is used while the editor writes the config', () => {
+    const configFile = path.join(project, 'UserSettings', 'AI-Game-Developer-Config.json');
+    fs.mkdirSync(path.dirname(configFile), { recursive: true });
+    fs.writeFileSync(configFile, JSON.stringify({ token: 'one' }));
+    const credentialFor = credentialsOf(project, { url: REMOTE, token: undefined, tokenFromCloudStore: false }, {});
+    fs.writeFileSync(configFile, JSON.stringify({ token: 'two' }));
+    expect(credentialFor(LOCAL).token).toBe('two');
+    fs.writeFileSync(configFile, '{"tok');
+    expect(credentialFor(LOCAL).token).toBe('two');
   });
 
   it('counts only a lease whose editor may still run as live', async () => {

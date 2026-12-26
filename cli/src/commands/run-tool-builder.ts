@@ -9,6 +9,8 @@ import {
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
+import { limitCredentialLockWait } from '../utils/cloud-credentials.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -141,6 +143,7 @@ export async function runToolAction(
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
   }
+  limitCredentialLockWait(timeoutMs);
   const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
   const human = !options.raw && !out.machine;
 
@@ -150,6 +153,7 @@ export async function runToolAction(
   const conn = await resolveEditorConnection(projectPath, options);
   const credentialFor = credentialsOf(projectPath, conn, options);
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+  requireSendableToken(out, conn.token);
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
 

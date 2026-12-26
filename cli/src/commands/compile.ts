@@ -3,6 +3,7 @@ import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
@@ -45,6 +46,7 @@ export const compileCommand = new Command('compile')
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
     const conn = await resolveEditorConnection(projectPath, options);
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+    requireSendableToken(out, conn.token);
     if (conn.localFallback) out.warn(localFallbackNote(conn.url));
 
     const spinner = out.machine || format === 'github' ? null : ui.startSpinner('Connecting...');

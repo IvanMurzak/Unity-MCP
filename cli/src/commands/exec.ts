@@ -3,6 +3,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
 import { DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse, CSHARP_EXEC_TOOL } from '../lib/exec.js';
 import { parsePositiveIntFlag } from './open.js';
 import {
@@ -85,6 +86,7 @@ export const execCommand = new Command('exec')
     const projectPath = resolveAndValidateProjectPath(undefined, options);
     const conn = await resolveEditorConnection(projectPath, options);
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+    requireSendableToken(out, conn.token);
     if (conn.localFallback) out.warn(localFallbackNote(conn.url));
 
     const spinner = options.raw || out.machine ? null : ui.startSpinner('Connecting...');

@@ -110,7 +110,7 @@ export function refusedHint(conn: Pick<EditorConnection, 'url' | 'localFallback'
   const ownToken = 'a server started by the project\'s editor may expect the `token` of UserSettings/AI-Game-Developer-Config.json';
   if (isLoopbackUrl(calledUrl) && !`${calledUrl}/`.startsWith(`${withoutSlash(conn.url)}/`)) {
     const { origin } = new URL(calledUrl);
-    return `This is the project's local server, which answered before ${conn.url} and does not get the token of that server. Pass its own token `
+    return `This is the project's local server, not ${conn.url}. Pass its own token `
       + `with --url ${origin} --token <token>; ${ownToken}. Or close that editor (\`unity-mcp-cli close\`) to use ${conn.url}.`;
   }
   if (!conn.tokenWithheld) return undefined;
@@ -179,9 +179,16 @@ export function credentialsOf(
   conn: Pick<EditorConnection, 'url' | 'token' | 'tokenFromCloudStore'>,
   options: Pick<ConnectionOptions, 'url' | 'token'>,
 ): (url: string) => ServerCredential {
+  let local = localToken(projectPath, options);
   return url => {
     if (withoutSlash(url) === withoutSlash(conn.url)) return { token: conn.token, tokenFromCloudStore: conn.tokenFromCloudStore };
-    return isLoopbackUrl(url) ? { token: localToken(projectPath, options) } : {};
+    if (!isLoopbackUrl(url)) return {};
+    try {
+      local = localToken(projectPath, options);
+    } catch {
+      // The editor is writing the config right now: the token read before.
+    }
+    return { token: local };
   };
 }
 

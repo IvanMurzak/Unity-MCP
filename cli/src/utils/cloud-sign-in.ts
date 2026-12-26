@@ -1,12 +1,12 @@
-import { CredentialLockBusyError, MachineCredentialLock, describeErrorWithCause } from '@baizor/gamedev-cli-core';
+import { CredentialLockBusyError, MachineCredentialLock } from '@baizor/gamedev-cli-core';
 import {
+  acquireCredentialLock,
   createCloudCredentialProvider,
   readCloudAccessToken,
   refreshCloudAccessToken,
   type CloudCredentialProviderOptions,
 } from './cloud-credentials.js';
 import { renewalSignals } from './signal-hold.js';
-import { verbose } from './ui.js';
 
 /**
  * The machine's ai-game.dev sign-in for a command with a time limit (`status`, `wait-for-ready`), one instance per run.
@@ -33,6 +33,7 @@ export class TimedCloudSignIn {
     const send = options.fetchImpl ?? fetch;
     const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.sent);
     this.credentials = {
+      serverBaseUrl: options.serverBaseUrl,
       provider: createCloudCredentialProvider({
         ...options,
         fetchImpl: renewalSignals.fetch((...request) => {
@@ -86,17 +87,9 @@ class TimedLock extends MachineCredentialLock {
   }
 
   override async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
-    const lock = new MachineCredentialLock(this.directory, { acquireBudgetMs: Math.max(0, this.remainingMs()), onWarning: verbose });
-    const busy = () => new CredentialLockBusyError(this.lockPath, 0);
+    const lock = await acquireCredentialLock(this.directory, this.remainingMs());
     try {
-      await lock.acquire();
-    } catch (err) {
-      if (err instanceof CredentialLockBusyError) throw err;
-      verbose(`Cannot lock the credential store: ${describeErrorWithCause(err)}`);
-      throw busy();
-    }
-    try {
-      if (!this.sent() && this.remainingMs() <= 0) throw busy();
+      if (!this.sent() && this.remainingMs() <= 0) throw new CredentialLockBusyError(this.lockPath, 0);
       return await fn();
     } finally {
       lock.release();

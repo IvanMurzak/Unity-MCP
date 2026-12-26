@@ -32,7 +32,17 @@ the project's local port, and `open`, `close` and `test` do so for an editor the
 the connection: the ai-game.dev sign-in, or the token of a remote Custom host. Now every server gets its own token only.
 Localhost gets the project's `token` when `host` is local or not set, a `--token` in Cloud mode or with a local `--url`, or none. The
 call uses the token of the server that answered, and a refusal by the local server no longer renews the sign-in. When the local
-server refuses, the error says how to pass its token (DEV-997).
+server refuses, the error says how to pass its token. When both the local server and the configured one answer and the local one
+refuses, the configured one is used (DEV-997).
+
+Also:
+
+- `open --token` in a Cloud project no longer sends the token to the headless editor it replaces: it is for ai-game.dev.
+- A stored sign-in that another server issued is not sent to ai-game.dev.
+- A tool command waits for the lock of the sign-in file at most 5 seconds, or `--timeout` when that is shorter. When the folder was
+  not writable or a killed process had left the lock, it waited 75 seconds or more.
+- Closing the terminal while the sign-in is renewed no longer loses it, as with Ctrl+C.
+- A `--token` with a line break is refused before anything starts, and not printed.
 
 Library: `ensureEditor`, `execCode` and `compileProject` take `credentialFor`, the token per server. Without it `token` goes to
 every URL of `probeUrls`, as before.

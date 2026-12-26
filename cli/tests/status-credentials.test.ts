@@ -608,7 +608,7 @@ describe('renewing a refused stored sign-in', () => {
     const leftLock = () => fs.readdirSync(store.baseDirectory).includes('credentials.lock');
 
     it.each([
-      ['SIGINT', TOOL], ['SIGTERM', TOOL], ['SIGINT', ['run-system-tool', 'ping', DIR]],
+      ['SIGINT', TOOL], ['SIGTERM', TOOL], ['SIGHUP', TOOL], ['SIGINT', ['run-system-tool', 'ping', DIR]],
     ] as [NodeJS.Signals, string[]][])('%s after the server refused the sign-in waits until the renewal is saved: %j', async (signal, args) => {
       signIn();
       renewDelayMs = 1500;
@@ -703,6 +703,17 @@ describe('renewing a refused stored sign-in', () => {
         expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
       });
 
+    it.each(['status', 'wait-for-ready', 'run-tool'])('%s: the terminal is closed', async (command) => {
+      signIn();
+      renewDelayMs = 1500; // the spinner draws into the closed terminal meanwhile
+      const run = inTerminal(command);
+      await renewalSent();
+      run.press('H');
+      expect((await run.done).code).toBe(129);
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(fs.readdirSync(store.baseDirectory)).not.toContain('credentials.lock');
+    });
+
     it.each(['status', 'wait-for-ready', 'run-tool'])('%s: a second Ctrl+C ends it at once', async (command) => {
       signIn();
       renewDelayMs = 3000;
@@ -783,10 +794,10 @@ describe('renewing a refused stored sign-in', () => {
 describe('the sign-in of the tool commands', () => {
   // The library's `runTool` uses the same provider in someone else's process.
   it('touches no signal listener outside the CLI', async () => {
-    signIn(-60_000, authUrl);
+    signIn(-60_000);
     home.redirect();
     resetCloudCredentialProviderForTests();
-    const count = () => process.listenerCount('SIGINT') + process.listenerCount('SIGTERM');
+    const count = () => ['SIGINT', 'SIGTERM', 'SIGHUP'].reduce((sum, name) => sum + process.listenerCount(name), 0);
     const before = count();
     let during = -1;
     auth.prependListener('request', () => { during = count(); });
@@ -799,6 +810,47 @@ describe('the sign-in of the tool commands', () => {
     }
     expect([during, count()]).toEqual([before, before]);
   });
+});
+
+describe('a tool command and the stored sign-in', () => {
+  const tool = (...args: string[]) => run(['run-tool', 'ping', dir, '--no-start', ...args]);
+  const root = process.platform === 'win32' || process.getuid?.() === 0;
+
+  it.skipIf(root).each([['refused', 3_600_000], ['expired', -60_000]])('a folder that is not writable looks locked: waited for once, within --timeout (%s)', async (_name, ttl) => {
+    signIn(ttl);
+    fs.chmodSync(store.baseDirectory, 0o555);
+    try {
+      const started = Date.now();
+      expect((await tool('--timeout', '2000')).exitCode).toBe(6);
+      expect(Date.now() - started).toBeLessThan(3900); // twice would be more than 4000
+      expect(presented).toEqual([]);
+    } finally {
+      fs.chmodSync(store.baseDirectory, 0o700);
+    }
+  });
+
+  it('a lock left by a killed process: gives up after 5 s by default', async () => {
+    signIn();
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    const started = Date.now();
+    expect((await tool()).exitCode).toBe(6);
+    expect(Date.now() - started).toBeLessThan(9000);
+    lock.release();
+  }, 20_000);
+
+  it.each([['run-tool', tool], ['status', status], ['wait-for-ready', () => wait(['--timeout', '700'])]] as const)('%s: the sign-in of another server does not go to ai-game.dev', async (_name, command) => {
+    signIn(3_600_000, REMOTE);
+    await command();
+    expect(cloud.got.filter(token => token !== 'none')).toEqual([]);
+  });
+
+  it.each([['run-tool', 'ping', '<dir>'], ['tools', '--path', '<dir>'], ['exec', '1', '--path', '<dir>'], ['compile', '<dir>']])(
+    '%s: a --token with a line break is refused at once and not printed', async (...args) => {
+      const { exitCode, envelope } = await run([...args.map(arg => arg === '<dir>' ? dir : arg), '--token', `${GIVEN}\nb`]);
+      expect([exitCode, envelope.errors[0].code]).toEqual([2, 'USAGE']);
+      expect([cloud.got, local.got]).toEqual([[], []]);
+    });
 });
 
 describe('TimedCloudSignIn', () => {
