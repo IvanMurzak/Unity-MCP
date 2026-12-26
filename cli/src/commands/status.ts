@@ -108,7 +108,7 @@ export const statusCommand = new Command('status')
       out.fail(ExitCode.AwaitingInput, awaitingInputError(dialogs), data);
     }
     const used = probed.find(({ target }) => target.url === conn.url)!.result;
-    if (ready || used.ok) {
+    if (ready || used.ok) { // `ready` covers `used.ok`, which narrows the type below
       if (human) ui.success('MCP server is reachable — ready for tool calls');
       out.succeed(data);
       process.exit(ExitCode.Success);
