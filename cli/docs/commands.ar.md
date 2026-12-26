@@ -811,7 +811,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | لا | الفاصل الزمني للاستطلاع بالمللي ثانية (الافتراضي: 3000) |
 | `--format <format>` | لا | `text` (افتراضي) أو `json` أو `ndjson` |
 
-يخرج بالرمز `0` عند الجاهزية، و`14` عند انتهاء المهلة، و`18` عندما تحجب نافذة مشروطة المحرر.
+يخرج بالرمز `0` عند الجاهزية، و`14` عند انتهاء المهلة، و`18` عندما تحجب نافذة مشروطة المحرر. عند انتهاء المهلة توضح الرسالة آخر ما أجاب به الخادم وما يجب فعله؛ و`data.servers` كما في [`status`](#status). تسجيل الدخول المرفوض (401، 403) لا يُعد جاهزية.
 
 **مثال — الانتظار بالمهلة الافتراضية (120 ثانية):**
 
@@ -990,8 +990,19 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | لا | مهلة الفحص بالمللي ثانية (الافتراضي: 5000) |
 | `--format <format>` | لا | `text` (افتراضي) أو `json` أو `ndjson` |
 
-يخرج بالرمز `0` عندما يجيب خادم MCP، و`7` عندما لا يجيب، و`18` عندما تحجب نافذة مشروطة المحرر (تُسرد في
-المخرجات؛ راجع [`dialog`](#dialog)).
+يكون كل خادم `ready` أو لا، وتوضح المخرجات السبب وما يجب فعله. عندما لا يكون أي خادم جاهزًا، يكون رمز الخروج والخطأ
+هما الخاصين بالخادم الذي يستخدمه اتصال المشروع:
+
+| الحالة | المعنى | رمز الخروج | `errors[].code` |
+|---|---|---|---|
+| `ready` | يمكن استدعاء الأدوات | `0` | — |
+| `no-editor` | الخادم يعمل، لكن لا يوجد محرر Unity متصل به | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | أجاب الخادم بـ 401 أو 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | خطأ HTTP آخر (خادم مشغول، وكيل)، أو إجابة ليست من خادم MCP | `7` | `SERVER_ERROR` |
+| `unreachable` | لا إجابة | `7` | `UNREACHABLE` |
+
+يخرج بالرمز `18` عندما تحجب نافذة مشروطة المحرر (تُسرد في المخرجات؛ راجع [`dialog`](#dialog)). مع `--format json`
+يحتوي كل عنصر في `data.servers` على `kind` و`url` و`ok` و`reachable` (أجاب الخادم) و`state` و`reason` و`httpStatus`.
 
 **مثال على المخرجات:**
 
@@ -1071,7 +1082,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 
 <div dir="rtl">
 
-‏`errors[].code` رمز ثابت (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`،
+‏`errors[].code` رمز ثابت (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `NO_EDITOR_CONNECTED`، `SERVER_ERROR`، `TIMEOUT`،
 ‏`BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`،
 ‏`ERROR`، ...)؛ طابِقه هو، ولا تطابق الرسالة أبدًا.
 

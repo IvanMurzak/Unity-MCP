@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Intervalo de sondeo en milisegundos (por defecto: 3000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor.
+Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo.
 
 **Ejemplo — esperar con el tiempo de espera predeterminado (120s):**
 
@@ -784,8 +784,19 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | No | Tiempo de espera de la comprobación en milisegundos (por defecto: 5000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando el servidor MCP responde, `7` cuando no responde y `18` cuando un diálogo modal bloquea el editor (listado en
-la salida; consulta [`dialog`](#dialog)).
+Cada servidor está `ready` o no, y la salida dice por qué y qué hacer. Cuando ninguno está listo, el código de salida y el error son
+los del servidor que usa la conexión del proyecto:
+
+| Estado | Significado | Salida | `errors[].code` |
+|---|---|---|---|
+| `ready` | Se pueden llamar herramientas | `0` | — |
+| `no-editor` | El servidor funciona, pero ningún Editor de Unity está conectado a él | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | El servidor respondió 401 o 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | Otro error HTTP (un servidor ocupado, un proxy) o una respuesta que no es del servidor MCP | `7` | `SERVER_ERROR` |
+| `unreachable` | Sin respuesta | `7` | `UNREACHABLE` |
+
+Sale con `18` cuando un diálogo modal bloquea el editor (listado en la salida; consulta [`dialog`](#dialog)). Con `--format json`,
+cada entrada de `data.servers` tiene `kind`, `url`, `ok`, `reachable` (el servidor respondió), `state`, `reason` y `httpStatus`.
 
 **Ejemplo de salida:**
 
@@ -853,7 +864,7 @@ mismo sobre como una sola línea y emite líneas de progreso (`{"type":"progress
 }
 ```
 
-`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
+`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
 `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); compara con él, nunca con el mensaje.
 

@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | नहीं | मिलीसेकंड में पोलिंग अंतराल (डिफ़ॉल्ट: 3000) |
 | `--format <format>` | नहीं | `text` (डिफ़ॉल्ट), `json` या `ndjson` |
 
-तैयार होने पर `0`, टाइमआउट पर `14` और जब कोई मोडल डायलॉग एडिटर को अवरुद्ध करता है तो `18` पर बाहर निकलता है।
+तैयार होने पर `0`, टाइमआउट पर `14` और जब कोई मोडल डायलॉग एडिटर को अवरुद्ध करता है तो `18` पर बाहर निकलता है। टाइमआउट पर संदेश बताता है कि सर्वर ने आख़िरी बार क्या उत्तर दिया और क्या करना है; `data.servers` [`status`](#status) जैसा है। अस्वीकृत साइन-इन (401, 403) तैयार नहीं माना जाता।
 
 **उदाहरण — डिफ़ॉल्ट टाइमआउट (120s) के साथ प्रतीक्षा करें:**
 
@@ -784,8 +784,19 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | नहीं | मिलीसेकंड में probe टाइमआउट (डिफ़ॉल्ट: 5000) |
 | `--format <format>` | नहीं | `text` (डिफ़ॉल्ट), `json` या `ndjson` |
 
-जब MCP सर्वर उत्तर देता है तो `0`, जब नहीं देता तो `7`, और जब कोई मोडल डायलॉग एडिटर को अवरुद्ध करता है तो `18` पर बाहर निकलता है (वह
-आउटपुट में सूचीबद्ध होता है; देखें [`dialog`](#dialog))।
+हर सर्वर `ready` है या नहीं, और नहीं तो क्यों और क्या करना है, यह आउटपुट बताता है। जब कोई भी तैयार न हो, तो एग्ज़िट कोड और एरर
+उस सर्वर के होते हैं जिसे प्रोजेक्ट का कनेक्शन उपयोग करता है:
+
+| स्थिति | अर्थ | एग्ज़िट | `errors[].code` |
+|---|---|---|---|
+| `ready` | टूल कॉल किए जा सकते हैं | `0` | — |
+| `no-editor` | सर्वर चल रहा है, लेकिन उससे कोई Unity Editor कनेक्ट नहीं है | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | सर्वर ने 401 या 403 उत्तर दिया | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | कोई अन्य HTTP एरर (व्यस्त सर्वर, प्रॉक्सी), या ऐसा उत्तर जो MCP सर्वर का नहीं है | `7` | `SERVER_ERROR` |
+| `unreachable` | कोई उत्तर नहीं | `7` | `UNREACHABLE` |
+
+जब कोई मोडल डायलॉग एडिटर को अवरुद्ध करता है तो `18` पर बाहर निकलता है (वह आउटपुट में सूचीबद्ध होता है; देखें [`dialog`](#dialog))। `--format json` के साथ
+`data.servers` की हर प्रविष्टि में `kind`, `url`, `ok`, `reachable` (सर्वर ने उत्तर दिया), `state`, `reason` और `httpStatus` होते हैं।
 
 **उदाहरण आउटपुट:**
 
@@ -853,7 +864,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` एक स्थिर टोकन है (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
+`errors[].code` एक स्थिर टोकन है (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
 `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); इसी से मिलान करें, कभी संदेश से नहीं।
 

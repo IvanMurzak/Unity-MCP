@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | いいえ | ポーリング間隔 (ミリ秒) (デフォルト: 3000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。
+準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。 タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。
 
 **例 — デフォルトのタイムアウト (120 秒) で待つ:**
 
@@ -784,8 +784,19 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | いいえ | プローブのタイムアウト (ミリ秒) (デフォルト: 5000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-MCP サーバーが応答すると `0`、応答しないと `7`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に
-一覧表示されます。[`dialog`](#dialog) を参照)。
+各サーバーが `ready` かどうかと、そうでない場合の理由と対処方法を表示します。どのサーバーも準備できていない場合、終了コードとエラーは
+プロジェクトの接続が使用するサーバーのものになります:
+
+| 状態 | 意味 | 終了コード | `errors[].code` |
+|---|---|---|---|
+| `ready` | ツールを呼び出せます | `0` | — |
+| `no-editor` | サーバーは実行中ですが、Unity Editor が接続されていません | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | サーバーが 401 または 403 を返しました | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | その他の HTTP エラー (ビジー状態のサーバー、プロキシ)、または MCP サーバーのものではない応答 | `7` | `SERVER_ERROR` |
+| `unreachable` | 応答なし | `7` | `UNREACHABLE` |
+
+モーダルダイアログがエディターをブロックしている場合は `18` で終了します (出力に一覧表示されます。[`dialog`](#dialog) を参照)。`--format json` では、
+`data.servers` の各項目に `kind`、`url`、`ok`、`reachable` (サーバーが応答した)、`state`、`reason`、`httpStatus` が含まれます。
 
 **出力例:**
 
@@ -853,7 +864,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
+`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
 `BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...)。メッセージではなく、これと照合してください。
 

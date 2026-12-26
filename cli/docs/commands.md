@@ -655,7 +655,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Polling interval in milliseconds (default: 3000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor.
+Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready.
 
 **Example — wait with default timeout (120s):**
 
@@ -786,8 +786,19 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | No | Probe timeout in milliseconds (default: 5000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when the MCP server answers, `7` when it does not, and `18` when a modal dialog blocks the editor (listed in
-the output; see [`dialog`](#dialog)).
+Each server is `ready` or not, and the output says why and what to do. When none is ready, the exit code and the error are
+those of the server the project's connection uses:
+
+| State | Meaning | Exit | `errors[].code` |
+|---|---|---|---|
+| `ready` | Tools can be called | `0` | — |
+| `no-editor` | The server runs, but no Unity Editor is connected to it | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | The server answered 401 or 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | Another HTTP error (a busy server, a proxy), or an answer that is not the MCP server's | `7` | `SERVER_ERROR` |
+| `unreachable` | No answer | `7` | `UNREACHABLE` |
+
+Exits `18` when a modal dialog blocks the editor (listed in the output; see [`dialog`](#dialog)). With `--format json`,
+each entry of `data.servers` has `kind`, `url`, `ok`, `reachable` (the server answered), `state`, `reason` and `httpStatus`.
 
 **Example output:**
 
@@ -855,7 +866,7 @@ same envelope as one line and streams progress lines (`{"type":"progress",...}`)
 }
 ```
 
-`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`,
+`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
 `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); match it, never the message.
 

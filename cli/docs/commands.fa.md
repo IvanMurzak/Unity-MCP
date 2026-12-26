@@ -762,7 +762,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | خیر | فاصله polling به میلی‌ثانیه (پیش‌فرض: 3000) |
 | `--format <format>` | خیر | `text` (پیش‌فرض)، `json` یا `ndjson` |
 
-وقتی آماده باشد با `0` خارج می‌شود، با تمام شدن مهلت با `14`، و وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18`.
+وقتی آماده باشد با `0` خارج می‌شود، با تمام شدن مهلت با `14`، و وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18`. با تمام شدن مهلت، پیام می‌گوید سرور آخرین بار چه پاسخی داد و چه باید کرد؛ `data.servers` مانند [`status`](#status) است. ورود ردشده (401، 403) آماده به حساب نمی‌آید.
 
 **مثال — انتظار با مهلت پیش‌فرض (120 ثانیه):**
 
@@ -937,7 +937,17 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | خیر | مهلت بررسی به میلی‌ثانیه (پیش‌فرض: 5000) |
 | `--format <format>` | خیر | `text` (پیش‌فرض)، `json` یا `ndjson` |
 
-وقتی سرور MCP پاسخ دهد با `0` خارج می‌شود، وقتی پاسخ ندهد با `7`، و وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18` (در خروجی فهرست می‌شود؛ [`dialog`](#dialog) را ببینید).
+هر سرور یا `ready` است یا نه، و خروجی دلیل و کار لازم را می‌گوید. وقتی هیچ‌کدام آماده نباشد، کد خروج و خطا مربوط به سروری است که اتصال پروژه از آن استفاده می‌کند:
+
+| وضعیت | معنی | کد خروج | `errors[].code` |
+|---|---|---|---|
+| `ready` | می‌توان ابزارها را فراخوانی کرد | `0` | — |
+| `no-editor` | سرور در حال اجراست، اما هیچ ویرایشگر Unity به آن وصل نیست | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | سرور با 401 یا 403 پاسخ داد | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | خطای HTTP دیگر (سرور مشغول، پراکسی)، یا پاسخی که از سرور MCP نیست | `7` | `SERVER_ERROR` |
+| `unreachable` | بدون پاسخ | `7` | `UNREACHABLE` |
+
+وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18` خارج می‌شود (در خروجی فهرست می‌شود؛ [`dialog`](#dialog) را ببینید). با `--format json` هر مورد `data.servers` دارای `kind`، `url`، `ok`، `reachable` (سرور پاسخ داد)، `state`، `reason` و `httpStatus` است.
 
 **نمونه خروجی:**
 
@@ -1013,7 +1023,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 
 <div dir="rtl">
 
-‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
+‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `NO_EDITOR_CONNECTED`، `SERVER_ERROR`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
 
 **فراخوانی ابزاری که موفق نبوده** (`run-tool`، `run-system-tool`، `exec`، `rql`، `tools`) در هر سه CLI به همان کد خروج و کد خطا نگاشت می‌شود (جدول در `@baizor/gamedev-cli-core` قرار دارد؛ `commands --format json` آن را به‌صورت `errorCodes` فهرست می‌کند). وقتی سرور MCP پاسخ داده باشد، وضعیت HTTP آن تعیین‌کننده است و خطای envelope آن را در خود دارد: `errors[{code, message, httpStatus}]`.
 

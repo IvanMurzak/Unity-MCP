@@ -9,6 +9,25 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — `status` and `wait-for-ready` say why the server is not ready
+
+`status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same
+for a refused sign-in. It now tells apart no editor connected, a refused sign-in, another HTTP error and a server that does not
+answer, each with what to do. When neither the local server nor the configured one is ready, it reports the server that the tool
+commands use (the local one in Cloud mode on a machine that was never signed in). `wait-for-ready` names the last of these when it times out (DEV-966).
+
+For scripts:
+
+- The error code of `status` is `NO_EDITOR_CONNECTED`, `SERVER_ERROR` or `UNREACHABLE` (exit `7`; it was always `UNREACHABLE`), or
+  `NOT_AUTHENTICATED` with exit `6` (was `7`) when the server refused the sign-in.
+- Each entry of `data.servers` also has `reachable` (the server answered), `state` and `httpStatus`. `wait-for-ready` has
+  `data.ready`, and `data.servers` on a timeout.
+- `wait-for-ready` no longer reports ready on a 401 or 403: tools cannot be called, so it keeps waiting and names the refusal at
+  the timeout. The library's `waitForReady` is unchanged.
+- An HTTP 200 that is not a ping answer (another web server on the URL) is not ready.
+- In Cloud mode without a sign-in, the local server is asked with the project's own token, as the tool commands do.
+- A token with a line break is a usage error (exit `2`) that does not print the token.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added — `install-extension AssetLibrary`

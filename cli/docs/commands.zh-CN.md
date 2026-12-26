@@ -653,7 +653,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。
+就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。 超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。
 
 **示例 — 使用默认超时（120 秒）等待：**
 
@@ -784,8 +784,18 @@ unity-mcp-cli status ./MyGame
 | `--timeout <ms>` | 否 | 探测超时时间，单位为毫秒（默认：5000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-MCP 服务器有响应时退出码为 `0`，无响应时为 `7`，模态对话框阻塞编辑器时为 `18`（对话框会列在
-输出中；参见 [`dialog`](#dialog)）。
+输出会说明每个服务器是否 `ready`，若否则说明原因和处理方法。没有服务器就绪时，退出码和错误来自项目连接所使用的服务器：
+
+| 状态 | 含义 | 退出码 | `errors[].code` |
+|---|---|---|---|
+| `ready` | 可以调用工具 | `0` | — |
+| `no-editor` | 服务器正在运行，但没有 Unity 编辑器连接到它 | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | 服务器返回了 401 或 403 | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | 其他 HTTP 错误（服务器繁忙、代理），或不是来自 MCP 服务器的响应 | `7` | `SERVER_ERROR` |
+| `unreachable` | 无响应 | `7` | `UNREACHABLE` |
+
+模态对话框阻塞编辑器时退出码为 `18`（对话框会列在输出中；参见 [`dialog`](#dialog)）。使用 `--format json` 时，
+`data.servers` 的每一项包含 `kind`、`url`、`ok`、`reachable`（服务器有响应）、`state`、`reason` 和 `httpStatus`。
 
 **输出示例：**
 
@@ -853,7 +863,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、
+`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
 `BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 
