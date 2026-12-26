@@ -44,7 +44,7 @@ describe('a refused call without the project token', () => {
     for (const url of ['https://other.example.com', 'https://mcp.example.com']) {
       await expect(command.parseAsync([...args, '--path', dir, '--format', 'json', '--url', url], { from: 'user' })).rejects.toThrow('exit');
     }
-    expect(vi.mocked(call).mock.calls.map(([options]) => options.token)).toEqual([undefined, 'project-token']);
+    expect(vi.mocked(call).mock.calls.map(([options]) => options.credentialFor!(options.probeUrls[0]).token)).toEqual([undefined, 'project-token']);
     expect(messages[0]).toContain(TOKEN_WITHHELD_HINT);
     expect(messages[1]).not.toContain(TOKEN_WITHHELD_HINT);
   });
@@ -61,7 +61,7 @@ describe('a refused call without the project token', () => {
       throw new Error('exit');
     });
     await expect(command.parseAsync([...args, '--path', dir, '--format', 'json'], { from: 'user' })).rejects.toThrow('exit');
-    expect(vi.mocked(call).mock.calls.map(([options]) => options.token)).toEqual([undefined]);
+    expect(vi.mocked(call).mock.calls.map(([options]) => options.credentialFor!(options.probeUrls[0]).token)).toEqual([undefined]);
     expect(message).toMatch(/--url http:\/\/localhost:\d+ --token/);
   });
 });

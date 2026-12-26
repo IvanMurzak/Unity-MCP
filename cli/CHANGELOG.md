@@ -25,6 +25,31 @@ token of the local server with `--url http://localhost:<port> --token <token>` (
 the project's editor with authorization on expects the `token` of `UserSettings/AI-Game-Developer-Config.json`. Or close that
 editor and run `login` (DEV-991).
 
+### Fixed — the ai-game.dev sign-in and the token of a remote server no longer go to localhost
+
+Before a call, `run-tool`, `run-system-tool`, `rql`, `exec`, `compile`, `tools` and `unity-account` look for a running editor at
+the project's local port, and `open`, `close` and `test` do so for an editor the CLI started. They sent that port the token of
+the connection: the ai-game.dev sign-in, or the token of a remote Custom host. Now every server gets its own token only.
+Localhost gets the project's `token` when `host` is local or not set, a `--token` in Cloud mode or with a local `--url`, or none. The
+call uses the token of the server that answered, and a refusal by the local server no longer renews the sign-in. When the local
+server refuses, the error says how to pass its token. When both the local server and the configured one answer and the local one
+refuses, what the configured one says counts. Not when that is ai-game.dev, or another machine while no editor runs here: the call could
+reach an editor with another project (DEV-997).
+
+Also:
+
+- `open --token` in a Cloud project sends the token to no server when it looks for a running editor: the plugin uses it for a local or
+  Custom server only.
+- `compile` goes on with the renewed sign-in after ai-game.dev refused the stored one.
+- A stored sign-in that another server issued is not sent to ai-game.dev.
+- A tool command no longer waits for a sign-in file whose folder is not writable, and at most 40 seconds, or `--timeout` when that is
+  shorter, for one that another process has locked. It waited 75 seconds or more in both cases.
+- Closing the terminal while the sign-in is renewed no longer loses it, as with Ctrl+C.
+- The commands that call a tool refuse a `--token` with a line break before anything starts, and do not print it.
+
+Library: `ensureEditor`, `execCode` and `compileProject` take `credentialFor`, the token per server. Without it `token` goes to
+every URL of `probeUrls`, as before.
+
 ### Fixed — `status` and `wait-for-ready` say why the server is not ready
 
 `status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same

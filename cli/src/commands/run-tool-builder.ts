@@ -8,7 +8,9 @@ import {
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
+import { limitCredentialLockWait } from '../utils/cloud-credentials.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -141,6 +143,7 @@ export async function runToolAction(
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
   }
+  limitCredentialLockWait(timeoutMs);
   const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
   const human = !options.raw && !out.machine;
 
@@ -148,25 +151,23 @@ export async function runToolAction(
   // output reflect the final endpoint before the HTTP call fires.
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   const conn = await resolveEditorConnection(projectPath, options);
-  const { url: resolvedUrl, token, tokenFromCloudStore } = conn;
-  const refusedHint = tokenWithheldHint(conn);
+  const credentialFor = credentialsOf(projectPath, conn, options);
   if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+  requireSendableToken(out, conn.token);
   if (conn.localFallback) out.warn(localFallbackNote(conn.url));
   const body = parseInput(options);
-  const authSource = options.token ? '--token flag' : 'config or machine store';
 
   verbose(`${cfg.verboseLabel}: ${toolName}`);
   verbose(`Body: ${body}`);
-  if (token) verbose(`Authorization header set (source: ${authSource})`);
 
   const spinner = human ? ui.startSpinner('Connecting...') : null;
-  let baseUrl = resolvedUrl;
+  let baseUrl = conn.url;
   let editor: { source?: string; closeIfStarted: () => Promise<number | undefined> } = { closeIfStarted: async () => undefined };
   if (options.start !== false && canStartEditor(projectPath, options.url)) {
     const ensured = await ensureEditor({
       projectPath,
-      probeUrls: resolveProbeUrls(projectPath, resolvedUrl, conn.overrideUrl),
-      token,
+      probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
+      credentialFor,
       overrideUrl: conn.overrideUrl,
       overrideToken: options.token,
       readyTimeoutMs,
@@ -187,6 +188,10 @@ export async function runToolAction(
     baseUrl = ensured.baseUrl;
     editor = ensured;
   }
+  const { token, tokenFromCloudStore } = credentialFor(baseUrl);
+  const authSource = token === options.token ? '--token flag' : 'config or machine store';
+  if (token) verbose(`Authorization header set (source: ${authSource})`);
+  const refusedHint = hintForRefusal(conn, baseUrl);
   const endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
   verbose(`Endpoint: ${endpoint}`);
 

@@ -1,7 +1,8 @@
 // Runs a command in a real pseudo-terminal, with python3's `pty` module: Node has none.
 import { spawn, spawnSync } from 'child_process';
 
-/** Copies the terminal's output to stdout, and reads what to do from stdin: `C` presses Ctrl+C, `T` sends SIGTERM. */
+/** Copies the terminal's output to stdout, and reads what to do from stdin: `C` presses Ctrl+C, `T` sends SIGTERM,
+ * `H` closes the terminal. */
 const SCRIPT = `
 import os, pty, select, signal, sys
 pid, fd = pty.fork()
@@ -19,6 +20,11 @@ while True:
                 os.write(fd, b'\\x03')
             if key == 'T':
                 os.kill(pid, signal.SIGTERM)
+            if key == 'H':
+                os.close(fd)
+                fds.remove(fd)
+        if fd not in fds:
+            break
     if fd in ready:
         try:
             data = os.read(fd, 65536)
@@ -39,7 +45,7 @@ export function ptyUnavailable(): string | undefined {
 }
 
 export interface PtyRun {
-  press(key: 'C' | 'T'): void;
+  press(key: 'C' | 'T' | 'H'): void;
   /** The exit code as a shell reports it (128 + signal), and everything the terminal got. */
   done: Promise<{ code: number | null; output: string }>;
 }

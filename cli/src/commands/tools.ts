@@ -2,7 +2,8 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls, tokenWithheldHint } from '../utils/connection.js';
+import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { requireSendableToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
@@ -91,7 +92,9 @@ export const toolsCommand = new Command('tools')
     } else {
       const conn = await resolveEditorConnection(projectPath, options);
       if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
+      requireSendableToken(out, conn.token);
       if (conn.localFallback) out.warn(localFallbackNote(conn.url));
+      const credentialFor = credentialsOf(projectPath, conn, options);
       const spinner = out.machine ? null : ui.startSpinner('Connecting to the Unity Editor...');
       const mayStart = options.start !== false && canStartEditor(projectPath, options.url);
       let baseUrl: string | undefined = conn.url;
@@ -100,7 +103,7 @@ export const toolsCommand = new Command('tools')
         const ensured = await ensureEditor({
           projectPath,
           probeUrls: resolveProbeUrls(projectPath, conn.url, conn.overrideUrl),
-          token: conn.token,
+          credentialFor,
           overrideUrl: conn.overrideUrl,
           overrideToken: options.token,
           readyTimeoutMs,
@@ -125,10 +128,11 @@ export const toolsCommand = new Command('tools')
         }
       }
       if (baseUrl !== undefined) {
-        const listed = await listTools({ baseUrl, token: conn.token });
+        const listed = await listTools({ baseUrl, token: credentialFor(baseUrl).token });
         if (options.once) await closeIfStarted();
+        const hint = refusedHint(conn, baseUrl);
         const message = listed.kind === 'success' ? ''
-          : conn.tokenWithheld && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${tokenWithheldHint(conn)}` : listed.message;
+          : hint && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${hint}` : listed.message;
         if (listed.kind === 'success') {
           catalog = listed.catalog;
           writeToolCache(projectPath, catalog);
@@ -137,7 +141,7 @@ export const toolsCommand = new Command('tools')
           // The shared table, as run-tool: 401 → NOT_AUTHENTICATED, 503 → BUSY, no answer → UNREACHABLE, ...
           const failed = classifyToolFailure(listed.failure);
           out.fail(failed.exitCode, { code: failed.code, message, httpStatus: failed.httpStatus }, null,
-            failed.code === 'NOT_AUTHENTICATED' ? (conn.tokenWithheld ? undefined : 'Sign in again: unity-mcp-cli login')
+            failed.code === 'NOT_AUTHENTICATED' ? (hint ? undefined : 'Sign in again: unity-mcp-cli login')
               : failed.code === 'UNREACHABLE' ? 'Start the editor (`unity-mcp-cli open --headless`) or let this command start it (no --no-start).'
                 : undefined);
         } else {
