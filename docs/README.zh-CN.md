@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | 服务器 | 由插件在 `127.0.0.1` 上启动的 [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server),或你自己托管的服务器 | `https://ai-game.dev/mcp` |
 | 账号 | 不需要 | 登录 ai-game.dev |
-| 你的项目数据 | 保留在你的电脑上 | 工具调用经由无状态中继转发,中继不检查也不持久保存其内容;它会记录 MCP 事件元数据,并在滚动的 90 天窗口内使用([隐私政策](https://ai-game.dev/legal/privacy)) |
+| 你的项目数据 | 在你的项目文件夹中 | MCP 中继转发工具调用。错误日志可能包含项目内容的片段([隐私政策](https://ai-game.dev/legal/privacy)) |
 | 费用 | 免费 | 免费 |
 
 **为什么默认使用 Cloud:** 它不需要开放任何端口,避免与其他程序发生端口冲突,而且免费。本地模式是同样可行的选择,适用于离线或物理隔离(air-gapped)环境。详情:[安全与隐私](#安全与隐私)。
@@ -214,7 +214,7 @@ tool_timeout_sec = 300
 ✅ **本地服务器仅监听回环地址** — `gamedev-mcp-server` 绑定到 `127.0.0.1`,除非你为托管设置了 `MCP_BIND`。\
 ✅ **来源检查** — 在所有认证模式下,带有不被允许的 `Origin` 的浏览器请求都会被拒绝(403)。\
 ✅ **认证模式** — `none`(本地默认)、`token`(智能体和插件都必须发送的同一个共享密钥)、`oauth`(ai-game.dev 账号)。\
-✅ **Cloud 中继** — 无状态中继:它在你的智能体和编辑器之间转发工具调用,不检查也不持久保存其内容,也不收集对话、源代码、项目文件、资源或场景数据。它会记录 MCP 事件元数据(事件类型、时间、状态、会话标识符、工具、提示或资源名称、错误详情),这些数据在滚动的 90 天窗口内使用([隐私政策](https://ai-game.dev/legal/privacy))。\
+✅ **Cloud 中继** — MCP 中继在你的 AI 助手和编辑器之间转发工具调用。我们会记录技术事件，错误详情可能包含项目内容的片段。它会记录 MCP 事件元数据(事件类型、时间、状态、会话标识符、工具、提示或资源名称、错误详情),这些数据在滚动的 90 天窗口内使用([隐私政策](https://ai-game.dev/legal/privacy))。\
 ⚠️ **不受保护的情况** — 在 `none` 模式下,你电脑上任何能访问该端口的进程都可以调用工具,而工具以编辑器权限运行(`csharp-exec` 会运行 C#)。在共享电脑上请使用 `token` 模式。
 
 服务器选项和 Docker:[MCP 服务器与连接](mcp-server.zh-CN.md)。
@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | 扩展 | 新增 | 依赖 |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClip 和 AnimatorController |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | 现成资源:从 Unity 的 Asset Library 搜索、预览和导入 | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | 虚拟相机、目标和相机管线 | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | 输入动作资源、映射、动作和绑定 | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh 表面、烘焙、代理和链接 | `com.unity.ai.navigation` 1.1.7+ |

@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | सर्वर | [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server), जिसे प्लगइन `127.0.0.1` पर शुरू करता है, या आपका होस्ट किया हुआ | `https://ai-game.dev/mcp` |
 | अकाउंट | ज़रूरत नहीं | ai-game.dev पर साइन इन करें |
-| आपके प्रोजेक्ट का डेटा | आपकी मशीन पर ही रहता है | टूल कॉल एक stateless रिले से होकर जाते हैं, जो उनकी सामग्री की न जाँच करता है न उसे संग्रहीत करता है; रिले MCP इवेंट मेटाडेटा दर्ज करता है, जिसका उपयोग 90 दिनों की रोलिंग अवधि के भीतर होता है ([गोपनीयता नीति](https://ai-game.dev/legal/privacy)) |
+| आपके प्रोजेक्ट का डेटा | आपके प्रोजेक्ट फ़ोल्डर में | MCP रिले टूल कॉल आगे भेजता है। त्रुटि लॉग में प्रोजेक्ट की सामग्री के अंश हो सकते हैं ([गोपनीयता नीति](https://ai-game.dev/legal/privacy)) |
 | लागत | मुफ़्त | मुफ़्त |
 
 **Cloud डिफ़ॉल्ट क्यों है:** इसमें कोई पोर्ट खोलने की ज़रूरत नहीं होती, यह दूसरे प्रोग्रामों के साथ पोर्ट टकराव से बचाता है, और यह मुफ़्त है। ऑफ़लाइन या एयर-गैप्ड काम के लिए Local एक बराबर का विकल्प है। विवरण: [सुरक्षा और गोपनीयता](#सुरक्षा-और-गोपनीयता)।
@@ -214,7 +214,7 @@ tool_timeout_sec = 300
 ✅ **लूपबैक पर लोकल सर्वर** — `gamedev-mcp-server` `127.0.0.1` पर बाइंड होता है, जब तक आप होस्टिंग के लिए `MCP_BIND` सेट न करें।\
 ✅ **Origin जाँच** — जिन ब्राउज़र अनुरोधों का `Origin` अनुमत नहीं है, वे हर auth मोड में अस्वीकार (403) होते हैं।\
 ✅ **Auth मोड** — `none` (लोकल डिफ़ॉल्ट), `token` (एक साझा सीक्रेट जिसे एजेंट और प्लगइन दोनों को भेजना होगा), `oauth` (ai-game.dev अकाउंट)।\
-✅ **Cloud रिले** — एक stateless रिले: यह आपके एजेंट और Editor के बीच टूल कॉल पहुँचाता है, उनकी सामग्री की जाँच या संग्रह किए बिना, और बातचीत, सोर्स कोड, प्रोजेक्ट फ़ाइलें, एसेट या सीन डेटा एकत्र नहीं करता। यह MCP इवेंट मेटाडेटा (इवेंट का प्रकार, समय, स्थिति, सेशन पहचानकर्ता, टूल, प्रॉम्प्ट या रिसोर्स का नाम, त्रुटि विवरण) दर्ज करता है, जिसका उपयोग 90 दिनों की रोलिंग अवधि के भीतर होता है ([गोपनीयता नीति](https://ai-game.dev/legal/privacy))।\
+✅ **Cloud रिले** — MCP रिले आपके AI असिस्टेंट और एडिटर के बीच टूल कॉल आगे भेजता है। हम तकनीकी इवेंट दर्ज करते हैं, और त्रुटि विवरण में प्रोजेक्ट की सामग्री के अंश हो सकते हैं। यह MCP इवेंट मेटाडेटा (इवेंट का प्रकार, समय, स्थिति, सेशन पहचानकर्ता, टूल, प्रॉम्प्ट या रिसोर्स का नाम, त्रुटि विवरण) दर्ज करता है, जिसका उपयोग 90 दिनों की रोलिंग अवधि के भीतर होता है ([गोपनीयता नीति](https://ai-game.dev/legal/privacy))।\
 ⚠️ **सुरक्षित नहीं** — `none` मोड में आपकी मशीन की कोई भी प्रोसेस जो पोर्ट तक पहुँचती है, टूल कॉल कर सकती है, और टूल Editor के अधिकारों के साथ चलते हैं (`csharp-exec` C# चलाता है)। साझा मशीनों पर `token` मोड इस्तेमाल करें।
 
 सर्वर विकल्प और Docker: [MCP सर्वर और कनेक्शन](mcp-server.hi.md)।
@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | एक्सटेंशन | क्या जोड़ता है | ज़रूरत |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClip और AnimatorController |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | तैयार एसेट: Unity की Asset Library से खोजें, प्रीव्यू देखें और इम्पोर्ट करें | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | वर्चुअल कैमरा, टारगेट और कैमरा पाइपलाइन | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | इनपुट एक्शन एसेट, मैप, एक्शन और बाइंडिंग | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh सरफ़ेस, बेकिंग, एजेंट और लिंक | `com.unity.ai.navigation` 1.1.7+ |

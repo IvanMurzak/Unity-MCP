@@ -38,7 +38,7 @@ El plugin registra sus herramientas en un servidor MCP; tu agente las llama a tr
 | --- | --- | --- |
 | Servidor | [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server) iniciado por el plugin en `127.0.0.1`, o uno que tú alojas | `https://ai-game.dev/mcp` |
 | Cuenta | No hace falta | Inicia sesión en ai-game.dev |
-| Datos de tu proyecto | Se quedan en tu máquina | Las llamadas a herramientas pasan por un relay sin estado que no inspecciona ni conserva su contenido; registra metadatos de eventos MCP, que se usan dentro de una ventana móvil de 90 días ([Política de privacidad](https://ai-game.dev/legal/privacy)) |
+| Datos de tu proyecto | En la carpeta de tu proyecto | El relay MCP reenvía las llamadas a herramientas. Los registros de errores pueden contener fragmentos del contenido del proyecto ([Política de privacidad](https://ai-game.dev/legal/privacy)) |
 | Coste | Gratis | Gratis |
 
 **Por qué Cloud es el predeterminado:** no necesita puertos abiertos, evita conflictos de puertos con otros programas y es gratuito. Local es una opción igual de válida para trabajar sin conexión o en entornos aislados (air-gapped). Detalles: [Seguridad y privacidad](#seguridad-y-privacidad).
@@ -214,7 +214,7 @@ Otros agentes y configuración manual: [Guía de instalación](installation.es.m
 ✅ **Servidor local en loopback** — `gamedev-mcp-server` se enlaza a `127.0.0.1` salvo que definas `MCP_BIND` para alojarlo.\
 ✅ **Comprobación de origen** — las solicitudes del navegador con un `Origin` no permitido se rechazan (403) en todos los modos de autenticación.\
 ✅ **Modos de autenticación** — `none` (predeterminado en local), `token` (un secreto compartido que el agente y el plugin deben enviar), `oauth` (cuenta de ai-game.dev).\
-✅ **Relay de Cloud** — un relay sin estado: enruta las llamadas a herramientas entre tu agente y el Editor sin inspeccionar ni conservar su contenido, y no recopila conversaciones, código fuente, archivos del proyecto, assets ni datos de escenas. Registra metadatos de eventos MCP (tipo de evento, tiempos, estado, identificadores de sesión, el nombre de la herramienta, del prompt o del recurso, detalles de errores), que se usan dentro de una ventana móvil de 90 días ([Política de privacidad](https://ai-game.dev/legal/privacy)).\
+✅ **Relay de Cloud** — El relay MCP reenvía las llamadas a herramientas entre tu asistente de IA y el editor. Registramos eventos técnicos, y los detalles de los errores pueden incluir fragmentos del contenido del proyecto. Registra metadatos de eventos MCP (tipo de evento, tiempos, estado, identificadores de sesión, el nombre de la herramienta, del prompt o del recurso, detalles de errores), que se usan dentro de una ventana móvil de 90 días ([Política de privacidad](https://ai-game.dev/legal/privacy)).\
 ⚠️ **Sin protección** — en modo `none` cualquier proceso de tu máquina que alcance el puerto puede llamar a herramientas, y las herramientas se ejecutan con los permisos del Editor (`csharp-exec` ejecuta C#). Usa el modo `token` en máquinas compartidas.
 
 Opciones del servidor y Docker: [Servidor MCP y conexión](mcp-server.es.md).
@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | Extensión | Añade | Requiere |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClips y AnimatorControllers |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | Assets listos para usar: buscar, previsualizar e importar desde Asset Library de Unity | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | Cámaras virtuales, objetivos y el pipeline de cámara | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | Assets de acciones de entrada, mapas, acciones y bindings | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | Superficies NavMesh, horneado, agentes y enlaces | `com.unity.ai.navigation` 1.1.7+ |

@@ -45,6 +45,9 @@
     "com.unity.timeline": "1.8.12",
     "com.unity.ugui": "2.5.0",
     "com.ivanmurzak.unity.mcp.animation": "file:../../../extensions/Animation/Packages/com.ivanmurzak.unity.mcp.animation",
+    "com.ivanmurzak.unity.mcp.assetlibrary": "file:../../../extensions/AssetLibrary/Packages/com.ivanmurzak.unity.mcp.assetlibrary",
+    "com.unity.asset-library": "0.1.0-exp.1",
+    "com.unity.cloud.gltfast": "6.21.0",
     "com.ivanmurzak.unity.mcp.cinemachine": "file:../../../extensions/Cinemachine/Packages/com.ivanmurzak.unity.mcp.cinemachine",
     "com.unity.cinemachine": "3.1.6",
     "com.ivanmurzak.unity.mcp.inputsystem": "file:../../../extensions/InputSystem/Packages/com.ivanmurzak.unity.mcp.inputsystem",
@@ -63,6 +66,7 @@
   "testables": [
     "com.ivanmurzak.unity.mcp",
     "com.ivanmurzak.unity.mcp.animation",
+    "com.ivanmurzak.unity.mcp.assetlibrary",
     "com.ivanmurzak.unity.mcp.cinemachine",
     "com.ivanmurzak.unity.mcp.inputsystem",
     "com.ivanmurzak.unity.mcp.navigation",

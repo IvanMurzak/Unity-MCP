@@ -7,6 +7,7 @@
 
 import { readConfig, resolveConnectionFromConfig, isCloudMode } from '../utils/config.js';
 import { readCloudAccessToken, refreshCloudAccessToken } from '../utils/cloud-credentials.js';
+import { isSendable } from '../utils/connection.js';
 import { generatePortFromDirectory } from '../utils/port.js';
 import { requireProjectPath } from './validation.js';
 import { networkFailureReason } from '@baizor/gamedev-cli-core';
@@ -63,6 +64,10 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
     const resolved = await resolveConnection(opts);
     if (resolved.kind === 'failure') return resolved;
     const { url, token } = resolved;
+    if (!isSendable(token)) {
+      // `fetch` would quote it in its error.
+      return makeFailure({ endpoint: '', reason: 'invalid-input', message: 'The token contains a line break or another character that is not allowed in an HTTP header.' });
+    }
 
     const body = serializeInput(opts.input);
     if ('error' in body) {

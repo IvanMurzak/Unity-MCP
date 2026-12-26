@@ -15,6 +15,7 @@ from the plugin version). Bumping the consumed server = changing that constant; 
 ## Build / run
 
 - Bump version: `python commands/bump_version.py --new-version <version>` (`--what-if` to preview).
+- Changelogs (the package's and `cli/`'s): write entries under `## [Unreleased]`; the bump makes them the version's section.
 - Releases happen only by manually dispatching `.github/workflows/release.yml`; merging a version
   bump publishes nothing.
 - Unity `.meta` files: never hand-write them; Unity generates them on asset refresh.
@@ -24,7 +25,7 @@ from the plugin version). Bumping the consumed server = changing that constant; 
 - `Unity-MCP-Plugin/` — the Unity project holding the UPM package `com.ivanmurzak.unity.mcp`
   (all plugin code and its tests); see its `AGENTS.md`.
 - `cli/` — `unity-mcp-cli` npm package (TypeScript); see its `AGENTS.md`.
-- `extensions/` — ten optional UPM modules, independent component versions and signed releases.
+- `extensions/` — eleven optional UPM modules, independent component versions and signed releases.
 - `templates/extension/` — inert scaffold; shared tests/releases live in `commands/extensions.py` and `docs/dev/extensions.md`.
 - `Installer/` — Unity project that builds the installer `.unitypackage`.
 - `Unity-Tests/<unity-version>/` — per-Unity-version test projects referencing the plugin package

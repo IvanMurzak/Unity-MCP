@@ -41,6 +41,8 @@ export interface ExtensionDescriptor {
   readonly description: string;
   readonly packageId: string;
   readonly version: string | null;
+  /** The oldest Unity release the extension works with, "major.minor"; absent: every release the plugin supports. */
+  readonly minUnityVersion?: string;
   readonly gitUrl: string | null;
   readonly tools: readonly ExtensionTool[];
 }
@@ -48,7 +50,7 @@ export interface ExtensionDescriptor {
 /**
  * The extension catalogue, single-sourced from
  * `Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/extensions.catalog.json`.
- * Ten shipped extensions; `Unity-AI-Tools-Template` is a template and is excluded.
+ * Eleven shipped extensions; `Unity-AI-Tools-Template` is a template and is excluded.
  */
 export const EXTENSIONS_CATALOG: readonly ExtensionDescriptor[] = [
   {
@@ -64,6 +66,21 @@ export const EXTENSIONS_CATALOG: readonly ExtensionDescriptor[] = [
       { name: 'animator-create', description: 'Create AnimatorController assets' },
       { name: 'animator-get-data', description: 'Inspect controller layers, states, and parameters' },
       { name: 'animator-modify', description: 'Edit parameters, states, and transitions' },
+    ],
+  },
+  {
+    name: 'AssetLibrary',
+    description:
+      "Find, preview and import single assets from Unity's Asset Library: the assets you own and free Asset Store assets.",
+    packageId: 'com.ivanmurzak.unity.mcp.assetlibrary',
+    version: null,
+    minUnityVersion: '6000.0',
+    gitUrl: 'https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md',
+    tools: [
+      { name: 'assetlibrary-search', description: 'Search 3D models, sprites, textures and sounds by text or likeness' },
+      { name: 'assetlibrary-details', description: 'Inspect triangles, materials, files, scripts and import state' },
+      { name: 'assetlibrary-preview', description: 'See the picture of an asset before importing it' },
+      { name: 'assetlibrary-import', description: 'Download an asset and import it into the project' },
     ],
   },
   {

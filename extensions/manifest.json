@@ -9,6 +9,12 @@
       "tagPrefix": "com.ivanmurzak.unity.mcp.animation/"
     },
     {
+      "name": "AssetLibrary",
+      "packageId": "com.ivanmurzak.unity.mcp.assetlibrary",
+      "package": "extensions/AssetLibrary/Packages/com.ivanmurzak.unity.mcp.assetlibrary",
+      "tagPrefix": "com.ivanmurzak.unity.mcp.assetlibrary/"
+    },
+    {
       "name": "Cinemachine",
       "packageId": "com.ivanmurzak.unity.mcp.cinemachine",
       "package": "extensions/Cinemachine/Packages/com.ivanmurzak.unity.mcp.cinemachine",

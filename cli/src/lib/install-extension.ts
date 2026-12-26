@@ -9,9 +9,11 @@ import {
   addPackageToManifest,
   extensionVersionForPlugin,
   fetchPublishedExtension,
+  projectEditorVersion,
   resolveLatestPackageVersion,
   type PublishedExtension,
 } from '../utils/manifest.js';
+import { supportsUnity } from '../utils/extension-compatibility.js';
 import { silentLogger } from './logger.js';
 import { emitProgress } from './progress.js';
 import { resolveRunningPlugin } from './running-plugin.js';
@@ -27,6 +29,7 @@ import type { InstallExtensionOptions, InstallExtensionResult } from './types.js
  *     (`Unity-MCP-Plugin/Packages/com.ivanmurzak.unity.mcp/extensions.catalog.json`,
  *     mirrored here by `EXTENSIONS_CATALOG`).
  *  2. Validate that the target path hosts a Unity project (`Packages/manifest.json`).
+ *     Refuse an extension that needs a newer Unity than the project runs.
  *  3. Resolve the version to install: the explicit `version` override, else the
  *     catalogue pin, else the version OpenUPM publishes for the plugin release the
  *     project runs (an extension works with exactly one plugin release; see
@@ -79,6 +82,24 @@ export async function installExtension(
       };
     }
     const { projectPath } = validated;
+
+    // With it in the manifest of an older editor, Package Manager would resolve no package of the project at all:
+    // a Unity package the extension depends on does not exist there.
+    const editorVersion = projectEditorVersion(projectPath);
+    if (!supportsUnity(editorVersion, resolved.minUnityVersion)) {
+      return {
+        kind: 'failure',
+        success: false,
+        extensionId,
+        packageId: resolved.packageId,
+        manifestPath: validated.manifestPath,
+        warnings,
+        nextSteps,
+        error: new Error(
+          `${resolved.name} needs Unity ${resolved.minUnityVersion} or newer; this project runs ${editorVersion}. Nothing was changed.`,
+        ),
+      };
+    }
 
     emitProgress(opts.onProgress, {
       phase: 'start',

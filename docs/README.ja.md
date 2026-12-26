@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | サーバー | プラグインが `127.0.0.1` で起動する [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server)、または自分でホストするサーバー | `https://ai-game.dev/mcp` |
 | アカウント | 不要 | ai-game.dev にサインイン |
-| プロジェクトのデータ | あなたのマシンから出ません | ツール呼び出しはステートレスなリレーを経由します。リレーはその内容を検査も永続化もせず、MCP イベントのメタデータを記録します。これは 90 日間のローリング期間内で使用されます([プライバシーポリシー](https://ai-game.dev/legal/privacy)) |
+| プロジェクトのデータ | プロジェクトのフォルダーの中 | MCP リレーはツール呼び出しを転送します。エラーログにはプロジェクトの内容の断片が含まれることがあります([プライバシーポリシー](https://ai-game.dev/legal/privacy)) |
 | 料金 | 無料 | 無料 |
 
 **Cloud が既定である理由:** ポートを開く必要がなく、ほかのプログラムとのポート競合を避けられ、無料です。Local はオフラインやエアギャップ環境での作業向けの対等な選択肢です。詳細: [セキュリティとプライバシー](#セキュリティとプライバシー)。
@@ -214,7 +214,7 @@ tool_timeout_sec = 300
 ✅ **ローカルサーバーはループバック上** — ホスティング用に `MCP_BIND` を設定しない限り、`gamedev-mcp-server` は `127.0.0.1` にバインドします。\
 ✅ **オリジンチェック** — 許可されていない `Origin` を持つブラウザからのリクエストは、どの認証モードでも拒否されます(403)。\
 ✅ **認証モード** — `none`(ローカルの既定)、`token`(エージェントとプラグインの両方が送信する必要がある共有シークレット 1 つ)、`oauth`(ai-game.dev アカウント)。\
-✅ **Cloud リレー** — ステートレスなリレーです。エージェントとエディターの間でツール呼び出しを中継しますが、その内容を検査も永続化もせず、会話、ソースコード、プロジェクトファイル、アセット、シーンデータも収集しません。記録するのは MCP イベントのメタデータ(イベントの種類、タイミング、ステータス、セッション識別子、ツール・プロンプト・リソースの名前、エラーの詳細)で、ローリング方式の 90 日間の期間内で使用されます([プライバシーポリシー](https://ai-game.dev/legal/privacy))。\
+✅ **Cloud リレー** — MCP リレーは、AI アシスタントとエディターの間でツール呼び出しを転送します。技術的なイベントを記録しており、エラーの詳細にはプロジェクトの内容の断片が含まれることがあります。記録するのは MCP イベントのメタデータ(イベントの種類、タイミング、ステータス、セッション識別子、ツール・プロンプト・リソースの名前、エラーの詳細)で、ローリング方式の 90 日間の期間内で使用されます([プライバシーポリシー](https://ai-game.dev/legal/privacy))。\
 ⚠️ **保護されないもの** — `none` モードでは、ポートに到達できるマシン上のどのプロセスもツールを呼び出せ、ツールはエディターの権限で実行されます(`csharp-exec` は C# を実行します)。共有マシンでは `token` モードを使ってください。
 
 サーバーのオプションと Docker: [MCP サーバーと接続](mcp-server.ja.md)。
@@ -230,6 +230,7 @@ unity-mcp-cli install-extension com.ivanmurzak.unity.mcp.cinemachine ./MyUnityPr
 | 拡張 | 追加されるもの | 必要なもの |
 | --- | --- | --- |
 | [Animation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Animation/README.md) | AnimationClip と AnimatorController |  |
+| [AssetLibrary](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/AssetLibrary/README.md) | 既製アセット: Unity の Asset Library から検索、プレビュー、インポート | Unity 6+, `com.unity.asset-library` 0.1.0-exp.1 |
 | [Cinemachine](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Cinemachine/README.md) | バーチャルカメラ、ターゲット、カメラパイプライン | `com.unity.cinemachine` 3.1.6+ |
 | [InputSystem](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/InputSystem/README.md) | 入力アクションアセット、マップ、アクション、バインディング | `com.unity.inputsystem` 1.8.2+ |
 | [Navigation](https://github.com/IvanMurzak/Unity-MCP/blob/main/extensions/Navigation/README.md) | NavMesh サーフェス、ベイク、エージェント、リンク | `com.unity.ai.navigation` 1.1.7+ |

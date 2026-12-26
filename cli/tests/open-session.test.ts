@@ -97,6 +97,14 @@ describe('openProject with editor sessions', () => {
       .toMatchObject({ kind: 'failure', errorMessage: 'no editor' });
   });
 
+  it.each([[{}, 'given'], [{ noConnect: true }, undefined]])('window: the given token closes our headless editor, not with noConnect (%j)', async (extra, token) => {
+    fs.mkdirSync(path.join(project, '.ai-game-dev'));
+    fs.writeFileSync(path.join(project, '.ai-game-dev', 'session.json'), JSON.stringify(LEASE));
+    const { factory } = fakeSession({ prepareWindowOpen: vi.fn(async () => ({ kind: 'still-running' as const, pid: 4242 })) });
+    await openProject({ projectPath: project, url: 'http://localhost:5555', token: 'given', sessionFactory: factory, ...extra });
+    expect(factory.mock.calls[0][0].credentialFor!('http://localhost:5555').token).toBe(token);
+  });
+
   it('window: fails when our headless editor does not exit, without launching', async () => {
     fs.mkdirSync(path.join(project, '.ai-game-dev'));
     fs.writeFileSync(path.join(project, '.ai-game-dev', 'session.json'), JSON.stringify(LEASE));

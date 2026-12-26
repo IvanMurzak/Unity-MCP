@@ -12,7 +12,8 @@ See `.github/workflows/` for all pipelines. PRs from untrusted contributors requ
 `python commands/release_dependency_guard.py`. It fails every run, dry runs included, while a shipped pin is a
 pre-release (any `-` suffix) or missing from nuget.org: the resolver pins in `NuGetConfig.cs` (consumers restore
 them from nuget.org), the vendored Code-Exec release in `Editor/Scripts/CodeExec/VENDORED.md`, and the UPM / npm
-dependencies of the core, extension and CLI packages. Switch the pins back to published releases (and move the
+dependencies of the core, extension and CLI packages. The one exception is `UNITY_PRERELEASES` in the script:
+exact pins of Unity packages that have no stable release, checked against Unity's registry. Switch the pins back to published releases (and move the
 gate generation) before releasing. Tests: `commands/tests/test_release_dependency_guard.py`.
 
 ## MCP registry listing

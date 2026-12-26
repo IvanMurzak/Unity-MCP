@@ -166,6 +166,21 @@ describe('execCode', () => {
     expect(d.invoke).not.toHaveBeenCalled();
   });
 
+  it.each(['selected-server-token', undefined])('uses only the ready server credential (%s)', async token => {
+    const readyUrl = 'https://ready.example.com';
+    const d = deps(async () => ({ ready: readyUrl, source: 'running' }));
+    const credentialFor = vi.fn(() => ({ token, tokenFromCloudStore: false }));
+
+    await execCode(options(d, { token: 'another-server-token', tokenFromCloudStore: true, credentialFor }));
+
+    expect(credentialFor).toHaveBeenCalledWith(readyUrl);
+    const [call] = d.invoke.mock.calls[0] as unknown as [{ url: string; token?: string; tokenFromCloudStore?: boolean }];
+    expect(call.url).toBe(readyUrl);
+    expect(call.token).toBe(token);
+    expect(call.tokenFromCloudStore).toBe(false);
+    expect(sessionOptions(d).credentialFor).toBe(credentialFor);
+  });
+
   it('waits longer than the server tool-timeout by default, and honours an explicit timeout', async () => {
     // The server gives a tool call `tool-timeout` (default 300000, McpPlugin 8.11.0+); the CLI must not give up first.
     expect(DEFAULT_EXEC_TIMEOUT_MS).toBeGreaterThan(300_000);

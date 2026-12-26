@@ -2,6 +2,7 @@
 // A lease (`<project>/.ai-game-dev/session.json`) marks an editor this CLI started, a file lock lets only one call
 // start an editor per project, and only a leased editor is ever closed. Library-safe: no console output, no exit.
 
+import { lookup } from 'dns/promises';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -12,7 +13,7 @@ import {
   defaultSessionProcessOps,
   readSessionLease,
   isLoopbackHost,
-  mcpReadinessProbe,
+  probeMcpServer,
   unityAdapter,
   type EditorLaunchSpec,
   type SessionLease,
@@ -21,7 +22,7 @@ import {
 import { editorLaunchArgs, findEditorPath, getProjectEditorVersion } from '../utils/unity-editor.js';
 import { findUnityHub } from '../utils/unity-hub.js';
 import { clearCachedEditorPath } from '../utils/editor-cache.js';
-import { resolveConnection, resolveProbeUrls } from '../utils/connection.js';
+import { credentialsOf, resolveConnection, resolveProbeUrls, type ServerCredential } from '../utils/connection.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
 import { batchRunMessage, canonicalPath, findUnityProcess, isBatchJob } from '../utils/unity-process.js';
 import { sendGracefulShutdown } from '../utils/unity-shutdown.js';
@@ -35,6 +36,8 @@ import { readToolResponse } from './exec.js';
 export const SESSION_QUIT_TOOL = 'editor-session-quit';
 
 const QUIT_CALL_TIMEOUT_MS = 15_000;
+
+const PROBE_TIMEOUT_MS = 2_000;
 
 /**
  * Default wait for an editor the CLI did not start (the user's GUI) to answer. Shorter than the start timeout: such an
@@ -55,6 +58,8 @@ export interface UnitySessionDeps {
   /** Unity Hub's executable; null when it is not installed (a windowed editor then starts without the Hub arguments). */
   findHub: () => string | null;
   processOps?: Partial<SessionProcessOps>;
+  /** Whether the host of the URL is an address of this machine. */
+  isThisMachine: (url: string) => Promise<boolean>;
   fetchImpl?: typeof fetch;
 }
 
@@ -65,7 +70,10 @@ export interface UnitySessionOptions {
    * or not this editor runs, so it counts only while a Unity process has the project open.
    */
   urls: string[];
+  /** Bearer for every one of `urls`; with `credentialFor` not used. */
   token?: string;
+  /** What each server gets, when they do not share one token. */
+  credentialFor?: (url: string) => ServerCredential;
   /**
    * The server URL a started editor connects to; recorded in the session lease, so `close` reaches the editor's plugin
    * there without resolving the connection again.
@@ -110,6 +118,14 @@ const defaultDeps: UnitySessionDeps = {
   findEditor: version => findEditorPath(version),
   forgetEditor: version => clearCachedEditorPath(version),
   findHub: () => findUnityHub(),
+  isThisMachine: async url => {
+    try {
+      const { address } = await lookup(new URL(url).hostname.replace(/^\[|\]$/g, ''));
+      return isLoopbackHost(address) || Object.values(os.networkInterfaces()).flat().some(own => own?.address === address);
+    } catch {
+      return false;
+    }
+  },
 };
 
 export function isLoopbackUrl(url: string): boolean {
@@ -125,17 +141,52 @@ export function isLoopbackUrl(url: string): boolean {
 export function createUnitySession(options: UnitySessionOptions): EditorSession<string> {
   const deps: UnitySessionDeps = { ...defaultDeps, ...options.deps };
   const projectPath = path.resolve(options.projectPath);
-  const probe = (urls: string[]) => mcpReadinessProbe({
-    urls, token: options.token, ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
-  });
+  // The token was resolved for this call's URLs: never hand it to another remote server.
+  const tokenFor = (url: string) => options.credentialFor
+    ? options.credentialFor(url).token
+    : options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
+  /** Asks all `urls` at once, each with its own token: the first that is ready, else one that refused the token (401 / 403), else one that answered. */
+  const probe = (urls: string[]) => {
+    const targets = urls.map(url => ({ url, token: tokenFor(url) }));
+    return async (): Promise<{ url: string; state: 'ready' | 'refused' | 'not-ready' } | undefined> => {
+      const losers = new AbortController();
+      let other: { url: string; state: 'refused' | 'not-ready' } | undefined;
+      try {
+        return await new Promise(resolve => {
+          void Promise.all(targets.map(async ({ url, token }) => {
+            const result = await probeMcpServer(url, { token, timeoutMs: PROBE_TIMEOUT_MS, signal: losers.signal, fetchImpl: deps.fetchImpl });
+            if (result.ok) resolve({ url, state: 'ready' });
+            else if (result.status === 401 || result.status === 403) { if (other?.state !== 'refused') other = { url, state: 'refused' }; }
+            else if (result.status !== undefined) other ??= { url, state: 'not-ready' };
+          })).then(() => resolve(other));
+        });
+      } finally {
+        losers.abort();
+      }
+    };
+  };
   const probeLocal = probe(options.urls.filter(isLoopbackUrl));
   const remoteUrls = options.urls.filter(url => !isLoopbackUrl(url));
   const probeRemote = probe(remoteUrls);
   // The process scan is slow (PowerShell on Windows): once an editor was seen, polling does not rescan.
   let editorSeen = false;
   const editorRunning = () => (editorSeen ||= deps.findEditorPid(projectPath) !== undefined);
-  const probeReady = async (): Promise<string | undefined> =>
-    (await probeLocal()) ?? (remoteUrls.length > 0 && editorRunning() ? probeRemote() : undefined);
+  // A refusal means that the editor is up: the call then reports it. But a local server that refuses may be the configured
+  // one under its other name (this machine's LAN name), whose token is only for that name: what it answers there counts.
+  // Never ai-game.dev instead, nor another machine while no editor runs here: the call could reach an editor with another project.
+  let sameMachine: Promise<boolean> | undefined;
+  const mayAskRemote = async (localRefused: boolean): Promise<boolean> => {
+    const [configured] = remoteUrls;
+    if (configured === undefined || (localRefused && configured === CLOUD_SERVER_URL)) return false;
+    return editorRunning() || (localRefused && await (sameMachine ??= deps.isThisMachine(configured)));
+  };
+  const probeReady = async (): Promise<string | undefined> => {
+    const local = await probeLocal();
+    if (local?.state === 'ready') return local.url;
+    const refused = local?.state === 'refused';
+    const server = (await mayAskRemote(refused) ? await probeRemote() : undefined) ?? (refused ? local : undefined);
+    return server?.state === 'not-ready' ? undefined : server?.url;
+  };
 
   const editor: EditorLaunchSpec = {
     ...unityAdapter.editor!,
@@ -155,9 +206,7 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
         const quit = async (url: string | undefined): Promise<boolean> => {
           if (url === undefined || asked.has(url)) return false;
           asked.add(url);
-          // The token was resolved for this call's URLs: never hand it to another remote server.
-          const token = options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
-          return deps.quitViaPlugin(url, token, lease.nonce);
+          return deps.quitViaPlugin(url, tokenFor(url), lease.nonce);
         };
         if (await quit(lease.serverUrl) || await quit(await probeReady())) return true;
       }
@@ -257,8 +306,17 @@ export async function createProjectSession(
   extra: Partial<UnitySessionOptions> = {},
   factory: (options: UnitySessionOptions) => EditorSession<string> = createUnitySession,
 ): Promise<EditorSession<string>> {
-  const { url, token } = await resolveConnection(projectPath, connection);
-  return factory({ projectPath, urls: resolveProbeUrls(projectPath, url, connection.url), token, serverUrl: url, ...extra });
+  let given = connection;
+  let conn = await resolveConnection(projectPath, given);
+  // The plugin uses `open --token` for a local or Custom server only. In Cloud mode no server gets it.
+  if (given.token !== undefined && conn.url === CLOUD_SERVER_URL) {
+    given = { ...given, token: undefined };
+    conn = await resolveConnection(projectPath, given);
+  }
+  return factory({
+    projectPath, urls: resolveProbeUrls(projectPath, conn.url, connection.url), credentialFor: credentialsOf(projectPath, conn, given),
+    serverUrl: conn.url, ...extra,
+  });
 }
 
 /**
