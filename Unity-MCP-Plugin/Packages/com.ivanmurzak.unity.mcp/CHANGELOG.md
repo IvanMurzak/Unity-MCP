@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- McpPlugin 9.2.0 (NuGet gate `UNITY_MCP_DEPS_64`).
+
+### Fixed
+
+- An editor opened before this computer signed in, or signed in to another account since, connects with the new sign-in by
+  itself, without a restart or a script reload (DEV-850). The **AI Game Dev** window shows the new state at once, and
+  agent configs that still carry the previous account's project key show that they need to be configured again.
+- A sign-in made for another server is no longer sent to the server this editor uses; the window asks to sign in instead.
+- After a sign-in or sign-out in the window, an expired token is refreshed again without rebuilding the plugin.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

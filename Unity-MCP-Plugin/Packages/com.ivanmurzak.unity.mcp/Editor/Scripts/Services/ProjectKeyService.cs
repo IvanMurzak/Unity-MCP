@@ -49,7 +49,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
         /// <summary>
         /// One provider per issuer, so its single-flight gate serializes "Configure" clicks across agents (they
         /// must not each mint their own key). The access token and subject resolve the CURRENT
-        /// <see cref="AccountCredentialService.Provider"/> on every call — that instance is rebuilt (and the old
+        /// <see cref="AccountCredentialService"/> sign-in on every call — that instance is rebuilt (and the old
         /// one disposed) on login / sign-out, so it must never be captured.
         /// </summary>
         static ProjectKeyProvider Provider
@@ -62,11 +62,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
                     if (_provider == null || _providerIssuer != issuer)
                     {
                         _provider = new ProjectKeyProvider(
-                            ct => AccountCredentialService.Provider.GetAccessTokenAsync(ct),
+                            ct => AccountCredentialService.GetAccessTokenAsync(ct),
                             issuer,
                             // The project-key cache lives beside the machine credential store (same override).
                             store: new ProjectKeyStore(AccountCredentialService.StoreDirectory),
-                            subjectFallback: () => AccountCredentialService.Provider.Subject,
+                            subjectFallback: () => AccountCredentialService.Subject,
                             logger: _logger);
                         _providerIssuer = issuer;
                     }
@@ -86,7 +86,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             try
             {
                 var entry = Provider.Store.Get(Issuer, pin);
-                var subject = AccountCredentialService.Provider.Subject;
+                var subject = AccountCredentialService.Subject;
                 // An entry with no recorded account is never reused by GetOrMintAsync (it requires an exact sub
                 // match), so Configure would mint a replacement — expecting it here would report a config as
                 // "Configured" that the next Configure silently rewrites with a different key.

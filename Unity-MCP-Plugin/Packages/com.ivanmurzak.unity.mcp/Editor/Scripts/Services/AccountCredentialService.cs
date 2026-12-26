@@ -17,6 +17,7 @@ using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.AgentConfig;
 using com.IvanMurzak.Unity.MCP.Utils;
 using Microsoft.Extensions.Logging;
+using R3;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Services
@@ -58,6 +59,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
 
         static PluginCredentialProvider? _provider;
         static ConnectionCredentialCoordinator? _coordinator;
+        static IConnection? _connection;
         static MachineCredentialLock? _machineLock;
         static bool _wired;
 
@@ -76,20 +78,48 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
 
         /// <summary>
         /// The machine-store-backed credential provider (lazily constructed). Reads
-        /// <c>~/.ai-game-dev/credentials.json</c> once per domain; a present plugin-plane credential
-        /// auto-adopts as <see cref="AuthState.SignedIn"/>.
+        /// <c>~/.ai-game-dev/credentials.json</c> at construction; a present plugin-plane credential
+        /// auto-adopts as <see cref="AuthState.SignedIn"/>. A sign-in or an account change made later by
+        /// another tool is adopted by the provider itself and announced by <see cref="SignInChanged"/>.
         /// </summary>
         public static PluginCredentialProvider Provider
         {
             get
             {
                 lock (_gate)
-                    return _provider ??= CreateDefaultProvider();
+                    return EnsureProvider();
             }
         }
 
-        /// <summary>True when the machine store holds a usable plugin-plane credential (zero-button auto-adopt).</summary>
-        public static bool IsSignedIn => Provider.IsSignedIn;
+        /// <summary>
+        /// True when the machine store holds a usable plugin-plane credential (zero-button auto-adopt)
+        /// for the server this editor uses.
+        /// </summary>
+        public static bool IsSignedIn
+        {
+            get
+            {
+                var provider = Provider;
+                return provider.IsSignedIn && IsForThisServer(provider);
+            }
+        }
+
+        /// <summary>The signed-in account's id, or null when it is unknown or belongs to another server's sign-in.</summary>
+        internal static string? Subject
+        {
+            get
+            {
+                var provider = Provider;
+                return IsForThisServer(provider) ? provider.Subject : null;
+            }
+        }
+
+        /// <summary>
+        /// Raised when the sign-in this editor uses changed: signed in or out, sign-in required, another
+        /// account, or the store re-read by <see cref="Reload"/>. May fire on ANY thread and inside the
+        /// provider's own lock: a handler moves to the main thread and never waits for a token here.
+        /// </summary>
+        internal static event Action? SignInChanged;
 
         // ── Wiring seams (d1): ONE factory produces the production refresher/provider, and the
         // integration tests build through the SAME factory (over a temp store + captured HttpClient),
@@ -142,6 +172,108 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             return directory;
         });
 
+        /// <summary>Test seam: builds the provider over a temporary store instead of the machine's one.</summary>
+        internal static Func<PluginCredentialProvider>? ProviderFactoryForTests { get; set; }
+
+        // MUST be called with _gate held.
+        static PluginCredentialProvider EnsureProvider()
+        {
+            if (_provider != null)
+                return _provider;
+
+            var provider = _provider = ProviderFactoryForTests?.Invoke() ?? CreateDefaultProvider();
+            // Both end with the provider's own Dispose.
+            provider.State.Skip(1).Subscribe(_ => OnProviderChanged(provider));
+            provider.OnAccountChanged.Subscribe(_ => OnProviderChanged(provider));
+            return provider;
+        }
+
+        static void OnProviderChanged(PluginCredentialProvider provider)
+        {
+            lock (_gate)
+            {
+                if (!ReferenceEquals(provider, _provider))
+                    return; // replaced by Reload meanwhile, which announces the change itself
+                UpdateCoordinator();
+            }
+            RaiseSignInChanged();
+        }
+
+        static void RaiseSignInChanged()
+        {
+            try
+            {
+                SignInChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("A SignInChanged subscriber threw: {message}", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Keeps the on-401 coordinator in step with the sign-in: it exists from the moment there is a credential
+        /// it can refresh. An editor opened signed out therefore gets it on the later sign-in; until then the
+        /// connection waits for one by itself. MUST be called with <see cref="_gate"/> held.
+        /// </summary>
+        static void UpdateCoordinator()
+        {
+            if (_connection == null || _provider == null)
+                return;
+
+            if (!IsForThisServer(_provider))
+            {
+                // Its token is not presented here, so refreshing it would only rotate another server's credential.
+                _logger.LogWarning("The account signed in on this machine belongs to {signedInServer}, but this editor uses {server}. Sign in again to connect.",
+                    _provider.ServerTarget, UnityMcpPlugin.UnityConnectionConfig.CloudServerBaseUrl);
+                _coordinator?.Dispose();
+                _coordinator = null;
+            }
+            else if (_coordinator == null && _provider.IsSignedIn)
+                _coordinator = new ConnectionCredentialCoordinator(_connection, _provider, _logger);
+        }
+
+        /// <summary>The coordinator of the attached connection, for tests.</summary>
+        internal static ConnectionCredentialCoordinator? CoordinatorForTests
+        {
+            get { lock (_gate) return _coordinator; }
+        }
+
+        static bool IsForThisServer(PluginCredentialProvider provider)
+            => IsSameServer(provider.ServerTarget, UnityMcpPlugin.UnityConnectionConfig.CloudServerBaseUrl);
+
+        /// <summary>
+        /// Whether a credential issued for <paramref name="credentialTarget"/> belongs to <paramref name="server"/>
+        /// (same origin). A credential that does not name its server, as old tools wrote it, is accepted.
+        /// </summary>
+        internal static bool IsSameServer(string? credentialTarget, string server)
+        {
+            if (string.IsNullOrWhiteSpace(credentialTarget))
+                return true;
+            try
+            {
+                return ProjectKeyStore.NormalizeIssuerOrigin(credentialTarget!) == ProjectKeyStore.NormalizeIssuerOrigin(server);
+            }
+            catch (ArgumentException)
+            {
+                return false; // not a server URL: nothing says that the token is meant for this server
+            }
+        }
+
+        /// <summary>
+        /// The current access token, refreshed when it is about to expire; null when signed out or when the
+        /// sign-in belongs to another server, whose token must never be sent to this one.
+        /// </summary>
+        internal static async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default)
+        {
+            var provider = Provider;
+            if (!IsForThisServer(provider))
+                return null;
+            var token = await provider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            // Again: the call itself may adopt what another tool has just stored.
+            return IsForThisServer(provider) ? token : null;
+        }
+
         static PluginCredentialProvider CreateDefaultProvider()
         {
             var store = CreateMachineStore();
@@ -172,34 +304,47 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             {
                 if (_wired)
                     return;
-                _ = _provider ??= CreateDefaultProvider();
-                UnityMcpPlugin.UnityConnectionConfig.CloudCredentialProvider = () => Provider.GetAccessTokenAsync();
+                _ = EnsureProvider();
+                UnityMcpPlugin.UnityConnectionConfig.CloudCredentialProvider = () => GetAccessTokenAsync();
                 _wired = true;
             }
         }
 
         /// <summary>
         /// Attach the auth-rejection → refresh → reconnect coordinator to the freshly-built plugin (design 06,
-        /// on-401 recovery). No-op when no machine credential is present (nothing to refresh). Replaces any
-        /// previous coordinator so a rebuilt plugin never leaks a stale subscription.
+        /// on-401 recovery). While signed out there is nothing to refresh: the coordinator is then created by the
+        /// sign-in. Replaces any previous one, so a rebuilt plugin never leaks a stale subscription.
         /// </summary>
         public static void AttachTo(IMcpPlugin? plugin)
         {
-            if (plugin == null)
-                return;
+            if (plugin != null)
+                AttachToConnection(plugin);
+        }
+
+        internal static void AttachToConnection(IConnection connection)
+        {
             Initialize();
+            lock (_gate)
+            {
+                Detach();
+                _connection = connection;
+                var provider = EnsureProvider();
+                UpdateCoordinator();
+
+                // D4 assisted re-auth trigger (oauth-client-error-hygiene 02 §C4): the service-level
+                // dead-credential subscription outlives any editor window.
+                AssistedReauthService.Attach(provider);
+            }
+        }
+
+        /// <summary>Lets go of the attached plugin; called before it is disposed.</summary>
+        internal static void Detach()
+        {
             lock (_gate)
             {
                 _coordinator?.Dispose();
                 _coordinator = null;
-                var provider = _provider ??= CreateDefaultProvider();
-                if (provider.IsSignedIn)
-                    _coordinator = new ConnectionCredentialCoordinator(plugin, provider, _logger);
-
-                // D4 assisted re-auth trigger (oauth-client-error-hygiene 02 §C4): the service-level
-                // dead-credential subscription outlives any editor window — re-attached here on every
-                // plugin (re)build so a provider rebuilt by Reload() is always covered.
-                AssistedReauthService.Attach(provider);
+                _connection = null;
             }
         }
 
@@ -209,8 +354,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
         /// no public re-read seam, and echoing the store back through <c>Adopt()</c> would be a lock-free,
         /// subject-guard-free write (G-SEC-2) — so the rebuild re-runs the provider's auto-adopt
         /// constructor path instead. Never writes. The <see cref="Initialize"/> callback picks the new
-        /// provider up automatically; the on-401 coordinator is re-attached on the next plugin build
-        /// (<see cref="AttachTo"/>).
+        /// provider up automatically, and the attached plugin's coordinator and the assisted re-auth
+        /// trigger move to it here: not every caller rebuilds the plugin.
         /// </summary>
         public static void Reload()
         {
@@ -219,8 +364,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
                 _coordinator?.Dispose();
                 _coordinator = null;
                 _provider?.Dispose();
-                _provider = null; // next Provider access reconstructs from the store
+                _provider = null; // reconstructs from the store: below, or on the next Provider access
+                if (_connection != null)
+                {
+                    var provider = EnsureProvider();
+                    UpdateCoordinator();
+                    // The status line keeps what the sign-in or sign-out that called this has just reported.
+                    AssistedReauthService.Attach(provider, keepStatus: true);
+                }
             }
+            RaiseSignInChanged();
         }
 
         // ── F1: login commit (device flow → agent family → exchange → plugin family + mirror) ───────
