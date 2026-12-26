@@ -86,8 +86,8 @@ export async function acquireCredentialLock(directory: string | undefined, budge
   }
 }
 
-/** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (at most 15 s a request). */
-let lockWaitMs = 20_000;
+/** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (two requests of at most 15 s). */
+let lockWaitMs = 40_000;
 
 /** For a command whose own `--timeout` may be shorter. */
 export function limitCredentialLockWait(timeoutMs: number): void {

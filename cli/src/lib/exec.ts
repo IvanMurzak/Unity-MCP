@@ -4,6 +4,7 @@
 import type { EditorSessionErrorReason, EnsureSource, WaitedEditorSource } from '@baizor/gamedev-cli-core';
 import type { UnitySessionOptions } from './editor-session.js';
 import { ensureEditor, type EnsureEditorSession } from './ensure-editor.js';
+import { refreshCloudAccessToken } from '../utils/cloud-credentials.js';
 import type { ServerCredential } from '../utils/connection.js';
 import { runTool } from './run-tool.js';
 import type { RunToolFailure, RunToolOptions, RunToolResult } from './types.js';
@@ -13,9 +14,12 @@ export const CSHARP_EXEC_TOOL = 'csharp-exec';
 /** The tool's name before DEV-314: a plugin released before the rename has only this one. */
 export const LEGACY_CSHARP_EXEC_TOOL = 'script-execute';
 
-/** Which name of the C# tool the editor answers to, remembered across the calls of one command. */
+/** What the calls of one command learn for the next ones. */
 export interface CSharpExecToolState {
+  /** The name of the C# tool the editor answers to. */
   toolName?: string;
+  /** The renewed sign-in, after the server refused the one the command began with. */
+  token?: string;
 }
 
 /**
@@ -24,9 +28,12 @@ export interface CSharpExecToolState {
  */
 export async function invokeCSharpExec(
   invoke: (options: RunToolOptions) => Promise<RunToolResult>,
-  options: Omit<RunToolOptions, 'toolName'>,
+  given: Omit<RunToolOptions, 'toolName'>,
   state: CSharpExecToolState = {},
 ): Promise<RunToolResult> {
+  const options = given.tokenFromCloudStore
+    ? { ...given, token: state.token ?? given.token, refreshCloudToken: async () => (state.token = await refreshCloudAccessToken()) }
+    : given;
   const toolName = state.toolName ?? CSHARP_EXEC_TOOL;
   const result = await invoke({ ...options, toolName });
   if (toolName !== CSHARP_EXEC_TOOL || !toolNotFound(result, CSHARP_EXEC_TOOL)) return result;

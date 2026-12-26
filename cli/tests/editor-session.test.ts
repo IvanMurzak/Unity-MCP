@@ -6,6 +6,7 @@ import { EditorSessionError, SESSION_ENV, readSessionLease, type SessionProcessO
 import {
   createProjectSession, createUnitySession, hasLiveSessionLease, sessionErrorMessage, SESSION_QUIT_TOOL, type UnitySessionDeps,
 } from '../src/lib/editor-session.js';
+import { CLOUD_SERVER_URL } from '../src/utils/config.js';
 import { credentialsOf } from '../src/utils/connection.js';
 import { resetCloudCredentialProviderForTests } from '../src/utils/cloud-credentials.js';
 
@@ -258,8 +259,9 @@ describe('createUnitySession', () => {
 
   describe('a local server that refuses, and the same machine configured by its network name', () => {
     const NAMED = 'http://mybox:53101';
-    const make = (named: () => Promise<Response>, editorOpen = true) => {
+    const make = (named: () => Promise<Response>, editorOpen = true, thisMachine = true) => {
       const { world, deps, userEditor } = fakeWorld();
+      deps.isThisMachine = async () => thisMachine;
       const asked: string[] = [];
       if (editorOpen) userEditor();
       else world.editorPid = undefined;
@@ -274,11 +276,49 @@ describe('createUnitySession', () => {
       expect((await make(async () => new Response('{}', { status })).session.ensure()).ready).toBe(NAMED);
     });
 
-    it('the refusal is the answer when the configured server is down, or no editor runs here', async () => {
+    it('the refusal is the answer when the configured server is down', async () => {
       expect((await make(async () => { throw new TypeError('fetch failed'); }).session.ensure()).ready).toBe(LOCAL);
-      const { asked, session } = make(async () => new Response('{}'), false);
+    });
+
+    it('the configured server is used also when the process scan finds no editor', async () => {
+      expect((await make(async () => new Response('{}'), false).session.ensure()).ready).toBe(NAMED);
+    });
+
+    it('a server on another machine is not asked while no editor runs here', async () => {
+      const { asked, session } = make(async () => new Response('{}'), false, false);
       expect((await session.ensure()).ready).toBe(LOCAL);
       expect(asked).not.toContain('mybox');
+    });
+
+    it('knows the addresses of this machine', async () => {
+      const { deps } = fakeWorld();
+      const own = Object.values(os.networkInterfaces()).flat().find(address => address?.family === 'IPv4' && !address.internal)?.address;
+      const ready = async (host: string) => {
+        const url = `http://${host}:53101`;
+        deps.fetchImpl = (async (input: string) => (input.startsWith(LOCAL) ? new Response('', { status: 401 }) : new Response('{}'))) as typeof fetch;
+        return (await createUnitySession({ projectPath: project, urls: [url, LOCAL], deps }).ensure()).ready;
+      };
+      if (own) expect(await ready(own)).toBe(`http://${own}:53101`);
+      expect(await ready('192.0.2.1')).toBe(LOCAL); // reserved for documentation
+    });
+
+    it('waits while the configured server says that no editor is connected', async () => {
+      let calls = 0;
+      const { session } = make(async () => (++calls < 3 ? new Response('{"error":"No engine plugin is connected"}', { status: 503 }) : new Response('{}')));
+      expect((await session.ensure()).ready).toBe(NAMED);
+      expect(calls).toBe(3);
+    });
+
+    it('ai-game.dev is not asked instead: it could pass the call to another project', async () => {
+      const { deps, userEditor } = fakeWorld();
+      userEditor();
+      const asked: string[] = [];
+      deps.fetchImpl = (async (input: string) => {
+        asked.push(new URL(input).hostname);
+        return input.startsWith(LOCAL) ? new Response('', { status: 401 }) : new Response('{}');
+      }) as typeof fetch;
+      expect((await createUnitySession({ projectPath: project, urls: [CLOUD_SERVER_URL, LOCAL], deps }).ensure()).ready).toBe(LOCAL);
+      expect(asked).toEqual(['localhost']);
     });
   });
 
@@ -294,7 +334,7 @@ describe('createUnitySession', () => {
     expect(hanging!.aborted).toBe(true);
   });
 
-  it('`open --token`: the token goes to the headless editor it replaces only when the new one connects locally', async () => {
+  it('`open --token`: the token goes to the headless editor it replaces only when the new one connects locally, and never to ai-game.dev', async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'unity-home-'));
     for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
     resetCloudCredentialProviderForTests();
@@ -305,8 +345,10 @@ describe('createUnitySession', () => {
         fs.writeFileSync(configFile, JSON.stringify(config));
         const factory = vi.fn();
         await createProjectSession(project, { token: 'given', ...connection }, {}, factory);
+        expect(factory.mock.calls[0][0].credentialFor(CLOUD_SERVER_URL).token).toBeUndefined();
         return factory.mock.calls[0][0].credentialFor(LOCAL).token;
       };
+      expect(await local({})).toBeUndefined(); // the plugin's default is the cloud
       expect(await local({ connectionMode: 'Cloud' })).toBeUndefined();
       expect(await local({ connectionMode: 'Cloud', token: 'own' })).toBe('own');
       expect(await local({ connectionMode: 'Custom', host: 'https://mcp.example.com' })).toBeUndefined();

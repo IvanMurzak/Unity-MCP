@@ -33,16 +33,19 @@ the connection: the ai-game.dev sign-in, or the token of a remote Custom host. N
 Localhost gets the project's `token` when `host` is local or not set, a `--token` in Cloud mode or with a local `--url`, or none. The
 call uses the token of the server that answered, and a refusal by the local server no longer renews the sign-in. When the local
 server refuses, the error says how to pass its token. When both the local server and the configured one answer and the local one
-refuses, the configured one is used (DEV-997).
+refuses, what the configured one says counts. Not when that is ai-game.dev, or another machine while no editor runs here: the call could
+reach an editor with another project (DEV-997).
 
 Also:
 
-- `open --token` in a Cloud project no longer sends the token to the headless editor it replaces: it is for ai-game.dev.
+- `open --token` in a Cloud project sends the token to no server when it looks for a running editor: the plugin uses it for a local or
+  Custom server only.
+- `compile` goes on with the renewed sign-in after ai-game.dev refused the stored one.
 - A stored sign-in that another server issued is not sent to ai-game.dev.
-- A tool command no longer waits for a sign-in file whose folder is not writable, and at most 20 seconds, or `--timeout` when that is
+- A tool command no longer waits for a sign-in file whose folder is not writable, and at most 40 seconds, or `--timeout` when that is
   shorter, for one that another process has locked. It waited 75 seconds or more in both cases.
 - Closing the terminal while the sign-in is renewed no longer loses it, as with Ctrl+C.
-- A `--token` with a line break is refused before anything starts, and not printed.
+- The commands that call a tool refuse a `--token` with a line break before anything starts, and do not print it.
 
 Library: `ensureEditor`, `execCode` and `compileProject` take `credentialFor`, the token per server. Without it `token` goes to
 every URL of `probeUrls`, as before.
