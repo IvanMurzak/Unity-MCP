@@ -333,6 +333,18 @@ describe('TimedCloudSignIn', () => {
     expect(await new TimedCloudSignIn(() => 5000, credentials()).read()).toBe(STALE);
   });
 
+  it('a renewal that got no lock was not tried: the next call sends it, and that one only once', async () => {
+    signIn(3_600_000, authUrl);
+    const lock = new MachineCredentialLock(store.baseDirectory);
+    await lock.acquire();
+    const timed = new TimedCloudSignIn(() => 200, credentials());
+    expect(await timed.renew()).toBeUndefined();
+    lock.release();
+    expect(await timed.renew()).toBe(FRESH);
+    expect(await timed.renew()).toBeUndefined();
+    expect(presented).toEqual(['refresh-1']);
+  });
+
   it('settle does not wait for a renewal that only waits for the lock', async () => {
     signIn(3_600_000, authUrl);
     const lock = new MachineCredentialLock(store.baseDirectory);

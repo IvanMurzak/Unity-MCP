@@ -24,6 +24,7 @@ export class TimedCloudSignIn {
   /** The running call sent the refresh token: the process must not end before it is done. */
   private sent = false;
   private running: Promise<unknown> = Promise.resolve();
+  private sends = 0;
   private renewed = false;
 
   /** `limitMs`: the time a call may take, asked when it starts. */
@@ -35,6 +36,7 @@ export class TimedCloudSignIn {
         ...options,
         fetchImpl: (...request) => {
           this.sent = true;
+          this.sends++;
           return send(...request);
         },
       }, lock),
@@ -46,11 +48,16 @@ export class TimedCloudSignIn {
     return this.call(readCloudAccessToken);
   }
 
-  /** The new access token after the server refused the stored one. Tried once; undefined when it did not work. */
+  /**
+   * The new access token after the server refused the stored one; undefined when it did not work. Done once: only a call
+   * that sent nothing, as the store was locked, may be repeated.
+   */
   async renew(): Promise<string | undefined> {
     if (this.renewed) return undefined;
-    this.renewed = true;
-    return this.call(refreshCloudAccessToken);
+    const sends = this.sends;
+    const token = await this.call(refreshCloudAccessToken);
+    this.renewed = token !== undefined || this.sends > sends;
+    return token;
   }
 
   /** Before the process ends: sends nothing more, and waits for a renewal that was sent. */
