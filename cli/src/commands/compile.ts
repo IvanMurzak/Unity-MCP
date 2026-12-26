@@ -2,13 +2,13 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { TOKEN_WITHHELD_HINT, localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
 import { escapeAnnotationData, escapeAnnotationProperty } from '../utils/nunit-report.js';
 import { compileProject, DEFAULT_COMPILE_TIMEOUT_MS } from '../lib/compile.js';
-import { classifyEditorFailure } from './run-tool-builder.js';
+import { classifyEditorFailure, classifyToolFailure } from './run-tool-builder.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
 import { parsePositiveIntFlag } from './open.js';
 
@@ -75,7 +75,8 @@ export const compileCommand = new Command('compile')
           ? { exitCode: ExitCode.Timeout, code: 'TIMEOUT' }
           : { exitCode: ExitCode.CommandFailed, code: 'TOOL_FAILED' };
       await failIfAwaitingInput(out, projectPath, exitCode, data ?? {});
-      out.fail(exitCode, { code, message: result.message }, data);
+      const refused = result.toolFailure !== undefined && classifyToolFailure(result.toolFailure).code === 'NOT_AUTHENTICATED';
+      out.fail(exitCode, { code, message: refused && conn.tokenWithheld ? `${result.message}. ${TOKEN_WITHHELD_HINT}` : result.message }, data);
     }
 
     const failed = result.errors.length > 0 || result.state === 'failed' || (options.strict === true && result.warnings.length > 0);

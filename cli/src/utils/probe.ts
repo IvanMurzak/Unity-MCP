@@ -4,7 +4,7 @@ import { CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE, isCloudMode, readConf
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import { resolveEditorConnection, type ConnectionOptions, type EditorConnection, type ResolveConnectionDeps } from './connection.js';
+import { TOKEN_WITHHELD_HINT, resolveEditorConnection, type ConnectionOptions, type EditorConnection, type ResolveConnectionDeps } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
@@ -69,16 +69,10 @@ function hasLocalHost(config: ReturnType<typeof readConfig>): boolean {
   return !config?.host || isLoopbackUrl(config.host);
 }
 
-/** The connection of the tool commands, as `status` and `wait-for-ready` ask it. */
-export interface ProbeConnection extends EditorConnection {
-  /** The config's token was left out: it is the one of the project's remote host, the connection is a local server. */
-  tokenWithheld?: boolean;
-}
-
-/** `resolveEditorConnection`, except that the token of a remote host in the config is not used for a local server. */
-export async function resolveProbeConnection(projectPath: string, options: ConnectionOptions, deps: ResolveConnectionDeps): Promise<ProbeConnection> {
+/** `resolveEditorConnection`, except that the fallback to the local server does not use the token of a remote host. */
+export async function resolveProbeConnection(projectPath: string, options: ConnectionOptions, deps: ResolveConnectionDeps): Promise<EditorConnection> {
   const conn = await resolveEditorConnection(projectPath, options, deps);
-  if (!conn.token || options.token !== undefined || !isLoopbackUrl(conn.url) || hasLocalHost(readConfig(projectPath))) return conn;
+  if (!conn.localFallback || !conn.token || hasLocalHost(readConfig(projectPath))) return conn;
   return { ...conn, token: undefined, tokenWithheld: true };
 }
 
@@ -236,7 +230,7 @@ export interface ProbeFailureReport {
   error: EnvelopeError;
 }
 
-type FailedConnection = Pick<ProbeConnection, 'localFallback' | 'overrideUrl' | 'signInRequired' | 'tokenFromCloudStore' | 'tokenWithheld'>;
+type FailedConnection = Pick<EditorConnection, 'localFallback' | 'overrideUrl' | 'signInRequired' | 'tokenFromCloudStore' | 'tokenWithheld'>;
 
 const NOT_SIGNED_IN = 'The project is in Cloud mode and this machine is not signed in to ai-game.dev: run `unity-mcp-cli login` to use '
   + 'the cloud. Until then the tool commands use this local server.';
@@ -291,7 +285,7 @@ export function describeProbeFailure(
           ?? (conn.tokenFromCloudStore && httpStatus === 401
             ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
             : conn.tokenWithheld
-            ? 'No token was sent: the one in the project\'s settings is for its remote host. Pass the token of this server with --token.'
+            ? TOKEN_WITHHELD_HINT
             : baseUrl === CLOUD_SERVER_URL
             ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));

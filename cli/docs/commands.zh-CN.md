@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | 是 | 要执行的 MCP 工具名称 |
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--input <json>` | 否 | 工具参数的 JSON 字符串（默认为 `{}`） |
 | `--input-file <file>` | 否 | 从文件读取 JSON 参数 |
 | `--raw` | 否 | 输出原始 JSON（无格式化、无加载动画） |
@@ -461,7 +461,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 2. 配置文件 → `host`（Custom 模式）或硬编码的云端端点（Cloud 模式）
 3. 根据项目路径确定的端口
 
-**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。
+**授权**信息会自动从项目配置中读取（Custom 模式下为 `token`，Cloud 模式下为 `cloudToken`）。使用 `--token` 可显式覆盖从配置中得到的令牌。使用 `--url` 时，所有命令仅在 URL 的协议、主机和端口与项目的 `host` 相同，或两者都是本地地址时，才会发送项目的 `token`（没有 `host` 的项目使用其本地服务器）。对于其他服务器，请用 `--token` 传入其令牌。
 
 **示例 — 调用工具（URL 和授权来自配置）：**
 
@@ -515,7 +515,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 | `--once` | 否 | 如果编辑器是本次调用启动的，则在调用后关闭它 |
 | `--url <url>` | 否 | 覆盖服务器 URL；本地 URL 还会让新启动的编辑器启动该服务器 |
-| `--token <token>` | 否 | 覆盖 bearer 令牌 |
+| `--token <token>` | 否 | 覆盖 bearer 令牌；`--url` 指向其他服务器时需要 |
 
 `exec` 会调用 `csharp-exec` 工具，因此代码片段、`usings` 和 `include` 需要支持 Code-Exec 的插件版本。编译错误或异常会以退出码 6 退出，并指向你自己代码中的行。
 
@@ -648,7 +648,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`）——用于读取配置和检测端口 |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 最长等待时间，单位为毫秒（默认：120000） |
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
@@ -738,7 +738,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | 是 | 要为其生成 skill 的智能体（使用 `--list` 查看全部） |
 | `[path]` | 否 | Unity 项目路径（默认为当前工作目录） |
 | `--url <url>` | 否 | 覆盖服务器 URL |
-| `--token <token>` | 否 | 覆盖身份验证令牌 |
+| `--token <token>` | 否 | 覆盖身份验证令牌；`--url` 指向其他服务器时需要 |
 | `--list` | 否 | 列出所有智能体及其 skill 支持状态 |
 | `--offline` | 否 | 只写入 `unity-mcp-cli` skill；不询问编辑器 |
 | `--timeout <ms>` | 否 | 请求超时时间，单位为毫秒（默认：60000） |
@@ -780,7 +780,7 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | 否 | Unity 项目路径（位置参数或 `--path`） |
 | `--url <url>` | 否 | 直接覆盖服务器 URL（绕过配置） |
-| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置） |
+| `--token <token>` | 否 | 覆盖 bearer 令牌（绕过配置）；`--url` 指向其他服务器时需要 |
 | `--timeout <ms>` | 否 | 探测超时时间，单位为毫秒（默认：5000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 

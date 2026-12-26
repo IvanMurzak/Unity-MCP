@@ -10,6 +10,8 @@ import type { AddressInfo } from 'net';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { readCloudAccessToken, refreshCloudAccessToken, resetCloudCredentialProviderForTests } from '../src/utils/cloud-credentials.js';
+import { failureHint } from '../src/commands/run-tool-builder.js';
+import { TOKEN_WITHHELD_HINT, resolveEditorConnection } from '../src/utils/connection.js';
 import { TimedCloudSignIn } from '../src/utils/cloud-sign-in.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { generatePortFromDirectory } from '../src/utils/port.js';
@@ -101,9 +103,12 @@ beforeEach(async () => {
     const real = globalThis.fetch;
     const map = [['https://ai-game.dev/oauth', '${authUrl}/oauth'], ['https://ai-game.dev', '${cloud.url}'], ['${REMOTE}', '${remote.url}']];
     globalThis.fetch = (url, init) => {
-      const to = map.find(([from]) => String(url).startsWith(from));
-      if (!to && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1):/.test(String(url))) throw new Error('unexpected host in a test: ' + url);
-      return real(to ? String(url).replace(to[0], to[1]) : url, init);
+      const to = map.find(([from]) => String(url).startsWith(from + '/'));
+      if (to) return real(String(url).replace(to[0], to[1]), init);
+      const { hostname, pathname } = new URL(url);
+      if (/(^|\\.)example\\.(com|net)\\.?$/.test(hostname)) return real('${remote.url}' + pathname, init);
+      if (hostname !== 'localhost' && hostname !== '127.0.0.1') throw new Error('unexpected host in a test: ' + url);
+      return real(url, init);
     };
     if (process.env.TEST_READ_ONLY) {
       const open = fs.openSync;
@@ -241,6 +246,91 @@ describe('which token goes to which server', () => {
     local.accepts = GIVEN;
     expect((await status(['--token', GIVEN])).exitCode).toBe(0);
     expect((await wait(['--token', GIVEN, '--timeout', '5000'])).exitCode).toBe(0);
+  });
+});
+
+describe('the token of a Custom project with --url and no --token', () => {
+  const PROJECT = `${SECRET}project`;
+  const commands: [string, (url: string, ...args: string[]) => ReturnType<typeof run>][] = [
+    ['run-tool', (url, ...args) => run(['run-tool', 'ping', dir, '--url', url, ...args])],
+    ['status', (url, ...args) => status(['--url', url, ...args])],
+    ['wait-for-ready', (url, ...args) => wait(['--url', url, '--timeout', '400', ...args])],
+  ];
+  /** The tokens the --url server received. LOOPBACK stands for a test server on localhost. */
+  const LOOPBACK = 'loopback';
+  const cases: [name: string, host: string | undefined, url: string, sent: boolean][] = [
+    ['the same server', REMOTE, REMOTE, true],
+    ['another path, case and the default port', `${REMOTE}/mcp`, 'https://MCP.example.com:443/other', true],
+    ['the default port of http', 'http://mcp.example.com:80', 'http://mcp.example.com', true],
+    ['another port', REMOTE, 'https://mcp.example.com:8443', false],
+    ['another scheme', REMOTE, 'http://mcp.example.com', false],
+    ['another host', REMOTE, 'https://other.example.com', false],
+    ['the host as a prefix', REMOTE, 'https://mcp.example.com.example.net', false],
+    ['the host as user info', REMOTE, 'https://mcp.example.com@other.example.net', false],
+    ['a trailing dot', REMOTE, 'https://mcp.example.com.', false],
+    ['a host without a scheme', 'mcp.example.com', REMOTE, false],
+    ['a host and port without a scheme', 'mcp.example.com:443', REMOTE, false],
+    ['a host that is no URL', 'https://', REMOTE, false],
+    ['no host, remote --url', undefined, REMOTE, false],
+    ['no host, local --url', undefined, LOOPBACK, true],
+    ['local host, local --url with another port', 'http://localhost:1', LOOPBACK, true],
+    ['local host, remote --url', 'http://localhost:1', REMOTE, false],
+    ['remote host, local --url', REMOTE, LOOPBACK, false],
+  ];
+
+  describe.each(commands)('%s', (_command, ask) => {
+    it.each(cases)('%s', async (_name, host, url, sent) => {
+      configure({ connectionMode: 'Custom', ...(host === undefined ? {} : { host }), token: PROJECT });
+      const loopback = url === LOOPBACK;
+      const { envelope } = await ask(loopback ? cloud.url : url);
+      expect(once(loopback ? cloud : remote)).toEqual([sent ? PROJECT : 'none']);
+      expect(once(loopback ? remote : cloud)).toEqual([]);
+      if (!sent) expect(envelope.errors[0].message).toContain('Pass the token of this server with --token');
+      else expect(envelope.errors[0].message).not.toContain('No token was sent');
+    });
+
+    it('a --token goes to any --url', async () => {
+      configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
+      await ask('https://other.example.com', '--token', GIVEN);
+      expect(once(remote)).toEqual([GIVEN]);
+    });
+
+    it('Cloud mode: the sign-in goes to ai-game.dev only', async () => {
+      signIn();
+      cloud.accepts = STALE;
+      configure({ connectionMode: 'Cloud', host: REMOTE, token: PROJECT });
+      await ask(REMOTE);
+      expect(once(remote)).toEqual(['none']);
+      await ask('https://ai-game.dev/mcp');
+      expect(once(cloud)).toEqual([STALE]);
+    });
+  });
+
+  it.each([
+    ['tools', ['tools', '--path', '<dir>']],
+    ['rql', ['rql', 'scenes', '--path', '<dir>']], ['unity-account', ['unity-account', '--path', '<dir>']],
+  ])('%s sends no token either and says what to do', async (_name, args) => {
+    configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
+    const { exitCode, envelope } = await run([...args.map(arg => arg === '<dir>' ? dir : arg), '--url', 'https://other.example.com']);
+    expect(once(remote)).toEqual(['none']);
+    expect(exitCode).toBe(6);
+    expect(envelope.errors[0].message).toContain('Pass the token of this server with --token');
+  });
+
+  // `exec` and `compile` always need an editor before they call, so here only what they take the token and the hint from.
+  it('the connection of exec and compile has no token either', async () => {
+    configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
+    expect(await resolveEditorConnection(dir, { url: 'https://other.example.com' })).toMatchObject({ token: undefined, tokenWithheld: true });
+    expect(await resolveEditorConnection(dir, { url: REMOTE })).toMatchObject({ token: PROJECT, tokenWithheld: false });
+    const refused = { kind: 'failure', success: false, endpoint: '', reason: 'http-error', httpStatus: 401, message: 'Unauthorized', error: new Error('Unauthorized') } as const;
+    expect(failureHint(refused, 'csharp-exec', TOKEN_WITHHELD_HINT)).toBe(TOKEN_WITHHELD_HINT);
+    expect(failureHint(refused, 'csharp-exec')).toBeUndefined();
+  });
+
+  it('run-tool says so in the text output too', async () => {
+    configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
+    const { output } = await run(['run-tool', 'ping', dir, '--url', 'https://other.example.com'], {}, 'text');
+    expect(output).toContain('Pass the token of this server with --token');
   });
 });
 

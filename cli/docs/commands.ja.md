@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | はい | 実行する MCP ツールの名前 |
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) — 設定の読み取りとポートの検出に使われます |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--input <json>` | いいえ | ツール引数の JSON 文字列 (デフォルトは `{}`) |
 | `--input-file <file>` | いいえ | ファイルから JSON 引数を読み込みます |
 | `--raw` | いいえ | 生の JSON を出力します (整形なし、スピナーなし) |
@@ -461,7 +461,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 2. 設定ファイル → `host` (Custom モード) またはハードコードされたクラウドエンドポイント (Cloud モード)
 3. プロジェクトパスから決定的に導かれるポート
 
-**認可**はプロジェクトの設定から自動的に読み取られます (Custom モードでは `token`、Cloud モードでは `cloudToken`)。設定から導かれたトークンを明示的に上書きするには `--token` を使います。
+**認可**はプロジェクトの設定から自動的に読み取られます (Custom モードでは `token`、Cloud モードでは `cloudToken`)。設定から導かれたトークンを明示的に上書きするには `--token` を使います。 `--url` を指定した場合、どのコマンドもプロジェクトの `token` を送信するのは、URL のスキーム、ホスト、ポートがプロジェクトの `host` と同じとき、または両方がローカルのときだけです (`host` のないプロジェクトはローカルサーバーを使います)。それ以外のサーバーには、そのトークンを `--token` で渡してください。
 
 **例 — ツールを呼び出す (URL と認証は設定から):**
 
@@ -515,7 +515,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 | `--once` | いいえ | この呼び出しがエディターを起動した場合、呼び出し後にエディターを閉じます |
 | `--url <url>` | いいえ | サーバー URL の上書き。ローカルの URL の場合は、新たに起動したエディターがそのサーバーも起動します |
-| `--token <token>` | いいえ | Bearer トークンの上書き |
+| `--token <token>` | いいえ | Bearer トークンの上書き。別のサーバーの `--url` では必要 |
 
 `exec` は `csharp-exec` ツールを呼び出すため、スニペット、`usings`、`include` には Code-Exec をサポートするプラグインのバージョンが必要です。コンパイルエラーまたは例外は終了コード 6 で終了し、あなた自身のコードの該当行を示します。
 
@@ -648,7 +648,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) — 設定の読み取りとポートの検出に使われます |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--timeout <ms>` | いいえ | 最大待機時間 (ミリ秒) (デフォルト: 120000) |
 | `--interval <ms>` | いいえ | ポーリング間隔 (ミリ秒) (デフォルト: 3000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
@@ -738,7 +738,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | はい | スキルを生成するエージェント (すべてを見るには `--list` を使用) |
 | `[path]` | いいえ | Unity プロジェクトのパス (デフォルトは cwd) |
 | `--url <url>` | いいえ | サーバー URL の上書き |
-| `--token <token>` | いいえ | 認証トークンの上書き |
+| `--token <token>` | いいえ | 認証トークンの上書き。別のサーバーの `--url` では必要 |
 | `--list` | いいえ | すべてのエージェントとスキルのサポート状況を一覧表示します |
 | `--offline` | いいえ | `unity-mcp-cli` スキルのみを書き出し、エディターには問い合わせません |
 | `--timeout <ms>` | いいえ | リクエストのタイムアウト (ミリ秒) (デフォルト: 60000) |
@@ -780,7 +780,7 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | いいえ | Unity プロジェクトのパス (位置引数または `--path`) |
 | `--url <url>` | いいえ | サーバー URL の直接上書き (設定をバイパス) |
-| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス) |
+| `--token <token>` | いいえ | Bearer トークンの上書き (設定をバイパス)。別のサーバーの `--url` では必要 |
 | `--timeout <ms>` | いいえ | プローブのタイムアウト (ミリ秒) (デフォルト: 5000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 

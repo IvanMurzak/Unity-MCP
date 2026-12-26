@@ -436,7 +436,7 @@ unity-mcp-cli run-tool rql-mutate ./MyGame --input '{"query":"editor | call Crea
 | `<tool-name>` | Sí | Nombre de la herramienta MCP que se ejecutará |
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`): se usa para leer la configuración y detectar el puerto |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--input <json>` | No | Cadena JSON con los argumentos de la herramienta (por defecto `{}`) |
 | `--input-file <file>` | No | Leer los argumentos JSON desde un archivo |
 | `--raw` | No | Mostrar JSON sin procesar (sin formato, sin spinner) |
@@ -461,7 +461,7 @@ ocupado con 17, y una llamada bloqueada por un diálogo modal con 18; la tabla c
 2. Archivo de configuración → `host` (modo Custom) o endpoint de nube fijo (modo Cloud)
 3. Puerto determinista a partir de la ruta del proyecto
 
-La **autorización** se lee automáticamente de la configuración del proyecto (`token` en modo Custom, `cloudToken` en modo Cloud). Usa `--token` para anular explícitamente el token derivado de la configuración.
+La **autorización** se lee automáticamente de la configuración del proyecto (`token` en modo Custom, `cloudToken` en modo Cloud). Usa `--token` para anular explícitamente el token derivado de la configuración. Con `--url`, todos los comandos envían el `token` del proyecto solo si la URL tiene el mismo esquema, host y puerto que el `host` del proyecto, o si ambos son locales (un proyecto sin `host` usa su servidor local). Para cualquier otro servidor, pasa su token con `--token`.
 
 **Ejemplo — llamar a una herramienta (URL y autenticación desde la configuración):**
 
@@ -515,7 +515,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 | `--once` | No | Cerrar el editor tras la llamada si esta llamada lo inició |
 | `--url <url>` | No | Anulación de la URL del servidor; una URL local también hace que un editor recién iniciado inicie ese servidor |
-| `--token <token>` | No | Anulación del token bearer |
+| `--token <token>` | No | Anulación del token bearer; necesario con la `--url` de otro servidor |
 
 `exec` llama a la herramienta `csharp-exec`, así que los fragmentos, `usings` e `include` necesitan una versión del plugin con soporte de Code-Exec. Un error de compilación o una excepción sale con el código 6 y señala tus propias líneas.
 
@@ -648,7 +648,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 |---|---|---|
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`): se usa para leer la configuración y detectar el puerto |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--timeout <ms>` | No | Tiempo máximo de espera en milisegundos (por defecto: 120000) |
 | `--interval <ms>` | No | Intervalo de sondeo en milisegundos (por defecto: 3000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
@@ -738,7 +738,7 @@ unity-mcp-cli setup-skills claude-code ./MyGame
 | `[agent-id]` | Sí | Agente para el que se generarán las skills (usa `--list` para verlos todos) |
 | `[path]` | No | Ruta del proyecto de Unity (por defecto, el cwd) |
 | `--url <url>` | No | Anulación de la URL del servidor |
-| `--token <token>` | No | Anulación del token de autenticación |
+| `--token <token>` | No | Anulación del token de autenticación; necesario con la `--url` de otro servidor |
 | `--list` | No | Listar todos los agentes con su estado de soporte de skills |
 | `--offline` | No | Escribir solo la skill `unity-mcp-cli`; no consultar al editor |
 | `--timeout <ms>` | No | Tiempo de espera de la solicitud en milisegundos (por defecto: 60000) |
@@ -780,7 +780,7 @@ unity-mcp-cli status ./MyGame
 |---|---|---|
 | `[path]` | No | Ruta del proyecto de Unity (posicional o `--path`) |
 | `--url <url>` | No | Anulación directa de la URL del servidor (omite la configuración) |
-| `--token <token>` | No | Anulación del token bearer (omite la configuración) |
+| `--token <token>` | No | Anulación del token bearer (omite la configuración); necesario con la `--url` de otro servidor |
 | `--timeout <ms>` | No | Tiempo de espera de la comprobación en milisegundos (por defecto: 5000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 

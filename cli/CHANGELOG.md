@@ -9,6 +9,15 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Changed — `--url` of another server no longer gets the project's token
+
+**Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.
+It now sends it only to the server the token is for: the URL has the same scheme, host and port as the project's `host`, or both are
+local (a project without a `host` uses its local server). Otherwise the command goes on without a token, and when the server
+refuses the call it says so. **What to do:** pass the token of that server with `--token`. This applies to `run-tool`,
+`run-system-tool`, `rql`, `exec`, `compile`, `tools`, `unity-account`, `setup-skills`, `status`, `wait-for-ready` and to `open`
+when it asks a running server. A `--token` and the ai-game.dev sign-in work as before (DEV-981).
+
 ### Fixed — `status` and `wait-for-ready` say why the server is not ready
 
 `status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same
@@ -29,8 +38,8 @@ For scripts:
 - The project's local server, which both commands check too, no longer gets the token of another server: neither the
   ai-game.dev sign-in, nor the config's token when its `host` is a remote server, nor a `--token` given with a remote `--url` or
   in a project set to a remote Custom host. It is asked with the config's own token when `host` is empty or local, or without
-  one. In Cloud mode a `--token` without `--url` still goes to both servers: a local editor may have been started with it.
-  In these two commands a local `--url` does not get the config's token of a remote `host` either (DEV-968).
+  one. In Cloud mode a `--token` without `--url` still goes to both servers: a local editor may have been started with it
+  (DEV-968).
 - Both commands renew a stored sign-in that the server refused (401) once, as `run-tool` does; a `--token` is never renewed.
   `--timeout` limits this too, but a renewal already sent is finished and saved, for up to 35 seconds more (longer for an old
   sign-in stored without a client id), so that the sign-in is not lost. Ctrl+C and SIGTERM wait for it as well; pressed or sent

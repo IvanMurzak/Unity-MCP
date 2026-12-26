@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { TOKEN_WITHHELD_HINT, localFallbackNote, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
@@ -127,6 +127,8 @@ export const toolsCommand = new Command('tools')
       if (baseUrl !== undefined) {
         const listed = await listTools({ baseUrl, token: conn.token });
         if (options.once) await closeIfStarted();
+        const message = listed.kind === 'success' ? ''
+          : conn.tokenWithheld && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${TOKEN_WITHHELD_HINT}` : listed.message;
         if (listed.kind === 'success') {
           catalog = listed.catalog;
           writeToolCache(projectPath, catalog);
@@ -134,12 +136,12 @@ export const toolsCommand = new Command('tools')
           spinner?.stop();
           // The shared table, as run-tool: 401 → NOT_AUTHENTICATED, 503 → BUSY, no answer → UNREACHABLE, ...
           const failed = classifyToolFailure(listed.failure);
-          out.fail(failed.exitCode, { code: failed.code, message: listed.message, httpStatus: failed.httpStatus }, null,
-            failed.code === 'NOT_AUTHENTICATED' ? 'Sign in again: unity-mcp-cli login'
+          out.fail(failed.exitCode, { code: failed.code, message, httpStatus: failed.httpStatus }, null,
+            failed.code === 'NOT_AUTHENTICATED' ? (conn.tokenWithheld ? undefined : 'Sign in again: unity-mcp-cli login')
               : failed.code === 'UNREACHABLE' ? 'Start the editor (`unity-mcp-cli open --headless`) or let this command start it (no --no-start).'
                 : undefined);
         } else {
-          out.warn(`${listed.message}; showing the list saved ${cached.readAt}.`);
+          out.warn(`${message}; showing the list saved ${cached.readAt}.`);
         }
       }
       spinner?.stop();
