@@ -526,5 +526,131 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.AreEqual(7, roundTrip.Sequence);
         }
 
+        [Test]
+        public void SwapInFile_ReplaceFailsTransiently_RetriesAndSucceeds()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+            File.WriteAllText(temp, "42");
+
+            var attempts = 0;
+            FileLogStorage.SwapInFile(temp, destination,
+                replace: (source, dest) =>
+                {
+                    attempts++;
+                    if (attempts < 3)
+                        throw new IOException("Unable to remove the file to be replaced.");
+                    File.Replace(source, dest, null);
+                },
+                sleep: _ => { });
+
+            Assert.AreEqual(3, attempts);
+            Assert.AreEqual("42", File.ReadAllText(destination));
+            Assert.IsFalse(File.Exists(temp));
+        }
+
+        [Test]
+        public void SwapInFile_ReplaceKeepsFailing_FallsBackToCopyAndRemovesTemp()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+            File.WriteAllText(temp, "42");
+
+            FileLogStorage.SwapInFile(temp, destination,
+                replace: (_, _) => throw new IOException("Unable to remove the file to be replaced."),
+                sleep: _ => { });
+
+            Assert.AreEqual("42", File.ReadAllText(destination),
+                "The copy fallback still records the high-water mark.");
+            Assert.IsFalse(File.Exists(temp), "A failed Replace must not leave the .tmp behind.");
+            Assert.IsFalse(File.Exists(destination + ".bak"),
+                "A committed copy fallback removes its backup.");
+        }
+
+        [Test]
+        public void SwapInFile_CopyFallbackFails_PreservesCommittedSidecarInBackup()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+            File.WriteAllText(temp, "42");
+
+            // The fallback truncates the destination and then fails, as a crash
+            // or I/O error mid-copy would. The committed mark must survive.
+            Assert.Throws<IOException>(() => FileLogStorage.SwapInFile(temp, destination,
+                replace: (_, _) => throw new IOException("Unable to remove the file to be replaced."),
+                copy: (_, dest) =>
+                {
+                    File.WriteAllText(dest, "");
+                    throw new IOException("Copy failed halfway.");
+                },
+                sleep: _ => { }));
+
+            Assert.AreEqual("10", File.ReadAllText(destination + ".bak"));
+            Assert.AreEqual(10, FileLogStorage.ReadSequenceSidecar(destination),
+                "The backup keeps the high-water mark, so sequence IDs are not reused.");
+            Assert.IsFalse(File.Exists(temp));
+        }
+
+        [Test]
+        public void SwapInFile_ConsecutiveCopyFallbacksFail_KeepOriginalBackupGuard()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            var temp = destination + ".tmp";
+            File.WriteAllText(destination, "10");
+
+            // Two fallbacks in a row truncate the destination and fail. The second
+            // must not refresh the backup from the already-damaged destination,
+            // or it would overwrite the committed high-water guard.
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                File.WriteAllText(temp, "42");
+                Assert.Throws<IOException>(() => FileLogStorage.SwapInFile(temp, destination,
+                    replace: (_, _) => throw new IOException("Unable to remove the file to be replaced."),
+                    copy: (_, dest) =>
+                    {
+                        File.WriteAllText(dest, attempt == 0 ? "" : "4");
+                        throw new IOException("Copy failed halfway.");
+                    },
+                    sleep: _ => { }));
+
+                Assert.AreEqual("10", File.ReadAllText(destination + ".bak"),
+                    "A consecutive fallback must not overwrite the backup high-water guard.");
+                Assert.AreEqual(10, FileLogStorage.ReadSequenceSidecar(destination));
+                Assert.IsFalse(File.Exists(temp));
+            }
+
+            // A later fallback that commits a higher mark heals the destination
+            // and only then removes the backup.
+            File.WriteAllText(temp, "42");
+            FileLogStorage.SwapInFile(temp, destination,
+                replace: (_, _) => throw new IOException("Unable to remove the file to be replaced."),
+                sleep: _ => { });
+            Assert.AreEqual("42", File.ReadAllText(destination));
+            Assert.IsFalse(File.Exists(destination + ".bak"));
+        }
+
+        [Test]
+        public void ReadSequenceSidecar_DamagedDestination_RecoversFromBackup()
+        {
+            var directory = NewDirectory();
+            var destination = Path.Combine(directory, "sidecar.sequence");
+            File.WriteAllText(destination + ".bak", "10");
+
+            File.WriteAllText(destination, "4"); // partial copy of a larger value
+            Assert.AreEqual(10, FileLogStorage.ReadSequenceSidecar(destination));
+
+            File.WriteAllText(destination, ""); // truncated by the failed copy
+            Assert.AreEqual(10, FileLogStorage.ReadSequenceSidecar(destination));
+
+            File.WriteAllText(destination, "42"); // fallback committed before the crash
+            Assert.AreEqual(42, FileLogStorage.ReadSequenceSidecar(destination));
+        }
     }
 }
