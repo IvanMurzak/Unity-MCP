@@ -11,7 +11,7 @@ import {
   type MachineCredentialLock,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
-import { SignalHold } from './signal-hold.js';
+import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 
@@ -62,19 +62,19 @@ export function createCloudCredentialProvider(
 /** Lazy singleton for the default (real per-machine) store — one provider per CLI process. */
 let defaultProvider: MachineCredentialProvider | undefined;
 
-let signalHold: SignalHold | undefined;
+let holdSignals = false;
 
 /**
  * For the CLI's entry point: a Ctrl+C or SIGTERM waits until a renewal that the default provider sent is saved. Not on by
  * default, as `runTool` is also a library function.
  */
 export function holdSignalsDuringRenewal(): void {
-  signalHold = new SignalHold();
+  holdSignals = true;
 }
 
 /** `work` with `provider`, which ends the hold of a renewal it sent. */
 function held<T>(provider: MachineCredentialProvider, work: () => Promise<T>): Promise<T> {
-  return signalHold && provider === defaultProvider ? signalHold.run(work) : work();
+  return holdSignals && provider === defaultProvider ? renewalSignals.run(work) : work();
 }
 
 function resolveProvider(options?: CloudCredentialProviderOptions): MachineCredentialProvider {
@@ -82,7 +82,7 @@ function resolveProvider(options?: CloudCredentialProviderOptions): MachineCrede
   if (options?.store || options?.serverBaseUrl || options?.fetchImpl) {
     return createCloudCredentialProvider(options);
   }
-  defaultProvider ??= createCloudCredentialProvider(signalHold ? { fetchImpl: signalHold.fetch(fetch) } : {});
+  defaultProvider ??= createCloudCredentialProvider(holdSignals ? { fetchImpl: renewalSignals.fetch(fetch) } : {});
   return defaultProvider;
 }
 

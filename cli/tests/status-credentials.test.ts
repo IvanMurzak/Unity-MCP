@@ -110,6 +110,12 @@ beforeEach(async () => {
       if (hostname !== 'localhost' && hostname !== '127.0.0.1') throw new Error('unexpected host in a test: ' + url);
       return real(url, init);
     };
+    if (process.env.TEST_SIGNAL_ON_SAVE) {
+      const { spawnSync } = await import('node:child_process');
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => { rename(from, to); if (String(to).endsWith('credentials.json')) spawnSync('kill', ['-' + process.env.TEST_SIGNAL_ON_SAVE, String(process.pid)]); };
+      syncBuiltinESMExports();
+    }
     if (process.env.TEST_READ_ONLY) {
       const open = fs.openSync;
       fs.openSync = (p, ...rest) => { if (String(p).endsWith('credentials.lock')) throw Object.assign(new Error('EROFS: read-only file system'), { code: 'EROFS' }); return open(p, ...rest); };
@@ -327,6 +333,18 @@ describe('the token of a Custom project with --url and no --token', () => {
     expect(failureHint(refused, 'csharp-exec')).toBeUndefined();
   });
 
+  it('setup-skills sends no token either and says what to do', async () => {
+    configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
+    for (const url of ['https://other.example.com', 'https://ai-game.dev/mcp']) {
+      const child = spawn('node', [CLI_PATH, 'setup-skills', 'claude-code', dir, '--url', url], { stdio: ['ignore', 'pipe', 'pipe'], env });
+      let output = '';
+      for (const stream of [child.stdout, child.stderr]) stream.on('data', (d: Buffer) => (output += d.toString()));
+      expect(await new Promise(resolve => child.on('close', resolve))).toBe(0);
+      expect(output).toContain('Pass the token of this server with --token');
+    }
+    expect([once(remote), once(cloud)]).toEqual([['none'], ['none']]);
+  });
+
   it('run-tool says so in the text output too', async () => {
     configure({ connectionMode: 'Custom', host: REMOTE, token: PROJECT });
     const { output } = await run(['run-tool', 'ping', dir, '--url', 'https://other.example.com'], {}, 'text');
@@ -503,8 +521,8 @@ describe('renewing a refused stored sign-in', () => {
     /** Stands for the project folder, which is new in every test. */
     const DIR = '<dir>';
     const TOOL = ['run-tool', 'ping', DIR];
-    const start = (args: string[]) => {
-      const child = spawn('node', [CLI_PATH, ...args.map(arg => arg === DIR ? dir : arg)], { stdio: ['ignore', 'ignore', 'pipe'], env });
+    const start = (args: string[], extra: NodeJS.ProcessEnv = {}) => {
+      const child = spawn('node', [CLI_PATH, ...args.map(arg => arg === DIR ? dir : arg)], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...env, ...extra } });
       let stderr = '';
       child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
       const ended = new Promise<{ signal: NodeJS.Signals | null; stderr: string }>(resolve => child.on('close', (_code, signal) => resolve({ signal, stderr })));
@@ -539,6 +557,17 @@ describe('renewing a refused stored sign-in', () => {
       expect((await ended).signal).toBe('SIGTERM');
       expect(store.read()?.refreshToken).toBe('refresh-2');
       expect(leftLock()).toBe(false);
+    });
+
+    it.each([
+      ['TERM', TOOL], ['INT', TOOL], ['TERM', ['status', DIR]], ['TERM', ['wait-for-ready', DIR]],
+    ])('SIG%s that arrives while the renewal is being written to the disk is not lost: %j', async (signal, args) => {
+      signIn();
+      const { ended } = start(args, { TEST_SIGNAL_ON_SAVE: signal });
+      expect((await ended).signal).toBe(`SIG${signal}`);
+      expect(store.read()?.refreshToken).toBe('refresh-2');
+      expect(leftLock()).toBe(false);
+      expect(cloud.got).not.toContain(FRESH);
     });
 
     it('a second signal ends it at once, the forwarded one of npx does not', async () => {
@@ -613,6 +642,15 @@ describe('renewing a refused stored sign-in', () => {
       expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
     });
 
+    it('wait-for-ready shows the cursor again after settings that cannot be read', async () => {
+      configure({});
+      fs.writeFileSync(path.join(dir, 'UserSettings', 'AI-Game-Developer-Config.json'), '{bad');
+      const result = await runInPty(['node', CLI_PATH, 'wait-for-ready', dir, '--url', cloud.url], env).done;
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('Malformed JSON');
+      expect(cursorOf(result.output)).toEqual({ hidden: true, visibleAtEnd: true });
+    });
+
     it('wait-for-ready shows the cursor again after a token that cannot be sent', async () => {
       configure({ connectionMode: 'Custom', host: REMOTE, token: `${SECRET}a\nb` });
       const result = await inTerminal('wait-for-ready').done;
@@ -622,15 +660,14 @@ describe('renewing a refused stored sign-in', () => {
     });
   });
 
-  it('wait-for-ready with servers that hang ends with the check that was running at --timeout', async () => {
+  it('wait-for-ready asks a local server that hangs no second time after --timeout, however long the renewal takes', async () => {
     signIn();
-    for (const { server } of [cloud, local]) {
-      server.removeAllListeners('request');
-      server.on('request', (req) => { req.resume(); });
-    }
-    const { exitCode, envelope } = await wait(['--interval', '2000', '--timeout', '500']);
-    expect(exitCode).toBe(14);
-    expect(envelope.data.elapsedMs).toBeLessThan(3200); // one check, not two
+    renewDelayMs = 3000;
+    let asked = 0;
+    local.server.removeAllListeners('request');
+    local.server.on('request', (req) => { req.resume(); asked++; }); // never answered: each check takes the interval
+    expect((await wait(['--interval', '1500', '--timeout', '1000'])).exitCode).toBe(0); // by the renewed sign-in
+    expect(asked).toBe(1);
   });
 
   it('two processes at once present the refresh token once and are both ready', async () => {
@@ -782,6 +819,54 @@ describe('TimedCloudSignIn', () => {
       expect(process.rawListeners('SIGINT')).toHaveLength(before.length - 1);
     } finally {
       for (const listener of [first, once, last]) process.off('SIGINT', listener);
+    }
+  });
+
+  it('two at once put back the listeners that were there, and only those', async () => {
+    signIn(3_600_000, authUrl);
+    const other = new MachineCredentialStore(path.join(home.dir, 'other'));
+    other.write({ ...store.read()!, refreshToken: 'refresh-other' });
+    const all = () => [...process.rawListeners('SIGINT'), ...process.rawListeners('SIGTERM')];
+    const before = all();
+    const slow = (ms: number): typeof fetch => async (...request) => {
+      await new Promise(r => setTimeout(r, ms));
+      return fetch(...request);
+    };
+    // The one that sent first is done first.
+    await Promise.all([
+      new TimedCloudSignIn(() => 5000, { ...credentials(), fetchImpl: slow(100) }).renew(),
+      new TimedCloudSignIn(() => 5000, { store: other, serverBaseUrl: authUrl, fetchImpl: slow(500) }).renew(),
+    ]);
+    expect(all()).toEqual(before);
+    expect(all().every((listener, i) => listener === before[i])).toBe(true);
+  });
+
+  it('keeps a listener added meanwhile, and gives the raised signal time to arrive', async () => {
+    signIn(3_600_000, authUrl);
+    const kill = vi.spyOn(process, 'kill').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const [there, added] = [() => undefined, () => undefined];
+    process.on('SIGINT', there);
+    const before = process.rawListeners('SIGINT');
+    try {
+      let raisedAt = 0;
+      kill.mockImplementation(() => { raisedAt = Date.now(); return true; });
+      const fetchImpl: typeof fetch = (...request) => {
+        process.on('SIGINT', added);
+        process.emit('SIGINT', 'SIGINT');
+        return fetch(...request);
+      };
+      // Neither listener ends the process, so the command goes on, but only after a while.
+      expect(await new TimedCloudSignIn(() => 5000, { ...credentials(), fetchImpl }).renew()).toBe(FRESH);
+      expect(kill.mock.calls).toEqual([[process.pid, 'SIGINT']]);
+      expect(Date.now() - raisedAt).toBeGreaterThan(900);
+      const after = process.rawListeners('SIGINT');
+      expect(after).toHaveLength(before.length + 1);
+      expect([...before, added].every((listener, i) => listener === after[i])).toBe(true);
+    } finally {
+      kill.mockRestore();
+      stderr.mockRestore();
+      process.off('SIGINT', there).off('SIGINT', added);
     }
   });
 

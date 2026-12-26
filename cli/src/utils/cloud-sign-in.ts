@@ -5,7 +5,7 @@ import {
   refreshCloudAccessToken,
   type CloudCredentialProviderOptions,
 } from './cloud-credentials.js';
-import { SignalHold } from './signal-hold.js';
+import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 
 /**
@@ -22,8 +22,8 @@ export class TimedCloudSignIn {
   private readonly credentials: CloudCredentialProviderOptions;
   private deadline = 0;
   private stopped = false;
-  /** Holding: the running call sent the refresh token, and the process must not end before it is done. */
-  private readonly signals = new SignalHold();
+  /** The running call sent the refresh token: the process must not end before it is done. */
+  private sent = false;
   private running: Promise<unknown> = Promise.resolve();
   private sends = 0;
   private renewed = false;
@@ -31,11 +31,12 @@ export class TimedCloudSignIn {
   /** `limitMs`: the time a call may take, asked when it starts. */
   constructor(private readonly limitMs: () => number, options: CloudCredentialProviderOptions = {}) {
     const send = options.fetchImpl ?? fetch;
-    const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.signals.holding);
+    const lock = new TimedLock(options.store?.baseDirectory, () => (this.stopped ? 0 : this.deadline - Date.now()), () => this.sent);
     this.credentials = {
       provider: createCloudCredentialProvider({
         ...options,
-        fetchImpl: this.signals.fetch((...request) => {
+        fetchImpl: renewalSignals.fetch((...request) => {
+          this.sent = true;
           this.sends++;
           return send(...request);
         }),
@@ -63,12 +64,12 @@ export class TimedCloudSignIn {
   /** Before the process ends: sends nothing more, and waits for a renewal that was sent. */
   async settle(): Promise<void> {
     this.stopped = true;
-    if (this.signals.holding) await this.running;
+    if (this.sent) await this.running;
   }
 
   private call(run: typeof readCloudAccessToken): Promise<string | undefined> {
     this.deadline = Date.now() + this.limitMs();
-    const result = this.signals.run(() => run(this.credentials));
+    const result = renewalSignals.run(() => run(this.credentials)).finally(() => { this.sent = false; });
     this.running = result.catch(() => undefined);
     return result;
   }

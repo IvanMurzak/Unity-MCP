@@ -7,6 +7,9 @@ const SAME_SIGNAL_MS = 100;
 /** A listener that does not end the process on the raised signal lets the command go on after this. */
 const SIGNAL_ARRIVAL_MS = 1000;
 
+/** Node hands a signal to its listeners when the event loop polls: surely between two of these. */
+const nextTurn = () => new Promise<void>(resolve => { setImmediate(resolve); });
+
 const SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
 
 /**
@@ -15,9 +18,9 @@ const SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
  *
  * Signals act as usual until {@link fetch} sends a request in work given to {@link run}. From then on the first signal
  * waits for that work, then it is raised again; a second one acts at once. For the CLI only: a library must not touch the
- * signals of its host.
+ * signals of its host. One per process, `renewalSignals`: two would hold back and put back the listeners of each other.
  */
-export class SignalHold {
+class SignalHold {
   private running = 0;
   private release: (() => void) | undefined;
   /** The signal that waited was raised again. */
@@ -41,7 +44,14 @@ export class SignalHold {
     try {
       return await work();
     } finally {
-      if (--this.running === 0) this.release?.();
+      this.running--;
+      if (this.running === 0 && this.holding) {
+        // Saving is synchronous: a signal that came meanwhile is still to be delivered, and lost without the listener.
+        await nextTurn();
+        await nextTurn();
+        // Work that started in between ends the hold itself.
+        if (this.running === 0) this.release?.();
+      }
       // With a listener the signal arrives a moment later: the command must not go on, and report a result, until then.
       if (this.raised) await new Promise(resolve => setTimeout(resolve, SIGNAL_ARRIVAL_MS));
     }
@@ -85,3 +95,5 @@ export class SignalHold {
     };
   }
 }
+
+export const renewalSignals = new SignalHold();
