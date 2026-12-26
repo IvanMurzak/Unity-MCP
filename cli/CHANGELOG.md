@@ -18,6 +18,11 @@ refuses the call it says so. **What to do:** pass the token of that server with 
 `run-system-tool`, `rql`, `exec`, `compile`, `tools`, `unity-account`, `setup-skills`, `status`, `wait-for-ready` and to `open`
 when it asks a running server. A `--token` and the ai-game.dev sign-in work as before (DEV-981).
 
+The same holds for a project in Cloud mode on a machine that never signed in, where `run-tool`, `run-system-tool`, `rql`, `exec`,
+`compile`, `tools` and `unity-account` use the project's local server: they sent it the project's `token` even when `host` is a
+remote server (left from Custom mode). Now it is called without a token. **What to do** when it refuses the call: run `login`, or
+pass the token of the local server with `--url http://localhost:<port> --token <token>`; the error shows the URL (DEV-991).
+
 ### Fixed — `status` and `wait-for-ready` say why the server is not ready
 
 `status` printed "MCP server is not reachable" (`HTTP 503`) for a running server with no Unity Editor connected, and the same

@@ -1,10 +1,10 @@
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { resolveAndValidateProjectPath } from '../utils/connection.js';
+import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
-import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, resolveProbeConnection, withoutToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, withoutToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
@@ -43,7 +43,7 @@ export const statusCommand = new Command('status')
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
     const signIn = new TimedCloudSignIn(() => timeoutMs);
     // The connection the tool commands use: it decides whose failure is reported when no server is ready.
-    const conn = await resolveProbeConnection(projectPath, options, { readCloudToken: () => signIn.read() });
+    const conn = await resolveEditorConnection(projectPath, options, { readCloudToken: () => signIn.read() });
     requireSendableToken(out, conn.token);
 
     if (human) {

@@ -522,6 +522,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 > **尚未登录？** 新项目以 **Cloud** 连接模式启动。在没有登录 ai-game.dev 的情况下，`exec`、
 > `run-tool`、`compile` 和 `tools` 会改用项目的**本地** MCP 服务器（它们会在 stderr 上说明）：它们启动的编辑器
 > 会在内存中被告知提供该服务器——项目配置不会被更改。运行 `login` 即可通过云端工作。
+> 只有当项目的 `host` 是本地地址或未设置时，才会向它发送项目的 `token`。
 >
 > 当项目的脚本无法编译时，由 CLI 启动的无界面编辑器会继续运行
 > （`-ignorecompilererrors`），以便 `compile` 能够报告错误；其日志为 `Logs/unity-mcp-cli-editor.log`。

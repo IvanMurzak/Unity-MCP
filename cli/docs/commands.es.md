@@ -522,6 +522,7 @@ echo 'Application.unityVersion' | unity-mcp-cli exec
 > **¿No has iniciado sesión?** Un proyecto nuevo empieza en el modo de conexión **Cloud**. Sin haber iniciado sesión en ai-game.dev, `exec`,
 > `run-tool`, `compile` y `tools` usan en su lugar el servidor MCP **local** del proyecto (lo indican en stderr): a un editor
 > que inician se le indica que lo sirva, en memoria; la configuración del proyecto no cambia. Ejecuta `login` para trabajar a través de la nube.
+> El `token` del proyecto se le envía solo cuando el `host` del proyecto es local o no está definido.
 >
 > Un editor sin interfaz iniciado por la CLI sigue en ejecución cuando los scripts del proyecto no compilan
 > (`-ignorecompilererrors`), para que `compile` pueda informar de los errores; su log es `Logs/unity-mcp-cli-editor.log`.

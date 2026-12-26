@@ -229,6 +229,32 @@ describe('which token goes to which server', () => {
     expect([once(local), once(cloud), once(remote)]).toEqual([['none'], ['none'], []]);
   });
 
+  describe.each([
+    ['run-tool', () => run(['run-tool', 'ping', dir, '--no-start'])],
+    ['run-system-tool', () => run(['run-system-tool', 'ping', dir, '--no-start'])],
+    ['tools', () => run(['tools', '--path', dir, '--no-start'])],
+  ] as const)('%s, never signed in, Cloud mode', (_name, command) => {
+    it('a remote host left in the config: its token goes nowhere, and the advice works', async () => {
+      configure({ ...REMOTE_CONFIG, connectionMode: 'Cloud' });
+      local.refusal = 401;
+      const { envelope } = await command();
+      expect([once(local), once(cloud), once(remote)]).toEqual([['none'], [], []]);
+      expect(JSON.stringify(envelope)).toContain(`--url http://localhost:${generatePortFromDirectory(dir)} --token`);
+    });
+
+    it.each([undefined, 'http://localhost:1'])('the token of the local server still goes there (host: %s)', async (host) => {
+      configure({ connectionMode: 'Cloud', host, token: LOCAL });
+      await command();
+      expect([once(local), once(cloud), once(remote)]).toEqual([[LOCAL], [], []]);
+    });
+  });
+
+  it('the advised --url with --token reaches the local server', async () => {
+    configure({ ...REMOTE_CONFIG, connectionMode: 'Cloud' });
+    await run(['run-tool', 'ping', dir, '--no-start', '--url', `http://localhost:${generatePortFromDirectory(dir)}`, '--token', GIVEN]);
+    expect([once(local), once(cloud), once(remote)]).toEqual([[GIVEN], [], []]);
+  });
+
   it('--verbose shows no echoed token that JSON escapes', async () => {
     configure({ connectionMode: 'Custom', token: `${LOCAL}"\\q` });
     local.server.removeAllListeners('request');
