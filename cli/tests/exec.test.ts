@@ -13,6 +13,7 @@ import { buildOpenEnv } from '../src/lib/open.js';
 import { waitForReady } from '../src/lib/wait-for-ready.js';
 import { resolveProbeUrls } from '../src/utils/connection.js';
 import type { RunToolResult } from '../src/lib/types.js';
+import { runTool } from '../src/lib/run-tool.js';
 
 const LOCAL = 'http://localhost:1';
 const CALLED: RunToolResult = { kind: 'success', success: true, endpoint: `${LOCAL}/api/tools/csharp-exec`, httpStatus: 200, data: { status: 'success', content: [] } };
@@ -165,6 +166,21 @@ describe('execCode', () => {
     expect(d.invoke).not.toHaveBeenCalled();
   });
 
+  it.each(['selected-server-token', undefined])('uses only the ready server credential (%s)', async token => {
+    const readyUrl = 'https://ready.example.com';
+    const d = deps(async () => ({ ready: readyUrl, source: 'running' }));
+    const credentialFor = vi.fn(() => ({ token, tokenFromCloudStore: false }));
+
+    await execCode(options(d, { token: 'another-server-token', tokenFromCloudStore: true, credentialFor }));
+
+    expect(credentialFor).toHaveBeenCalledWith(readyUrl);
+    const [call] = d.invoke.mock.calls[0] as unknown as [{ url: string; token?: string; tokenFromCloudStore?: boolean }];
+    expect(call.url).toBe(readyUrl);
+    expect(call.token).toBe(token);
+    expect(call.tokenFromCloudStore).toBe(false);
+    expect(sessionOptions(d).credentialFor).toBe(credentialFor);
+  });
+
   it('waits longer than the server tool-timeout by default, and honours an explicit timeout', async () => {
     // The server gives a tool call `tool-timeout` (default 300000, McpPlugin 8.11.0+); the CLI must not give up first.
     expect(DEFAULT_EXEC_TIMEOUT_MS).toBeGreaterThan(300_000);
@@ -175,18 +191,6 @@ describe('execCode', () => {
     const explicit = deps();
     await execCode(options(explicit, { timeoutMs: 5_000 }));
     expect(explicit.invoke).toHaveBeenCalledWith(expect.objectContaining({ timeoutMs: 5_000 }));
-  });
-
-  it('re-sends a snippet the plugin deferred for a script reload', async () => {
-    const deferred: RunToolResult = {
-      kind: 'success', success: true, endpoint: 'e', httpStatus: 200,
-      data: { status: 'error', content: [{ type: 'text', text: "Tool execution failed for 'C# / Execute': Scripts are compiling and reload next, so this snippet was not run" }] },
-    };
-    const d = { ...deps(), sleep: vi.fn(async () => {}) };
-    d.invoke.mockResolvedValueOnce(deferred).mockResolvedValueOnce(deferred);
-    expect(await execCode(options(d))).toMatchObject({ kind: 'success' });
-    expect(d.invoke).toHaveBeenCalledTimes(3);
-    expect(d.sleep).toHaveBeenCalledTimes(2);
   });
 
   it('calls a plugin from before the rename by the old name, script-execute (DEV-314)', async () => {
@@ -216,6 +220,44 @@ describe('execCode', () => {
     const d = deps();
     d.invoke.mockResolvedValue(failure);
     expect(await execCode(options(d))).toMatchObject({ kind: 'failure', reason: 'tool-failed', toolFailure: failure });
+  });
+
+  it('preserves a tool error mentioning reload after user code already ran', async () => {
+    let mutations = 0;
+    const answer: RunToolResult = {
+      ...CALLED,
+      data: { status: 'error', content: [{ type: 'text', text: 'Already modified the scene, then threw: Scripts are compiling and reload next' }] },
+    };
+    const d = { ...deps(), sleep: vi.fn(async () => {}) };
+    d.invoke.mockImplementation(async () => ++mutations === 1 ? answer : CALLED);
+    expect(await execCode(options(d))).toMatchObject({ data: answer.data });
+    expect(mutations).toBe(1);
+    expect(d.sleep).not.toHaveBeenCalled();
+  });
+
+  it.each([422, 503])('preserves the final HTTP %i error through runTool', async status => {
+    // DirectToolCallEndpoints returns { error }, without not-executed metadata.
+    const body = { error: 'Scripts are compiling and reload next, so this snippet was not run' };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), {
+      status, statusText: status === 503 ? 'Service Unavailable' : 'Unprocessable Content',
+    }));
+    const d = { ...deps(), sleep: vi.fn(async () => {}) };
+    d.invoke.mockImplementation(opts => runTool({ ...opts, fetchImpl }));
+    expect(await execCode(options(d))).toMatchObject({ kind: 'failure', toolFailure: { httpStatus: status, data: body } });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(d.sleep).not.toHaveBeenCalled();
+  });
+
+  it('does not treat a transport error message as permission to repeat user code', async () => {
+    const failure: RunToolResult = {
+      kind: 'failure', success: false, endpoint: 'e', reason: 'http-error', httpStatus: 422,
+      message: 'Scripts are compiling and reload next',
+    };
+    const d = { ...deps(), sleep: vi.fn(async () => { throw new Error('Unexpected retry'); }) };
+    d.invoke.mockResolvedValue(failure);
+    expect(await execCode(options(d))).toMatchObject({ kind: 'failure', toolFailure: failure });
+    expect(d.invoke).toHaveBeenCalledTimes(1);
+    expect(d.sleep).not.toHaveBeenCalled();
   });
 });
 
