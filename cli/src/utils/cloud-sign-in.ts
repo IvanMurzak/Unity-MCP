@@ -33,12 +33,11 @@ export class TimedCloudSignIn {
     this.credentials = {
       provider: createCloudCredentialProvider({
         ...options,
-        lock,
         fetchImpl: (...request) => {
           this.sent = true;
           return send(...request);
         },
-      }),
+      }, lock),
     };
   }
 
