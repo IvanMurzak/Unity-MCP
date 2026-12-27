@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-27
+
 ### Fixed
 
 - `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non

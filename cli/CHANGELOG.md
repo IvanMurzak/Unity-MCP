@@ -9,6 +9,8 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-27
+
 ### Fixed — a tool call may take longer than 5 minutes
 
 `run-tool`, `run-system-tool`, `rql` and `exec` failed with "fetch failed" after 300 seconds, whatever

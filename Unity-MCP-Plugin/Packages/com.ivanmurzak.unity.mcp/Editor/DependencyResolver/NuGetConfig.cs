@@ -71,7 +71,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// on the extension template.</para>
         /// <para>59: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "64";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "65";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -144,9 +144,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // 8.18.0: AgentSetupKind / GetSetupKind (Claude Desktop in Cloud mode = add-as-a-Claude-connector steps).
             // 9.2.0: a signed-out or account-switched plugin reconnects by itself (PluginCredentialProvider.OnAccountChanged,
             // used by AccountCredentialService). The McpPlugin and McpPlugin.Rql pins move together.
-            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "9.2.0", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin",                             "9.3.0", includeInBuild: true),
             // RQL as the tools' value layer: UnityRqlHost (Runtime/Rql) tells it what it needs to know of Unity.
-            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "9.2.0", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.McpPlugin.Rql",                         "9.3.0", includeInBuild: true),
             // SignalR 8.0.33 requires 8.0.6; match the resolved version to avoid repeated restores.
             new NuGetPackage("System.Text.Json",                                      "8.0.6",  includeInBuild: true),
             // Keep SignalR on the patched v8 line (CVE-2026-70159).
