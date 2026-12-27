@@ -160,6 +160,7 @@ const NETWORK_REASON_TEXT = {
   'connection-refused': 'connection refused',
   'connection-reset': 'connection reset',
   'network-error': 'host not found or unreachable',
+  timeout: TIMED_OUT,
 } as const;
 
 function transportReason(err: unknown): string {

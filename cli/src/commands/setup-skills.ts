@@ -6,6 +6,7 @@ import { getAgentById, getAgentIds, listAgentTable } from '../utils/agents.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
 import { CLI_NAME } from '../lib/cli-guide.js';
+import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 
 interface SetupSkillsOptions {
   url?: string;
@@ -44,6 +45,7 @@ async function callGenerateSkills(
       headers,
       body,
       signal: controller.signal,
+      ...CALLER_DEADLINE_ONLY,
     });
   } finally {
     clearTimeout(fetchTimeout);
