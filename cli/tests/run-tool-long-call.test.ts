@@ -53,7 +53,7 @@ describe('a tool call longer than the time limits of Node\'s fetch', () => {
   });
 
   it('control: a plain fetch is cut off by them', async () => {
-    const err = await fetch(`${url}/plain`, { method: 'POST', body: '{}' }).then(() => undefined, (e: unknown) => e as Error);
+    const err = await fetch(`${url}/never`, { method: 'POST', body: '{}' }).then(() => undefined, (e: unknown) => e as Error);
     expect((err?.cause as { code?: string } | undefined)?.code).toBe('UND_ERR_HEADERS_TIMEOUT');
   }, 15_000);
 

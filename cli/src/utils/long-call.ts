@@ -4,12 +4,13 @@ interface FetchDispatcher {
 }
 
 /**
- * The dispatcher of a `fetch` whose request names none. The first key works with the built-in `fetch` of every Node
- * version; the second may hold one that Node 22 and 24 cannot use (an app that loaded undici 8).
+ * The dispatcher Node's `fetch` uses when the request names none. Its undici reads the second key since version 8
+ * (Node 26); the other key may hold one it cannot use, set by an undici of another version that the process loaded.
  */
 function globalDispatcher(): FetchDispatcher {
   const slots = globalThis as unknown as Record<symbol, FetchDispatcher | undefined>;
-  return (slots[Symbol.for('undici.globalDispatcher.1')] ?? slots[Symbol.for('undici.globalDispatcher.2')])!;
+  const key = Number.parseInt(process.versions.undici ?? '', 10) >= 8 ? 2 : 1;
+  return (slots[Symbol.for(`undici.globalDispatcher.${key}`)] ?? slots[Symbol.for('undici.globalDispatcher.1')])!;
 }
 
 /**
