@@ -8,6 +8,7 @@
 import { readConfig, resolveConnectionFromConfig, isCloudMode } from '../utils/config.js';
 import { readCloudAccessToken, refreshCloudAccessToken } from '../utils/cloud-credentials.js';
 import { isSendable } from '../utils/connection.js';
+import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import { generatePortFromDirectory } from '../utils/port.js';
 import { requireProjectPath } from './validation.js';
 import { networkFailureReason } from '@baizor/gamedev-cli-core';
@@ -106,6 +107,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
         headers,
         body: body.json,
         signal: controller.signal,
+        ...CALLER_DEADLINE_ONLY,
       });
 
       // A connection dropped mid-body throws here and is classified as such, never read as an empty answer.

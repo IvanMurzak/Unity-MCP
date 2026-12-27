@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — a tool call may take longer than 5 minutes
+
+`run-tool`, `run-system-tool`, `rql` and `exec` failed with "fetch failed" after 300 seconds, whatever
+`--timeout` said (the library functions too, with `timeoutMs`): Node's `fetch` has a limit of its own. Now only the call's timeout
+ends it (DEV-1074).
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.
