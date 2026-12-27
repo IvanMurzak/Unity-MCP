@@ -1,14 +1,15 @@
-// How long `fetch` may wait for the answer of a tool call.
-
 /** The part of undici's `Dispatcher` that `fetch` calls; `RequestInit` does not declare the option. */
 interface FetchDispatcher {
   dispatch(options: object, handler: object): boolean;
 }
 
-/** The dispatcher Node's `fetch` uses when the request names none (Node 26 reads the second key). */
+/**
+ * The dispatcher of a `fetch` whose request names none. The first key works with the built-in `fetch` of every Node
+ * version; the second may hold one that Node 22 and 24 cannot use (an app that loaded undici 8).
+ */
 function globalDispatcher(): FetchDispatcher {
   const slots = globalThis as unknown as Record<symbol, FetchDispatcher | undefined>;
-  return (slots[Symbol.for('undici.globalDispatcher.2')] ?? slots[Symbol.for('undici.globalDispatcher.1')])!;
+  return (slots[Symbol.for('undici.globalDispatcher.1')] ?? slots[Symbol.for('undici.globalDispatcher.2')])!;
 }
 
 /**

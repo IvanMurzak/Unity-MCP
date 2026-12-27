@@ -11,7 +11,7 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ### Fixed — a tool call may take longer than 5 minutes
 
-`run-tool`, `run-system-tool`, `rql`, `exec`, `compile` and `setup-skills` failed with "fetch failed" after 300 seconds, whatever
+`run-tool`, `run-system-tool`, `rql`, `exec` and `compile` failed with "fetch failed" after 300 seconds, whatever
 `--timeout` said (the library functions too, with `timeoutMs`): Node's `fetch` has a limit of its own. Now only the call's timeout
 ends it (DEV-1074).
 

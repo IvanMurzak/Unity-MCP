@@ -35,12 +35,12 @@ describe('a tool call longer than the time limits of Node\'s fetch', () => {
     KEYS.forEach((key, i) => {
       const original = saved[i];
       if (!original) return;
-      const short = Object.create(original) as Dispatcher;
-      short.dispatch = (options, handler) => {
-        dispatched++;
-        return original.dispatch({ headersTimeout: 100, bodyTimeout: 100, ...options }, handler);
+      slots[key] = {
+        dispatch: (options, handler) => {
+          dispatched++;
+          return original.dispatch({ headersTimeout: 100, bodyTimeout: 100, ...options }, handler);
+        },
       };
-      slots[key] = short;
     });
   });
 
@@ -57,10 +57,10 @@ describe('a tool call longer than the time limits of Node\'s fetch', () => {
     expect((err?.cause as { code?: string } | undefined)?.code).toBe('UND_ERR_HEADERS_TIMEOUT');
   }, 15_000);
 
-  it.each(['slow-headers', 'slow-body'])('returns the answer (%s), through the global dispatcher', async (toolName) => {
-    const result = await runTool({ toolName, url, timeoutMs: 15_000 });
-    expect(result).toMatchObject({ kind: 'success', data: { status: 'success' } });
-    expect(dispatched).toBe(1);
+  it('returns an answer with slow headers or a slow body, through the global dispatcher', async () => {
+    const results = await Promise.all(['slow-headers', 'slow-body'].map((toolName) => runTool({ toolName, url, timeoutMs: 15_000 })));
+    for (const result of results) expect(result).toMatchObject({ kind: 'success', data: { status: 'success' } });
+    expect(dispatched).toBe(2);
   }, 20_000);
 
   it('still ends at its own timeout', async () => {
