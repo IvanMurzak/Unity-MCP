@@ -27,13 +27,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
         /// <param name="check">A rejection reason or null. It also runs in the setter, before anything is removed: a write into an
         /// element does not pass the member's validation, and a list that fails halfway would lose its entries.</param>
         public static MemberTable<TModule> AddList<TModule, TItem>(this MemberTable<TModule> m, string name, Func<TModule, List<TItem>> read,
-            Action<TModule, List<TItem>> write, Func<List<TItem>, string?> check, string description) =>
-            m.Add(name, read, (module, items) =>
+            Action<TModule, List<TItem>> write, Func<List<TItem>, string?> check, string description)
+        {
+            string? Reason(List<TItem>? items) => items == null ? "null is not a list ([] empties it)" : check(items);
+            return m.Add(name, read, (module, items) =>
                 {
-                    if (check(items) is { } reason) throw new ArgumentException(reason);
+                    if (Reason(items) is { } reason) throw new ArgumentException(reason);
                     write(module, items);
-                }, (module, items) => check(items), description)
+                }, (module, items) => Reason(items), description)
              .CopyOnRead(name);
+        }
 
         /// <summary>
         /// A list of object references. Empty slots, which do nothing, are left out and refused: Unity's Add methods throw on null

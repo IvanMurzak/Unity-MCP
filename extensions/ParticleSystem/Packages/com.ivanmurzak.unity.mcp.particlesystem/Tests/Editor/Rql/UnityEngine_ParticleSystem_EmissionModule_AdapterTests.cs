@@ -51,11 +51,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
 
         /// <summary>Unity keeps the first 8 and says nothing.</summary>
         [Test]
-        public void MoreBurstsThanUnityKeepsAreRefused()
+        public void MoreBurstsThanUnityKeepsAndNullAreRefused()
         {
             string Bursts(int n) => P + " | set emission.bursts = [" + string.Join(", ", Enumerable.Range(0, n).Select(i => $"{{time: {i}, count: 1}}")) + "]";
             AssertOk(M(Bursts(8)));
             Assert.AreEqual(8, Ps.emission.burstCount);
+            Assert.IsFalse(M(P + " | set emission.bursts = null").Ok);
             AssertFails(M(Bursts(9), dryRun: true), "invalid-value", "at most 8 bursts");
             Assert.AreEqual(8, Ps.emission.burstCount);
         }
