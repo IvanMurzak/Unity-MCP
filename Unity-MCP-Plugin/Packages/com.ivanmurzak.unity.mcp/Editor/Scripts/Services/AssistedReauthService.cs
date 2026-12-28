@@ -54,8 +54,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
     /// whole D4 ladder step 2 with or without any window:
     /// <list type="bullet">
     ///   <item><b>Trigger:</b> subscribes <see cref="PluginCredentialProvider.OnSignInRequired"/> /
-    ///   <see cref="PluginCredentialProvider.State"/> (re-attached on every plugin (re)build via
-    ///   <see cref="AccountCredentialService.AttachTo"/>). A dead-credential verdict in Cloud mode
+    ///   <see cref="PluginCredentialProvider.State"/> (re-attached on every plugin (re)build and
+    ///   provider reload by <see cref="AccountCredentialService"/>). A dead-credential verdict in Cloud mode
     ///   auto-opens the default browser on the device-flow verification URL and polls the token
     ///   endpoint until the user approves — bounded by the server's device-code expiry, never
     ///   re-initiated unattended.</item>
@@ -133,10 +133,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
         /// Subscribe the dead-credential trigger to <paramref name="provider"/> (02 §C4: the
         /// provider's <c>OnSignInRequired</c>/<c>State</c> had zero Unity readers — this is the
         /// reader). Called by <see cref="AccountCredentialService.AttachTo"/> on every plugin
-        /// (re)build, replacing any previous subscription so a provider rebuilt by
-        /// <see cref="AccountCredentialService.Reload"/> is always covered.
+        /// (re)build and by <see cref="AccountCredentialService.Reload"/>, replacing any previous
+        /// subscription. <paramref name="keepStatus"/>: the provider's current state does not touch
+        /// the status line, only its later changes do.
         /// </summary>
-        internal static void Attach(PluginCredentialProvider provider)
+        internal static void Attach(PluginCredentialProvider provider, bool keepStatus = false)
         {
             if (provider == null)
                 throw new ArgumentNullException(nameof(provider));
@@ -149,6 +150,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
                     .Subscribe(_ => OnSignInRequiredVerdict())
                     .AddTo(subscriptions);
                 provider.State
+                    .Skip(keepStatus ? 1 : 0)
                     .Subscribe(state => OnAuthStateChanged(state))
                     .AddTo(subscriptions);
                 _providerSubscription = subscriptions;

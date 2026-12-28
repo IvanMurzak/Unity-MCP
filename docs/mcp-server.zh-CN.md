@@ -21,7 +21,7 @@
 | **Cloud**（默认） | `https://ai-game.dev/mcp` | 通过窗口或 `unity-mcp-cli login` 登录。从不启动本地服务器，即使 `keepServerRunning` 为 `true` 也是如此。 |
 | **Custom** | 本地 `gamedev-mcp-server`，或你托管的任意 URL | 保存的 `host` 字段仅在此模式下使用。要使用本地服务器，请在窗口中选择 **Custom**，或在 Unity 关闭时设置 `"connectionMode": "Custom"`。 |
 
-**为什么默认使用 Cloud：** 它不需要开放任何端口，避免与其他程序发生端口冲突，而且免费。中继是无状态的：它不检查也不持久保存工具调用的内容，并会记录 MCP 事件元数据（事件类型、时间、状态、会话标识符、工具、提示或资源名称、错误详情），这些数据在滚动的 90 天窗口内使用（[隐私政策](https://ai-game.dev/legal/privacy)）。**Custom** 是同样可行的选择，适用于离线或物理隔离（air-gapped）环境。
+**为什么默认使用 Cloud：** 它不需要开放任何端口，避免与其他程序发生端口冲突，而且免费。MCP 中继在你的 AI 助手和编辑器之间转发工具调用。我们会记录技术事件，错误详情可能包含项目内容的片段（[隐私政策](https://ai-game.dev/legal/privacy)）。**Custom** 是同样可行的选择，适用于离线或物理隔离（air-gapped）环境。
 
 在使用本地服务器的 Custom 模式下，插件会将 `McpServerManager.cs` 中 `ServerVersion` 固定的服务器版本下载到 `Library/mcp-server/<rid>/` 并启动它。仅在会运行它时才下载：Custom 模式且开启 `keepServerRunning`，或使用 `stdio` 传输。Cloud 模式以及编辑器只连接的 Custom 服务器不会下载任何内容。**Tools ▸ AI Game Developer ▸ Server** 中提供 *Download Binaries* 和 *Open Server Logs*。
 

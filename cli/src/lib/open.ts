@@ -449,7 +449,9 @@ async function prepareWindowOpen(
 ): ReturnType<EditorSession['prepareWindowOpen']> {
   // No live lease, nothing of ours: skip the connection lookup.
   if (!hasLiveSessionLease(projectPath)) return { kind: 'proceed' };
-  return (await createProjectSession(projectPath, options, {}, options.sessionFactory)).prepareWindowOpen();
+  // `noConnect`: the new editor gets neither.
+  const { url, token } = options.noConnect ? {} : options;
+  return (await createProjectSession(projectPath, { url, token }, {}, options.sessionFactory)).prepareWindowOpen();
 }
 
 /**

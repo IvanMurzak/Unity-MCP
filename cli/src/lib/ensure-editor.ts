@@ -13,6 +13,7 @@ import { createUnitySession, isLoopbackUrl, sessionErrorMessage, type UnitySessi
 import * as fs from 'fs';
 import * as path from 'path';
 import { buildOpenEnv, dismissLaunchErrorsUntil } from './open.js';
+import type { ServerCredential } from '../utils/connection.js';
 import { formatCompilerMessage, parseCompilerMessages } from '../utils/compiler-messages.js';
 
 /** The log of a headless editor the CLI starts: in the project's Logs/ (never committed), where an agent can read it. */
@@ -57,8 +58,10 @@ export interface EnsureEditorOptions {
   projectPath: string;
   /** Server URLs to try, first answer wins (the CLI passes the config URL plus the project's local port). */
   probeUrls: string[];
-  /** Bearer for the server. */
+  /** Bearer for every server of `probeUrls`; with `credentialFor` not used. */
   token?: string;
+  /** What each server gets, when they do not share one token: the call must use the one of the server that answered. */
+  credentialFor?: (url: string) => ServerCredential;
   /** Explicit server URL / token: handed to a newly started editor so its plugin connects there. */
   overrideUrl?: string;
   overrideToken?: string;
@@ -124,6 +127,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
       projectPath: options.projectPath,
       urls: options.probeUrls,
       token: options.token,
+      ...(options.credentialFor ? { credentialFor: options.credentialFor } : {}),
       ...(serverUrl !== undefined ? { serverUrl } : {}),
       env: buildOpenEnv({
         keepConnected: true,

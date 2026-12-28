@@ -21,7 +21,7 @@
 | **Cloud** (デフォルト) | `https://ai-game.dev/mcp` | ウィンドウまたは `unity-mcp-cli login` でサインインします。`keepServerRunning` が `true` でも、ローカルサーバーを起動することはありません。 |
 | **Custom** | ローカルの `gamedev-mcp-server`、または自分でホストする任意の URL | 保存された `host` フィールドはこのモードでのみ使われます。ローカルサーバーを使うには、ウィンドウで **Custom** を選択するか、Unity を閉じた状態で `"connectionMode": "Custom"` を設定します。 |
 
-**Cloud が既定である理由:** ポートを開く必要がなく、ほかのプログラムとのポート競合を避けられ、無料です。リレーはステートレスです。ツール呼び出しの内容を検査も永続化もせず、MCP イベントのメタデータ(イベントの種類、タイミング、ステータス、セッション識別子、ツール・プロンプト・リソースの名前、エラーの詳細)を記録し、ローリング方式の 90 日間の期間内で使用します([プライバシーポリシー](https://ai-game.dev/legal/privacy))。**Custom** はオフラインやエアギャップ環境での作業向けの対等な選択肢です。
+**Cloud が既定である理由:** ポートを開く必要がなく、ほかのプログラムとのポート競合を避けられ、無料です。MCP リレーは、AI アシスタントとエディターの間でツール呼び出しを転送します。技術的なイベントを記録しており、エラーの詳細にはプロジェクトの内容の断片が含まれることがあります([プライバシーポリシー](https://ai-game.dev/legal/privacy))。**Custom** はオフラインやエアギャップ環境での作業向けの対等な選択肢です。
 
 ローカルサーバーを使う Custom モードでは、プラグインは `McpServerManager.cs` の `ServerVersion` で固定されたサーバーリリースを `Library/mcp-server/<rid>/` にダウンロードして起動します。ダウンロードするのは実行する場合だけです: `keepServerRunning` が有効な Custom モード、または `stdio` トランスポート。Cloud モードと、エディターが接続するだけの Custom サーバーでは何もダウンロードしません。**Tools ▸ AI Game Developer ▸ Server** には *Download Binaries* と *Open Server Logs* があります。
 

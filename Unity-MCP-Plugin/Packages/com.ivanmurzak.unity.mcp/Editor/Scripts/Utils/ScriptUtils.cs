@@ -12,6 +12,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using com.IvanMurzak.McpPlugin.Common.Model;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using UnityEditor;
@@ -26,6 +27,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         private const string NotificationDataSeparator = "<MCP_SEP>";
 
         private static bool _processPendingScheduled = false;
+        private static readonly EditorQuietTimer _quiet = new EditorQuietTimer();
 
         // Store compilation messages (thread-safe with lock)
         private static readonly List<CompilerMessage> _lastCompilationMessages = new List<CompilerMessage>();
@@ -90,7 +92,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         }
 
         /// <summary>
-        /// Schedules a notification to be sent after Unity compilation completes.
+        /// Schedules a notification to be sent after Unity compilation completes, or shortly after this call when nothing
+        /// compiles (the script's content did not change, or it belongs to no assembly).
         /// Uses SessionState to persist across domain reloads.
         /// </summary>
         /// <param name="requestId">The request ID to track</param>
@@ -115,7 +118,25 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 keyList.Add(notificationKey);
                 SessionState.SetString(PendingNotificationKeysKey, string.Join(",", keyList));
             }
+
+            _quiet.Restart();
+            EditorApplication.update -= ProcessPendingNotificationsWhenQuiet;
+            EditorApplication.update += ProcessPendingNotificationsWhenQuiet;
         }
+
+        private static void ProcessPendingNotificationsWhenQuiet()
+        {
+            // Kept while disconnected: a reload before the reconnection would lose an answer that is only waiting in memory.
+            if (!_quiet.Update() || UnityMcpPluginEditor.ConnectionState.CurrentValue != HubConnectionState.Connected)
+                return;
+
+            EditorApplication.update -= ProcessPendingNotificationsWhenQuiet;
+            ProcessPendingNotifications();
+        }
+
+        /// <summary>What to add to an answer in play mode, where a compilation can stay pending until play mode ends.</summary>
+        internal static string PendingCompilationNote()
+            => EditorApplication.isPlaying && EditorApplication.isCompiling ? " Play mode is on and Unity has not finished compiling the scripts yet." : string.Empty;
 
         /// <summary>
         /// Called by InitializeOnLoad to process any pending notifications after compilation.
@@ -165,7 +186,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 }
                 else
                 {
-                    var message = $"[Success] {operationType} completed: {filePath}";
+                    var message = $"[Success] {operationType} completed: {filePath}{PendingCompilationNote()}";
                     response = ResponseCallTool.Success(message).SetRequestID(requestId);
                 }
 

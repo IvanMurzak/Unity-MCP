@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -11,11 +12,16 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import time
+import urllib.error
 import urllib.request
 
 from extensions import ROOT, check_published, read, validate
 
 SLUG = 'IvanMurzak/Unity-MCP'
+# Seconds before each repeat of a failed read. A CDN overload (503) can last longer than a few seconds, and
+# failing here throws away a run whose tests are already green.
+RETRY_PAUSES = (5, 15, 30, 60)
 
 
 def run(args):
@@ -61,11 +67,24 @@ def release(row):
     return json.loads(checked(['gh', 'api', url]))
 
 
+def fetch(url):
+    """GET, repeated after a 5xx, 429 or network error; any other HTTP error is final."""
+    request = urllib.request.Request(url, headers={'User-Agent': 'Unity-MCP-component-release'})
+    for pause in (*RETRY_PAUSES, None):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read()
+        except (OSError, http.client.HTTPException) as error:
+            final = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429
+            if final or pause is None:
+                raise RuntimeError(f'Cannot read {url}: {error}') from error
+            print(f'{url}: {error}; retrying in {pause} s', flush=True)
+            time.sleep(pause)
+
+
 def openupm_metadata(package_id):
     url = 'https://raw.githubusercontent.com/openupm/openupm/master/data/packages/' + package_id + '.yml'
-    request = urllib.request.Request(url, headers={'User-Agent': 'Unity-MCP-component-release'})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        text = response.read().decode('utf-8')
+    text = fetch(url).decode('utf-8')
     # Read only routing scalars. Descriptions may use YAML-only escapes (e.g. \\x80)
     # or multiline values; interpreting arbitrary metadata as JSON is incorrect.
     routing_fields = {'repoUrl', 'trackingMode', 'gitTagPrefix', 'githubReleaseAssetName', 'gitTagIgnore'}

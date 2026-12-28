@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `package-add` and `package-remove` always answer: also when no domain reload follows (the package is already installed or has
+  no scripts) and when the reload comes before Package Manager has finished. The answer says what is really installed (DEV-1078).
+  Only removing this plugin itself stays unanswered.
+- `script-update-or-create` answers when the script's content did not change, so nothing compiles.
+
+## [2.3.0] - 2026-12-27
+
+### Fixed
+
+- `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non
+  empty YAML buffer" or "A meta data file (.meta) exists but its asset can't be found" (DEV-971).
+
+## [2.2.1] - 2026-12-26
+
+### Changed
+
+- McpPlugin 9.2.0 (NuGet gate `UNITY_MCP_DEPS_64`).
+
+### Fixed
+
+- An editor opened before this computer signed in, or signed in to another account since, connects with the new sign-in by
+  itself within seconds, without a restart or a script reload (DEV-850). The **AI Game Dev** window follows, and agent
+  configs that still carry the previous account's project key show that they need to be configured again.
+- Such an editor also refreshes a token that the server rejects later; before, only one opened signed in did.
+- Cloud mode: a sign-in made for another server is no longer sent to the server this editor uses; the window asks to sign
+  in instead.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

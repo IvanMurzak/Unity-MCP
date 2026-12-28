@@ -1,6 +1,8 @@
 // Copyright (c) 2024 Ivan Murzak. All rights reserved.
 // Licensed under the Apache License, Version 2.0.
 
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   MachineCredentialProvider,
   MachineCredentialStore,
@@ -8,8 +10,11 @@ import {
   CredentialLockBusyError,
   HttpTokenRefresher,
   LoginRequiredError,
+  describeErrorWithCause,
+  MachineCredentialLock,
   unityAdapter,
 } from '@baizor/gamedev-cli-core';
+import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 
@@ -31,6 +36,8 @@ export interface CloudCredentialProviderOptions {
   serverBaseUrl?: string;
   /** Injectable `fetch` for the refresher (tests). */
   fetchImpl?: typeof fetch;
+  /** A provider to use as it is, instead of building one from the options above (`TimedCloudSignIn`). */
+  provider?: MachineCredentialProvider;
 }
 
 /**
@@ -40,6 +47,7 @@ export interface CloudCredentialProviderOptions {
  */
 export function createCloudCredentialProvider(
   options: CloudCredentialProviderOptions = {},
+  lock?: MachineCredentialLock,
 ): MachineCredentialProvider {
   const store = options.store ?? new MachineCredentialStore();
   const refresher = new HttpTokenRefresher({
@@ -47,21 +55,107 @@ export function createCloudCredentialProvider(
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
   return new MachineCredentialProvider(store, refresher, {
+    ...(lock ? { lock } : {}), // default: cli-core's, which waits up to 75 s
     defaultClientId: unityAdapter.clientId, // unity-mcp-cli
     onWarning: (message) => verbose(`[credential-provider] ${message}`),
     onTelemetry: (event) => verbose(`[credential-provider] ${event.type}: ${event.family} (${event.reason})`),
   });
 }
 
+/** cli-core takes a folder that is not writable for a lock that another process holds, and would wait for it in vain. */
+function isWritable(directory: string): boolean {
+  try {
+    fs.accessSync(directory, fs.constants.W_OK);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'ENOENT'; // created with the lock
+  }
+}
+
+/** The store's lock within `budgetMs`. A store that cannot be locked (a read-only or full disk) counts as busy. */
+export async function acquireCredentialLock(directory: string | undefined, budgetMs: number): Promise<MachineCredentialLock> {
+  const lock = new MachineCredentialLock(directory, { acquireBudgetMs: Math.max(0, budgetMs), onWarning: verbose });
+  if (!isWritable(path.dirname(lock.lockPath))) throw new CredentialLockBusyError(lock.lockPath, 0);
+  try {
+    await lock.acquire();
+    return lock;
+  } catch (err) {
+    if (err instanceof CredentialLockBusyError) throw err;
+    verbose(`Cannot lock the credential store: ${describeErrorWithCause(err)}`);
+    throw new CredentialLockBusyError(lock.lockPath, 0);
+  }
+}
+
+/** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (two requests of at most 15 s). */
+let lockWaitMs = 40_000;
+
+/** For a command whose own `--timeout` may be shorter. */
+export function limitCredentialLockWait(timeoutMs: number): void {
+  lockWaitMs = Math.min(lockWaitMs, timeoutMs);
+}
+
+/** The default provider's lock. After it gave up once it is only tried, not waited for, until it is free again. */
+class ToolCommandLock extends MachineCredentialLock {
+  private gaveUp = false;
+
+  override async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
+    let lock: MachineCredentialLock;
+    try {
+      lock = await acquireCredentialLock(undefined, this.gaveUp ? 0 : lockWaitMs);
+      this.gaveUp = false;
+    } catch (err) {
+      this.gaveUp = true;
+      throw err;
+    }
+    try {
+      return await fn();
+    } finally {
+      lock.release();
+    }
+  }
+}
+
 /** Lazy singleton for the default (real per-machine) store — one provider per CLI process. */
 let defaultProvider: MachineCredentialProvider | undefined;
 
+let holdSignals = false;
+
+/**
+ * For the CLI's entry point: a Ctrl+C or SIGTERM waits until a renewal that the default provider sent is saved. Not on by
+ * default, as `runTool` is also a library function.
+ */
+export function holdSignalsDuringRenewal(): void {
+  holdSignals = true;
+}
+
+/** `work` with `provider`, which ends the hold of a renewal it sent. */
+function held<T>(provider: MachineCredentialProvider, work: () => Promise<T>): Promise<T> {
+  return holdSignals && provider === defaultProvider ? renewalSignals.run(work) : work();
+}
+
 function resolveProvider(options?: CloudCredentialProviderOptions): MachineCredentialProvider {
+  if (options?.provider) return options.provider;
   if (options?.store || options?.serverBaseUrl || options?.fetchImpl) {
     return createCloudCredentialProvider(options);
   }
-  defaultProvider ??= createCloudCredentialProvider();
+  defaultProvider ??= createCloudCredentialProvider(holdSignals ? { fetchImpl: renewalSignals.fetch(fetch) } : {}, new ToolCommandLock());
   return defaultProvider;
+}
+
+/**
+ * `token`, when the cloud issued the sign-in: one of another server is not for ai-game.dev. Asked after the token was read,
+ * as another tool may have replaced the sign-in since the command started.
+ */
+function ownToken(provider: MachineCredentialProvider, options: CloudCredentialProviderOptions | undefined, token: string | undefined): string | undefined {
+  const cloud = options?.serverBaseUrl ?? CLOUD_SERVER_BASE_URL;
+  const issuer = provider.store.read()?.serverTarget?.trim() || cloud;
+  try {
+    if (new URL(issuer).origin === new URL(cloud).origin) return token;
+  } catch {
+    // Not a URL: not the cloud either.
+  }
+  verbose(`The stored sign-in is for ${issuer}, not for ${cloud}: not used`);
+  return undefined;
 }
 
 /** TEST-ONLY: drop the cached default provider (e.g. after re-pointing HOME). */
@@ -82,7 +176,7 @@ export async function readCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    return await provider.getAccessToken({ family: 'plugin' });
+    return ownToken(provider, options, await held(provider, () => provider.getAccessToken({ family: 'plugin' })));
   } catch (err) {
     return degradeToSignedOut(err, 'read');
   }
@@ -99,8 +193,8 @@ export async function refreshCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    const document = await provider.refresh({ family: 'plugin' });
-    return document.accessToken ?? document.families?.plugin?.accessToken ?? undefined;
+    const document = await held(provider, () => provider.refresh({ family: 'plugin' }));
+    return ownToken(provider, options, document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
   } catch (err) {
     return degradeToSignedOut(err, 'refresh');
   }

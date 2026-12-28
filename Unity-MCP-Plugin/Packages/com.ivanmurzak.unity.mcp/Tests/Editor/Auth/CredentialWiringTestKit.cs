@@ -19,6 +19,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using com.IvanMurzak.McpPlugin;
+using Microsoft.AspNetCore.SignalR.Client;
+using R3;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests
 {
@@ -87,6 +90,49 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             => refreshToken == null
                 ? $@"{{ ""access_token"": ""{accessToken}"", ""token_type"": ""Bearer"", ""expires_in"": {expiresIn} }}"
                 : $@"{{ ""access_token"": ""{accessToken}"", ""refresh_token"": ""{refreshToken}"", ""token_type"": ""Bearer"", ""expires_in"": {expiresIn} }}";
+
+        /// <summary>
+        /// Minimal <see cref="IConnection"/> fake mirroring the real ConnectionManager's stop
+        /// semantics: <see cref="Disconnect"/> clears KeepConnected (the loop's intent flag) and
+        /// <see cref="Connect"/> restores it. Everything completes synchronously.
+        /// </summary>
+        internal sealed class FakeConnection : IConnection
+        {
+            readonly ReactiveProperty<bool> _keepConnected = new ReactiveProperty<bool>(false);
+            readonly ReactiveProperty<HubConnectionState> _state = new ReactiveProperty<HubConnectionState>(HubConnectionState.Disconnected);
+            readonly Subject<Unit> _authRejected = new Subject<Unit>();
+
+            public int ConnectCalls;
+            public int DisconnectCalls;
+
+            public ReadOnlyReactiveProperty<bool> KeepConnected => _keepConnected;
+            public ReadOnlyReactiveProperty<HubConnectionState> ConnectionState => _state;
+            public Observable<Unit> OnAuthorizationRejected => _authRejected;
+
+            public void RejectAuthorization() => _authRejected.OnNext(Unit.Default); // the server's 3-strike denial
+
+            public void StartLoop() => _keepConnected.Value = true; // the consumer's KeepConnected intent
+
+            public Task<bool> Connect(CancellationToken cancellationToken = default)
+            {
+                ConnectCalls++;
+                _keepConnected.Value = true;
+                _state.Value = HubConnectionState.Connected;
+                return Task.FromResult(true);
+            }
+
+            public Task Disconnect(CancellationToken cancellationToken = default)
+            {
+                DisconnectCalls++;
+                _keepConnected.Value = false; // Disconnect clears _continueToReconnect in production
+                _state.Value = HubConnectionState.Disconnected;
+                return Task.CompletedTask;
+            }
+
+            public void DisconnectImmediate() { }
+            public bool WaitForImmediateTeardown(TimeSpan timeout) => true;
+            public void Dispose() { }
+        }
 
         // ── Raw store seeding / reading (platform-correct at-rest bytes) ─────────────────────────
 

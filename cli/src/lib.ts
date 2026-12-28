@@ -40,6 +40,7 @@ export { execCode, buildCSharpExecInput, buildScriptExecuteInput, readToolRespon
 export type { ExecCodeOptions, ExecCodeResult, ExecCodeSuccess, ExecCodeFailure } from './lib/exec.js';
 export { ensureEditor } from './lib/ensure-editor.js';
 export type { EnsureEditorOptions, EnsureEditorResult, EnsureEditorReady, EnsureEditorFailure } from './lib/ensure-editor.js';
+export type { ServerCredential } from './utils/connection.js';
 export { runTests, DEFAULT_TEST_TIMEOUT_SECONDS } from './lib/run-tests.js';
 export type { RunTestsOptions, RunTestsResult, RunTestsVerdict, RunTestsFailure, TestMode } from './lib/run-tests.js';
 export { compileProject, DEFAULT_COMPILE_TIMEOUT_MS } from './lib/compile.js';

@@ -25,12 +25,15 @@ import { toolsCommand } from './commands/tools.js';
 import { createUpdateCommand } from './commands/update.js';
 import { unityAccountCommand } from './commands/unity-account.js';
 import { waitForReadyCommand } from './commands/wait-for-ready.js';
+import { holdSignalsDuringRenewal } from './utils/cloud-credentials.js';
 import { configureStyledHelp, error as uiError, setVerbose } from './utils/ui.js';
 import { classifyCliError, writeFailureEnvelope } from '@baizor/gamedev-cli-core';
 import { checkForUpdate, isRunningViaNpx, printUpdateNotification } from './utils/update-check.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
+
+holdSignalsDuringRenewal();
 
 const program = new Command();
 

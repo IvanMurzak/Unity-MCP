@@ -66,7 +66,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         static string RenderResult(ResponseData<ResponseCallTool> result)
             => result.ToJson(UnityMcpPluginEditor.Instance.Reflector)!;
 
-        static void AssertToolSucceeded(ResponseData<ResponseCallTool> result, string jsonResult)
+        protected static void AssertToolSucceeded(ResponseData<ResponseCallTool> result, string jsonResult)
         {
             Assert.IsFalse(result.Status == ResponseStatus.Error, $"Tool call failed with error status: {result.Message}");
             Assert.IsNotNull(result.Message, $"Tool call returned null message");
@@ -94,7 +94,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         /// <see cref="MainThread.Instance.Run"/> dispatches posted via
         /// <c>EditorApplication.update</c> can actually execute.
         /// </summary>
-        private static Task<(ResponseData<ResponseCallTool> result, string json)> CallToolFromBackgroundThreadInternal(string toolName, string json)
+        protected static Task<(ResponseData<ResponseCallTool> result, string json)> CallToolFromBackgroundThreadInternal(string toolName, string json)
         {
             Debug.Log($"{toolName} Started (background thread) with JSON:\n{json}");
             var request = BuildRequest(toolName, json);

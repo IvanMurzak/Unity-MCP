@@ -1,14 +1,15 @@
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
-import { generatePortFromDirectory } from '../utils/port.js';
-import { findUnityProcess, isBatchModeEditor } from '../utils/unity-process.js';
-import { probe, type ProbeResult } from '../utils/probe.js';
+import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
+import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
+import { findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
+import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, withoutToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { awaitingInputError, describeDialog } from '../utils/awaiting-input.js';
+import { canStartEditor } from './run-tool-builder.js';
 
 interface StatusOptions {
   path?: string;
@@ -18,6 +19,9 @@ interface StatusOptions {
   format?: string;
 }
 
+/** The one-line text result of a server that is not ready. */
+const STATE_TEXT = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'server-error': 'Answered with an error' };
+
 export const statusCommand = new Command('status')
   .description('Check Unity Editor and MCP server connection status')
   .argument('[path]', 'Unity project path (used for config and auto port detection)')
@@ -26,7 +30,7 @@ export const statusCommand = new Command('status')
   .option('--token <token>', 'Bearer token override (bypasses config)')
   .option('--timeout <ms>', 'Probe timeout in milliseconds (default: 5000)', '5000')
   .option('--format <format>', FORMAT_OPTION_DESCRIPTION, 'text')
-  .addHelpText('after', '\nExit codes: 0 the MCP server answers, 7 it does not, 18 the editor is blocked by a modal dialog (Windows, macOS, Linux).')
+  .addHelpText('after', '\nExit codes: 0 ready for tool calls, 6 the server refused the sign-in, 7 no editor is connected to the server, or it is not reachable or answers with an error, 18 the editor is blocked by a modal dialog (Windows, macOS, Linux).')
   .action(async (positionalPath: string | undefined, options: StatusOptions) => {
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('status', parseFormat(options.format));
@@ -37,16 +41,10 @@ export const statusCommand = new Command('status')
     }
 
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
-    const { url: configUrl, token } = await resolveConnection(projectPath, options);
-    const localPort = generatePortFromDirectory(projectPath);
-    const localUrl = `http://localhost:${localPort}`;
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    const signIn = new TimedCloudSignIn(() => timeoutMs);
+    // The connection the tool commands use: it decides whose failure is reported when no server is ready.
+    const conn = await resolveEditorConnection(projectPath, options, { readCloudToken: () => signIn.read() });
+    requireSendableToken(out, conn.token);
 
     if (human) {
       ui.heading('Unity-MCP Status');
@@ -73,70 +71,60 @@ export const statusCommand = new Command('status')
       for (const d of dialogs) ui.warn(describeDialog(d));
     }
 
-    // 3. Local server check
-    let localSpinner: ReturnType<typeof ui.startSpinner> | null = null;
-    if (human) {
-      ui.heading('Local MCP Server');
-      ui.label('URL', localUrl);
-      localSpinner = ui.startSpinner(`Probing ${localUrl}...`);
-    }
-    const localResult = await probe(localUrl, headers, timeoutMs);
-    if (localResult.ok) {
-      localSpinner?.success('Connected');
-      verbose(`Local server response: ${JSON.stringify(localResult.data)}`);
-    } else {
-      localSpinner?.error(`Not available (${localResult.reason})`);
-    }
-
-    // 4. Config-resolved server check (if different from local)
-    let configResult: ProbeResult | null = null;
-    if (configUrl !== localUrl) {
-      let configSpinner: ReturnType<typeof ui.startSpinner> | null = null;
+    // 3. The local server, then the config-resolved one (if different from local)
+    const probed: { target: ProbeTarget; result: ProbeResult }[] = [];
+    for (const target of probeTargets(projectPath, conn, options)) {
+      let spinner: ReturnType<typeof ui.startSpinner> | null = null;
       if (human) {
-        ui.heading('Config Server');
-        ui.label('URL', configUrl);
-        configSpinner = ui.startSpinner(`Probing ${configUrl}...`);
+        ui.heading(target.kind === 'local' ? 'Local MCP Server' : 'Config Server');
+        ui.label('URL', target.url);
+        spinner = ui.startSpinner(`Probing ${target.url}...`);
       }
-      configResult = await probe(configUrl, headers, timeoutMs);
-      if (configResult.ok) {
-        configSpinner?.success('Connected');
-        verbose(`Config server response: ${JSON.stringify(configResult.data)}`);
+      const result = await probeAndRenew(target, timeoutMs, conn, signIn);
+      probed.push({ target, result });
+      if (result.ok) {
+        spinner?.success('Connected');
+        verbose(`Server response: ${withoutToken(JSON.stringify(result.data), target.token)}`);
+      } else if (result.state === 'no-editor') {
+        spinner?.warning('Running, no Unity Editor connected');
       } else {
-        configSpinner?.error(`Not available (${configResult.reason})`);
+        spinner?.error(`${STATE_TEXT[result.state]} (${result.reason})`);
       }
     }
 
     if (human) ui.divider();
 
     // Summary — reuse probe results, no duplicate calls
-    const localOk = localResult.ok;
-    const configOk = configResult ? configResult.ok : localOk;
+    const used = probed.find(({ target }) => target.url === conn.url)!.result;
+    const ready = used.ok || probed.some(({ result }) => result.ok);
     const data = {
       projectPath,
       editor: proc ? { running: true, pid: proc.pid, ...(batchMode ? { batchMode: true } : {}) } : { running: false },
       dialogs: listed === undefined ? [] : listed.kind === 'ok' ? dialogs : null,
       ...(listed && listed.kind !== 'ok' ? { dialogDetection: listed.kind === 'unsupported' ? 'unsupported-platform' : listed.message } : {}),
-      servers: [
-        { kind: 'local', url: localUrl, ok: localResult.ok, ...(localResult.ok ? {} : { reason: localResult.reason }) },
-        ...(configResult ? [{ kind: 'config', url: configUrl, ok: configResult.ok, ...(configResult.ok ? {} : { reason: configResult.reason }) }] : []),
-      ],
-      ready: localOk || configOk,
+      servers: probed.map(({ target, result }) => probeServerData(target, result)),
+      ready,
     };
 
     if (dialogs.length > 0) {
       // Reachable or not, calls wait for the dialog: say so instead of "ready".
       out.fail(ExitCode.AwaitingInput, awaitingInputError(dialogs), data);
     }
-    if (localOk || configOk) {
+    if (ready) {
       if (human) ui.success('MCP server is reachable — ready for tool calls');
       out.succeed(data);
       process.exit(ExitCode.Success);
     }
-    out.fail(ExitCode.Unreachable, {
-      code: 'UNREACHABLE',
-      message: proc ? 'Unity is running but MCP server is not responding yet' : 'Unity is not running and MCP server is not reachable',
-    }, data, proc
-      ? 'Wait for it with `unity-mcp-cli wait-for-ready`, or check that the editor\'s AI Game Developer plugin is connected.'
+    const { exitCode, error } = describeProbeFailure(used, conn, proc, projectPath);
+    let hint: string | undefined;
+    if (used.state === 'no-editor' || used.state === 'unreachable') {
+      if (proc) {
+        if (!isBatchJob(proc.commandLine)) hint = 'Wait for it with `unity-mcp-cli wait-for-ready`.';
+      }
       // Nothing to fix: the editor commands start one themselves.
-      : 'No need to start it: `tools`, `run-tool`, `exec` and `compile` start a headless editor when none runs (`test` needs none).');
+      else if (!conn.signInRequired && canStartEditor(projectPath, options.url)) {
+        hint = 'No need to open it for a tool call: `tools`, `run-tool`, `exec` and `compile` start a headless editor when none runs (`test` needs none).';
+      }
+    }
+    out.fail(exitCode, error, data, hint);
   });

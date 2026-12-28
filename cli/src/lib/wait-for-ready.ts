@@ -1,6 +1,6 @@
 import { mcpReadinessProbe, waitForReady as pollUntilReady } from '@baizor/gamedev-cli-core';
 
-const MAX_PROBE_TIMEOUT_MS = 10_000;
+export const MAX_PROBE_TIMEOUT_MS = 10_000;
 
 export interface WaitForReadyOptions {
   /** Base URLs to probe; the first one to answer the ping wins. */

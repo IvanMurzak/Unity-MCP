@@ -59,47 +59,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             }
         }
 
-        /// <summary>
-        /// Minimal <see cref="IConnection"/> fake mirroring the real ConnectionManager's stop
-        /// semantics: <see cref="Disconnect"/> clears KeepConnected (the loop's intent flag) and
-        /// <see cref="Connect"/> restores it. Everything completes synchronously.
-        /// </summary>
-        sealed class FakeConnection : IConnection
-        {
-            readonly ReactiveProperty<bool> _keepConnected = new ReactiveProperty<bool>(false);
-            readonly ReactiveProperty<HubConnectionState> _state = new ReactiveProperty<HubConnectionState>(HubConnectionState.Disconnected);
-            readonly Subject<Unit> _authRejected = new Subject<Unit>();
-
-            public int ConnectCalls;
-            public int DisconnectCalls;
-
-            public ReadOnlyReactiveProperty<bool> KeepConnected => _keepConnected;
-            public ReadOnlyReactiveProperty<HubConnectionState> ConnectionState => _state;
-            public Observable<Unit> OnAuthorizationRejected => _authRejected;
-
-            public void StartLoop() => _keepConnected.Value = true; // the consumer's KeepConnected intent
-
-            public Task<bool> Connect(CancellationToken cancellationToken = default)
-            {
-                ConnectCalls++;
-                _keepConnected.Value = true;
-                _state.Value = HubConnectionState.Connected;
-                return Task.FromResult(true);
-            }
-
-            public Task Disconnect(CancellationToken cancellationToken = default)
-            {
-                DisconnectCalls++;
-                _keepConnected.Value = false; // Disconnect clears _continueToReconnect in production
-                _state.Value = HubConnectionState.Disconnected;
-                return Task.CompletedTask;
-            }
-
-            public void DisconnectImmediate() { }
-            public bool WaitForImmediateTeardown(TimeSpan timeout) => true;
-            public void Dispose() { }
-        }
-
         string _dir = null!;
 
         [SetUp]
@@ -197,7 +156,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var refresher = new ScriptedTokenRefresher(
                 TokenRefreshResult.Failure("invalid_grant: revoked", TokenRefreshFailureKind.InvalidGrant));
             using var provider = new PluginCredentialProvider(NewStore(), refresher);
-            using var connection = new FakeConnection();
+            using var connection = new CredentialWiringTestKit.FakeConnection();
             using var coordinator = new ConnectionCredentialCoordinator(connection, provider);
 
             connection.StartLoop(); // the consumer's connect loop is live (KeepConnected intent on)
