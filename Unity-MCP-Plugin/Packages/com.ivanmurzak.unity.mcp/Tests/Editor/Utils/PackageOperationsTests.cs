@@ -238,7 +238,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             const string other = "com.test.other";
             var domain = Enqueue(Operation(PackageOperations.Add, "first"), Operation(PackageOperations.Add, "second", other));
             Updates(domain);
-            Assert.AreEqual(new[] { "add " + Id }, _world.Started, "Package Manager refuses a second request while one runs");
+            Assert.AreEqual(new[] { "add " + Id }, _world.Started, "one at a time");
 
             _world.Installed[Id] = "1.0.0";
             _world.Results["add " + Id] = null;
@@ -253,6 +253,36 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.AreEqual(2, _world.Answers.Count);
             AssertAnswer(ResponseStatus.Error, "refused", "second");
             AssertNothingStored();
+        }
+
+        [Test]
+        public void AddThenRemove_OfOnePackage_AddIsAnsweredBeforeTheRemoveStarts()
+        {
+            var domain = Enqueue(Operation(PackageOperations.Add, "first"), Operation(PackageOperations.Remove, "second"));
+            _world.Quiet = false;
+            Updates(domain);
+            _world.Installed[Id] = "1.0.0";
+            _world.Results["add " + Id] = null;
+            Updates(domain);
+            Assert.AreEqual(new[] { "add " + Id }, _world.Started);
+
+            _world.Quiet = true;
+            Updates(domain);
+            AssertAnswer(ResponseStatus.Success, "v1.0.0", "first");
+            _world.Installed.Clear();
+            _world.Results["remove " + Id] = null;
+            Updates(domain);
+            AssertAnswer(ResponseStatus.Success, "remove completed", "second");
+        }
+
+        [Test]
+        public void Remove_InPlayMode_AsksPackageManagerAboutAnUnknownPackage()
+        {
+            _world.Playing = true;
+            _world.Results["remove " + Id] = null;
+            Updates(Enqueue(Operation(PackageOperations.Remove)));
+            Assert.AreEqual(new[] { "remove " + Id }, _world.Started);
+            AssertAnswer(ResponseStatus.Success, "remove completed");
         }
 
         [Test]
@@ -292,6 +322,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.IsFalse(timer.Update(true, false, false, 61), "compiling");
             Assert.IsFalse(timer.Update(false, false, false, 61.25), "starts over");
             Assert.IsFalse(timer.Update(false, true, false, 61.5), "refreshing assets");
+        }
+
+        [Test]
+        public void QuietTimer_StartsOverWhenPlayModeEnds()
+        {
+            var timer = new EditorQuietTimer();
+            var now = 0.0;
+            while (!timer.Update(false, false, true, now))
+                now += EditorQuietTimer.MaxUpdateSeconds;
+            Assert.IsFalse(timer.Update(false, false, false, now + EditorQuietTimer.MaxUpdateSeconds));
         }
 
         [Test]

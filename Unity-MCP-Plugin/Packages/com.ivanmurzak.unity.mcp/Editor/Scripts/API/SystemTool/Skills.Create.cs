@@ -149,7 +149,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "`NotifyToolRequestCompleted` directly — it persists the pending notification to `SessionState` and " +
             "sends it automatically after the domain reload completes, or shortly after the call when no reload follows. " +
             "For package install/removal or other non-compilation domain reloads use " +
-            "`PackageUtils.SchedulePostDomainReloadNotification(requestId, label, action, expectedResult)` the same way.\n" +
+            "`PackageUtils.SchedulePostDomainReloadNotification(requestId, label, action, expectedResult)` the same way, once the operation has ended.\n" +
             "\n" +
             "### Return structured data with a typed response\n" +
             "Prefer returning a structured data model over a plain string so the AI can parse individual fields. " +

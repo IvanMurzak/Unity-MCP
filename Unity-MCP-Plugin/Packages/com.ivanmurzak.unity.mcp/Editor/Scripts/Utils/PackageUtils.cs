@@ -113,6 +113,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 error = expectedResult ? string.Empty : $"[Error] Package {operationType} failed: {packageIdentifier}"
             });
 
+        /// <summary>Continues the pending operations now instead of on the next editor update.</summary>
+        public static void ProcessPendingNotifications() => Operations.Update();
+
         /// <summary>
         /// Versions up to 2.3.0 stored their answers in another format. One is waiting when package-add has just replaced such
         /// a version of this plugin with this one.

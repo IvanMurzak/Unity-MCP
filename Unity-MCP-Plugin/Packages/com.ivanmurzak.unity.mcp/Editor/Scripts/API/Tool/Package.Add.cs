@@ -50,7 +50,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "if the package is really installed; failure → at once, with the underlying Unity error message.")]
         [Description("Install a package from the Unity Package Manager registry, Git URL, or local path. " +
             "This operation modifies the project's manifest.json and triggers package resolution. " +
-            "Note: Package installation may trigger a domain reload. The result is sent after the reload, or at once when none follows. " +
+            "Note: Package installation may trigger a domain reload. The result will be sent after the reload completes. " +
             "Use '" + PackageSearchToolId + "' tool to search for packages and '" + PackageListToolId + "' to list installed packages.")]
         public static ResponseCallTool Add
         (

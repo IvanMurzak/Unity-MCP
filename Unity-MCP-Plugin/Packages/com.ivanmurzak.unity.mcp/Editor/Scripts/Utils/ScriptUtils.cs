@@ -12,6 +12,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using com.IvanMurzak.McpPlugin.Common.Model;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using UnityEditor;
@@ -125,7 +126,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         private static void ProcessPendingNotificationsWhenQuiet()
         {
-            if (!_quiet.Update())
+            // Kept while disconnected: a reload before the reconnection would lose an answer that is only waiting in memory.
+            if (!_quiet.Update() || UnityMcpPluginEditor.ConnectionState.CurrentValue != HubConnectionState.Connected)
                 return;
 
             EditorApplication.update -= ProcessPendingNotificationsWhenQuiet;

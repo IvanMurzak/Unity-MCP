@@ -28,6 +28,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         double _quietSeconds;
         double? _lastUpdate;
+        bool _wasPlaying;
 
         internal void Restart()
         {
@@ -46,6 +47,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 Restart();
                 return false;
             }
+
+            // Unity applies what waited for play mode to end
+            if (isPlaying != _wasPlaying)
+                Restart();
+            _wasPlaying = isPlaying;
 
             _quietSeconds += Math.Min(now - (_lastUpdate ?? now), MaxUpdateSeconds);
             _lastUpdate = now;

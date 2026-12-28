@@ -123,10 +123,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         internal void Update()
         {
-            // One request at a time: Package Manager refuses a second one in Unity 2022.3. The next starts an update later,
-            // when Unity has registered the packages of the previous one.
-            var current = _operations.Find(operation => operation.step == Step.Requested) ?? _operations.Find(operation => operation.step == Step.Queued);
-            if (current != null)
+            if (_operations.Count == 0)
+                return;
+
+            // One operation at a time, up to its answer: Package Manager refuses a second request in Unity 2022.3, and the next
+            // operation could change what the answer of this one reports.
+            var current = _operations[0];
+            if (current.step != Step.Completed)
             {
                 try
                 {
@@ -139,24 +142,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             }
 
             // Kept while disconnected: a reload before the reconnection would lose an answer that is only waiting in memory.
+            // A failed operation changed nothing, so there is no reload to wait for.
             var isQuiet = IsQuiet();
-            if (!IsConnected)
+            if (current.step != Step.Completed || !IsConnected || !(isQuiet || current.error.Length > 0))
                 return;
 
-            // A failed operation changed nothing, so there is no reload to wait for.
-            foreach (var operation in _operations.Where(operation => operation.step == Step.Completed && (isQuiet || operation.error.Length > 0)).ToArray())
-            {
-                _operations.Remove(operation);
-                Save();
-                Answer(operation.requestId, Describe(operation).SetRequestID(operation.requestId));
-            }
+            _operations.RemoveAt(0);
+            Save();
+            Answer(current.requestId, Describe(current).SetRequestID(current.requestId));
         }
 
         void Advance(Operation operation)
         {
             if (operation.step == Step.Queued)
             {
-                if (operation.type == Remove)
+                // In play mode the installed packages are not up to date: Package Manager itself refuses an unknown one.
+                if (operation.type == Remove && !IsPlaying)
                 {
                     var installed = FindInstalled(operation.package);
                     if (installed == null)
@@ -208,7 +209,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 var isApplied = operation.type == Remove ? installed == null : installed?.Version == operation.version;
                 if (!isApplied)
                     return IsPlaying
-                        ? ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}. Unity applies it to the project when play mode ends.")
+                        ? ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}. Unity applies it to the project when play mode ends" +
+                            (operation.type == Remove ? ", unless another package depends on it." : "."))
                         : ResponseCallTool.Error(Tool_Package.Error.PackageOperationFailed(operation.type, operation.package, NotApplied(operation, installed)));
 
                 if (installed != null)
