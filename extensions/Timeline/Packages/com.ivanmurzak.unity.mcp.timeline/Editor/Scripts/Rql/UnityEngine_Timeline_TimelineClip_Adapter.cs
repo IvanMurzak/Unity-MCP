@@ -46,9 +46,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
             {
                 var original = member;
                 var name = member.Name;
-                // A clip returns its own mix curve: a key must be changed in a copy, or Undo records the track after the change.
-                var getter = original.Type == typeof(AnimationCurve) ? o => Copy((AnimationCurve?)original.Getter(o)) : original.Getter;
-                m.Untyped.Add(name, original.Type, getter,
+                // A clip returns its own mix curve, and Undo has to record the track before a key changes: a write goes into a copy,
+                // which the setter assigns back.
+                Func<object, object?>? copy = original.Type == typeof(AnimationCurve) ? o => Copy((AnimationCurve?)original.Getter(o)) : null;
+                m.Untyped.Wrap(name, copy,
                     (o, v) =>
                     {
                         var clip = (TimelineClip)o;
@@ -57,8 +58,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
                         original.SetValue(o, v);
                         TimelineOps.Dirty(track);
                     },
-                    (o, v) => Validate((TimelineClip)o, name, v), original.Description, original.Owning);
-                if (original.CopyOnRead) m.CopyOnRead(name);
+                    (o, v) => Validate((TimelineClip)o, name, v));
+                if (copy != null) m.CopyOnRead(name);
             }
 
             m.Add("track", c => c.GetParentTrack(), description: "the TrackAsset holding the clip")
