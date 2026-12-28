@@ -25,6 +25,9 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Editor
     /// </summary>
     public sealed class UnityAssetGraphGateway : IAssetGraphGateway
     {
+        /// <summary>Where measurements accumulate for `tools/record_measurements.py` to ingest.</summary>
+        public const string MeasurementsRelativePath = "Library/AssetGraph/measurements.jsonl";
+
         public AssetGraphCatalog.Entry? Find(string assetId) => AssetGraphCatalog.Find(assetId);
 
         public AssetGraphCandidate[] Candidates(AssetGraphQuery query)
@@ -164,6 +167,23 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Editor
                 importer.meshCompression = compression;
             if (Enum.TryParse<ModelImporterAnimationType>(settings.AnimationType, out var animation))
                 importer.animationType = animation;
+        }
+
+        /// <summary>
+        /// Appends one JSON line. Library/ is neither versioned nor imported, so recording a
+        /// measurement cannot re-trigger an asset import or dirty the project.
+        /// </summary>
+        public string Record(AssetGraphMeasurementRecord record)
+        {
+            if (!record.IsRecordable)
+                throw new ArgumentException("not recordable: a measurement needs an asset id and " +
+                                            "a positive triangle count");
+            var root = Directory.GetCurrentDirectory();
+            var directory = Path.Combine(root, "Library", "AssetGraph");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, "measurements.jsonl");
+            File.AppendAllText(path, record.ToJsonLine() + "\n");
+            return path;
         }
 
         public AssetGraphMeasured Measure(string assetPath)

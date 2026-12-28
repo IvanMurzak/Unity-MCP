@@ -50,6 +50,26 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Tests
             return default;
         }
 
+        sealed class FakeGateway : IAssetGraphGateway
+        {
+            public AssetGraphMeasured NextMeasurement = new AssetGraphMeasured { Tris = 1234 };
+            public AssetGraphMeasurementRecord? Recorded;
+            public bool RecordThrows;
+
+            public AssetGraphCandidate[] Candidates(AssetGraphQuery query) => new AssetGraphCandidate[0];
+            public AssetGraphImportPlan Plan(string assetId, string? folder, int? triBudget, string shipping)
+                => AssetGraphGate.Plan(MeasuredCar(), folder, triBudget, shipping);
+            public AssetGraphImportOutcome Import(AssetGraphImportPlan plan, string sourceFile)
+                => new AssetGraphImportOutcome { Status = "stub" };
+            public AssetGraphMeasured Measure(string assetPath) => NextMeasurement;
+            public string Record(AssetGraphMeasurementRecord record)
+            {
+                if (RecordThrows) throw new System.InvalidOperationException("disk full");
+                Recorded = record;
+                return UnityAssetGraphGateway.MeasurementsRelativePath;
+            }
+        }
+
         [SetUp]
         public void BeforeEach() => Tool_AssetGraph.Gateway = new UnityAssetGraphGateway();
 
@@ -172,6 +192,73 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Tests
             var outcome = gateway.Import(plan, "/does/not/exist.glb");
             Assert.AreEqual("needs-download", outcome.Status);
             Assert.That(outcome.Message, Does.Contain("never transfers"));
+        }
+
+        [Test]
+        public void Measurement_Line_Has_Every_Key_The_Python_Ingest_Requires()
+        {
+            var record = new AssetGraphMeasurementRecord
+            {
+                AssetId = "asset:bmw-e30-car-cd91cd75", Engine = "unity", Tris = 81234,
+                MeasuredAt = "2026-12-28T22:00:00Z", Materials = 3, Meshes = 1,
+                Textures = new[] { new[] { 2048, 1024 } }, Project = "Test \"Game\"",
+                UnityVersion = "6000.0.23f1", AssetPath = "Assets/AssetGraph/x.glb"
+            };
+            var line = record.ToJsonLine();
+            foreach (var key in new[] { "\"asset_id\"", "\"engine\"", "\"tris\"",
+                                        "\"measured_at\"", "\"materials\"", "\"meshes\"",
+                                        "\"textures\"", "\"project\"" })
+                StringAssert.Contains(key, line);
+            StringAssert.Contains("\"tris\":81234", line);
+            StringAssert.Contains("[[2048,1024]]", line);
+            StringAssert.Contains("\\\"Game\\\"", line);
+            Assert.IsTrue(record.IsRecordable);
+        }
+
+        [Test]
+        public void A_Measurement_Without_Triangles_Is_Not_Recordable()
+        {
+            var record = new AssetGraphMeasurementRecord { AssetId = "asset:x", Tris = null };
+            Assert.IsFalse(record.IsRecordable);
+            var zero = new AssetGraphMeasurementRecord { AssetId = "asset:x", Tris = 0 };
+            Assert.IsFalse(zero.IsRecordable);
+        }
+
+        [Test]
+        public void Verify_Records_The_Measurement_When_There_Are_Triangles()
+        {
+            var fake = new FakeGateway { NextMeasurement = new AssetGraphMeasured { Tris = 54321, Meshes = 1 } };
+            Tool_AssetGraph.Gateway = fake;
+            var report = new Tool_AssetGraph()
+                .VerifyBudget("Assets/AssetGraph/x.glb", 100000, 2048, MeasuredCar().Id, null, "TestGame")
+                .GetAwaiter().GetResult();
+            Assert.IsTrue(report.Recorded, report.RecordError);
+            Assert.AreEqual(54321, fake.Recorded!.Tris);
+            Assert.AreEqual("unity", fake.Recorded.Engine);
+            Assert.AreEqual("TestGame", fake.Recorded.Project);
+            Assert.AreEqual(AssetGraphGate.Pass, report.Gate!.Verdict);
+        }
+
+        [Test]
+        public void Verify_Says_Why_It_Recorded_Nothing()
+        {
+            Tool_AssetGraph.Gateway = new FakeGateway { NextMeasurement = new AssetGraphMeasured { Tris = null } };
+            var report = new Tool_AssetGraph()
+                .VerifyBudget("Assets/AssetGraph/x.glb", 100000, null, MeasuredCar().Id)
+                .GetAwaiter().GetResult();
+            Assert.IsFalse(report.Recorded);
+            StringAssert.Contains("nothing recorded", report.RecordError);
+        }
+
+        [Test]
+        public void Verify_Reports_A_Recording_Failure_Instead_Of_Throwing()
+        {
+            Tool_AssetGraph.Gateway = new FakeGateway { RecordThrows = true };
+            var report = new Tool_AssetGraph()
+                .VerifyBudget("Assets/AssetGraph/x.glb", null, null, MeasuredCar().Id)
+                .GetAwaiter().GetResult();
+            Assert.IsFalse(report.Recorded);
+            StringAssert.Contains("disk full", report.RecordError);
         }
 
         [Test]

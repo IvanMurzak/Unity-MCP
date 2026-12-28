@@ -57,8 +57,18 @@ The generated snapshot is committed so the package works offline. A stale snapsh
 2. Regenerate; the C# switch is generated from that table, so the two cannot disagree.
 3. `AssetGraphGate.cs` only changes when a *rule* changes, not when a value does.
 
+## Measurements and the way back
+
+`assetgraph-verify-budget` measures through `IAssetGraphGateway.Measure` and, when given an
+`assetId`, appends a JSON line to `Library/AssetGraph/measurements.jsonl` (via
+`IAssetGraphGateway.Record`). `Library/` is neither versioned nor imported, so recording cannot
+re-trigger an import. The line carries the keys `tools/record_measurements.py` expects;
+`AssetGraphMeasurementRecord.IsRecordable` refuses anything without a positive triangle count,
+because a zero is missing data, not a measurement. The static contract check asserts that the
+C# keys and the Python ingest still agree.
+
 ## What is intentionally missing
 
 - **No download.** Import takes the path of a file the user already fetched; `needs-download` explains it. Transferring someone else's asset is a licensed act, not a tool call.
 - **No glTF dependency.** A `.glb`/`.gltf` without a glTF importer package answers `unsupported-format`; the PoC does not force a dependency on every project.
-- **No write-back yet.** `Verify` reports drift when the measured triangle count differs from the catalogue by more than 15%, but nothing writes the measured value back to the graph. That is the next step, and it belongs in the graph, not in the package.
+- **No automatic ingest.** The package writes the measurement file; ingesting it into the graph is a command in the companion repository, not something the editor does behind your back.

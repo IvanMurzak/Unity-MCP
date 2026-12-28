@@ -102,6 +102,9 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Editor
         public AssetGraphMeasured? Measured;
         public double? DriftRatio;
         public string? DriftNote;
+        public bool Recorded;
+        public string? RecordPath;
+        public string? RecordError;
     }
 
     /// <summary>What the editor reports after import. A missing number stays null: never invented.</summary>

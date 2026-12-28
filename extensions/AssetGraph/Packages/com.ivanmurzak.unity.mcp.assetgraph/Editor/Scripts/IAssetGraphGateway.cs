@@ -19,5 +19,6 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Editor
         AssetGraphImportPlan Plan(string assetId, string? targetFolder, int? triBudget, string shipping);
         AssetGraphImportOutcome Import(AssetGraphImportPlan plan, string sourceFile);
         AssetGraphMeasured Measure(string assetPath);
+        string Record(AssetGraphMeasurementRecord record);
     }
 }

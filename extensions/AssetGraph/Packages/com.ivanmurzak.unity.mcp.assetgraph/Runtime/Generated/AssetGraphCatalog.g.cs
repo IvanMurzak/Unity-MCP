@@ -10,7 +10,7 @@ namespace com.IvanMurzak.Unity.MCP.AssetGraph.Runtime
     /// <summary>Immutable snapshot of the free-asset catalogue, compiled into the package.</summary>
     public static class AssetGraphCatalog
     {
-        public const int SchemaVersion = 1;
+        public const int SchemaVersion = 2;
         public const string VerifiedOn = "2026-12-28";
         public const int Count = 114;
 
