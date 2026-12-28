@@ -8,6 +8,9 @@
   no scripts) and when the reload comes before Package Manager has finished. The answer says what is really installed (DEV-1078).
   Only removing this plugin itself stays unanswered.
 - `script-update-or-create` answers when the script's content did not change, so nothing compiles.
+- An `AnimationCurve` is written as a list of keyframes, `[[0, 0], [1, 1]]`, without the Animation extension: in RQL (the
+  Particle System extension's `sizeOverLifetime.size.curve` too) and as a tool argument. `set curve.keys[1].value = 2` on a
+  component's own curve field changes the key; before, it answered success and changed nothing (DEV-1169).
 
 ## [2.3.0] - 2026-12-27
 

@@ -172,6 +172,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Tests
             Assert.AreEqual(curve, Read(json, typeof(AnimationCurve)), json);
             var stepped = new AnimationCurve(new Keyframe(0, 0, 0, float.PositiveInfinity), new Keyframe(1, 1, float.NegativeInfinity, 0));
             Assert.AreEqual(stepped, Read(Write(stepped), typeof(AnimationCurve)));
+            Assert.AreEqual(new AnimationCurve(new Keyframe(0, 0), new Keyframe(1, 1)), Read("[[0, 0], [1, 1]]", typeof(AnimationCurve)));
         }
 
         [Test]
