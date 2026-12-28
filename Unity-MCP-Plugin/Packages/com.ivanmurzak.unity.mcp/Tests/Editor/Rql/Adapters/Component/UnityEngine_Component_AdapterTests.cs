@@ -135,5 +135,19 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             AssertOk(M("objects | get components | where $ is Camera | set layerCullDistances[3] = 25"));
             Assert.AreEqual(25f, camera.layerCullDistances[3]);
         }
+
+        [Test]
+        public void AnObjectInAnEngineArrayIsAssignedBack()
+        {
+            var clip = new AnimationClip { legacy = true };
+            AnimationUtility.SetAnimationEvents(clip, new[] { new AnimationEvent { functionName = "Old", time = 0.5f } });
+            new GameObject("Animated").AddComponent<Animation>().clip = clip;
+            // The Editor says so on every use of this setter, and sets the events.
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("use Editor.AnimationUtility"));
+            AssertOk(M("objects | get components | where $ is Animation | set clip.events[0].functionName = \"New\""));
+            Assert.AreEqual("New", clip.events[0].functionName);
+            Assert.AreEqual(0.5f, clip.events[0].time);
+            Object.DestroyImmediate(clip);
+        }
     }
 }
