@@ -18,14 +18,15 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 {
     /// <summary>
     /// AnimationCurve: a list of keyframes becomes a curve (<c>set curve = [[0, 0], [1, 1]]</c>). <c>keys</c> returns a copy, so
-    /// element writes (<c>set curve.keys[1].value = 2</c>) are assigned back. The Animation extension registers its own copy of
-    /// this adapter and of <see cref="UnityEngine_Keyframe_Adapter"/>, needed only while it is built for core 2.3.0, which has neither.
+    /// element writes (<c>set curve.keys[1].value = 2</c>) are assigned back. This adapter and <see cref="UnityEngine_Keyframe_Adapter"/>
+    /// answer before the Animation extension's own copies, which it needs only while it is built for core 2.3.0 (that has neither).
     /// </summary>
     public sealed class UnityEngine_AnimationCurve_Adapter : RqlTypeAdapter<AnimationCurve>
     {
         public override string Description =>
-            "AnimationCurve: keys (Keyframe time value inTangent outTangent …), length, preWrapMode, postWrapMode; write a list of keyframes " +
-            "[[time, value], …]";
+            "AnimationCurve: write a list of keyframes [[time, value], …] or {keys: [Keyframe, …], preWrapMode: \"Loop\", postWrapMode: …} " +
+            "(Default|Once|Loop|PingPong|ClampForever); a Keyframe is [time, value], [time, value, inTangent, outTangent] or " +
+            "{time: 0, value: 1, inTangent outTangent inWeight outWeight, weightedMode: None|In|Out|Both}; length is read-only";
 
         protected override void Members(MemberTable<AnimationCurve> m) => m.CopyOnRead("keys");
 

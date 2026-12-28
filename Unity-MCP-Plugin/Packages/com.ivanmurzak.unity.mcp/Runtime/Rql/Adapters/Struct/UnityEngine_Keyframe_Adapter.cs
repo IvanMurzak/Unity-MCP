@@ -25,8 +25,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     public sealed class UnityEngine_Keyframe_Adapter : RqlTypeAdapter<Keyframe>
     {
         public override string Description =>
-            "Keyframe: time value inTangent outTangent inWeight outWeight weightedMode; write [time, value], [time, value, inTangent, outTangent] " +
-            "or {time: 0, value: 1, …}";
+            "Keyframe: time value inTangent outTangent inWeight outWeight weightedMode (None|In|Out|Both); write [time, value], " +
+            "[time, value, inTangent, outTangent] or {time: 0, value: 1, …}";
 
         protected override void Members(MemberTable<Keyframe> m) =>
             m.Only("time", "value", "inTangent", "outTangent", "inWeight", "outWeight", "weightedMode");

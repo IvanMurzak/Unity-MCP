@@ -20,8 +20,8 @@ using UnityEngine;
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
 {
     /// <summary>
-    /// The curve and keyframe literals of the plugin itself. On the runtime engine, which leaves Editor modules out: on the
-    /// Editor's, the Animation extension's adapters answer first where it is installed (as in the shared test projects).
+    /// The curve and keyframe literals of the plugin itself, on the runtime engine: it leaves Editor modules out, so the
+    /// Animation extension's own copies of the adapters (installed in the shared test projects) take no part.
     /// </summary>
     public class UnityEngine_AnimationCurve_AdapterTests : AdapterTestBase
     {
