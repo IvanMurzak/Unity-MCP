@@ -19,7 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
     /// <summary>
     /// AnimationCurve: a list of keyframes becomes a curve (<c>set curve = [[0, 0], [1, 1]]</c>). <c>keys</c> returns a copy, so
     /// element writes (<c>set curve.keys[1].value = 2</c>) are assigned back. The Animation extension registers its own copy of
-    /// this adapter and of <see cref="UnityEngine_Keyframe_Adapter"/>: its releases also run with cores that have neither.
+    /// this adapter and of <see cref="UnityEngine_Keyframe_Adapter"/>, needed only while it is built for core 2.3.0, which has neither.
     /// </summary>
     public sealed class UnityEngine_AnimationCurve_Adapter : RqlTypeAdapter<AnimationCurve>
     {
@@ -34,13 +34,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             result = null;
             reason = null;
             if (!(value is IList<object?> list)) return AdapterOutcome.NotHandled; // {keys: […], postWrapMode: …} is constructed by the kernel
-            var keys = new Keyframe[list.Count];
-            for (int i = 0; i < keys.Length; i++)
-            {
-                if (!kernel.TryCoerce(list[i], typeof(Keyframe), out var key, out reason, path: $"[{i}]")) return AdapterOutcome.Failed;
-                keys[i] = (Keyframe)key!;
-            }
-            result = new AnimationCurve(keys);
+            if (!kernel.TryCoerce(list, typeof(Keyframe[]), out var keys, out reason)) return AdapterOutcome.Failed;
+            result = new AnimationCurve((Keyframe[])keys!);
             return AdapterOutcome.Ok;
         }
     }
