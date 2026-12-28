@@ -113,7 +113,7 @@ def validate(root=ROOT):
                     raise ValueError(f'{path}: undeclared sibling dependency {owner}')
         # The README a package ships is a copy of its module's; not every package ships one.
         readme, shipped = package.parents[1] / 'README.md', package / 'README.md'
-        if shipped.is_file() and (not readme.is_file() or shipped.read_bytes() != readme.read_bytes()):
+        if shipped.is_file() and shipped.read_bytes() != readme.read_bytes():
             raise ValueError(f'{row["name"]}: {shipped} must be a copy of {readme}: edit that one and copy it over')
         # Only the modules that came from their own repositories have one.
         migration = package.parents[1] / 'migration-source.json'
