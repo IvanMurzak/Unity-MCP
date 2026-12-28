@@ -205,6 +205,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             if (operation.name.Length > 0)
             {
                 var installed = FindInstalled(operation.name);
+                var isApplied = operation.type == Remove ? installed == null : installed?.Version == operation.version;
+                if (!isApplied && IsPlaying)
+                    return ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}. Unity applies it to the project when play mode ends.");
+
                 if (operation.type == Remove)
                 {
                     if (installed != null)
@@ -274,6 +278,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         protected virtual bool IsQuiet() => _quiet.Update();
 
         protected virtual bool IsConnected => UnityMcpPluginEditor.ConnectionState.CurrentValue == HubConnectionState.Connected;
+
+        protected virtual bool IsPlaying => EditorApplication.isPlaying;
 
         protected virtual string? CompilationErrors => ScriptUtils.HasCompilationErrors() ? ScriptUtils.GetCompilationErrorDetails() : null;
 

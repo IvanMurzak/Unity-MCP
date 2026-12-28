@@ -37,7 +37,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             /// <summary>By serialized request: null for success, else the error. No entry while it runs.</summary>
             public readonly Dictionary<string, string?> Results = new();
             public readonly List<(string id, ResponseCallTool response)> Answers = new();
-            public bool Quiet = true, Connected = true;
+            public bool Quiet = true, Connected = true, Playing;
             public string? StartException, CompilationErrors;
 
             public (string id, ResponseCallTool response) Single => Answers.Single();
@@ -69,6 +69,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
 
             protected override bool IsQuiet() => _world.Quiet;
             protected override bool IsConnected => _world.Connected;
+            protected override bool IsPlaying => _world.Playing;
             protected override string? CompilationErrors => _world.CompilationErrors;
             protected override void Answer(string requestId, ResponseCallTool response) => _world.Answers.Add((requestId, response));
         }
@@ -200,6 +201,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             _world.Results["remove " + Id] = null;
             Updates(Enqueue(Operation(PackageOperations.Remove)));
             AssertAnswer(ResponseStatus.Error, "still installed");
+        }
+
+        [TestCase(PackageOperations.Add, "0.9.0")]
+        [TestCase(PackageOperations.Remove, "1.0.0")]
+        public void InPlayMode_AnswersThatTheChangeIsAppliedLater(string type, string installed)
+        {
+            _world.Playing = true;
+            _world.Installed[Id] = installed;
+            _world.Results[$"{type} {Id}"] = null;
+            Updates(Enqueue(Operation(type)));
+            AssertAnswer(ResponseStatus.Success, "when play mode ends");
         }
 
         [Test]
