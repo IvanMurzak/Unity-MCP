@@ -1,0 +1,15 @@
+{
+    "name": "com.IvanMurzak.Unity.MCP.AssetGraph.Runtime",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
