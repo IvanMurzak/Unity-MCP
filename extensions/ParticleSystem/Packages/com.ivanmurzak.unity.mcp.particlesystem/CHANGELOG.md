@@ -10,6 +10,8 @@
 - The `unity-rql` guide shows how to write a curve (`sizeOverLifetime.size.curve`).
 - The README names the tested Unity versions instead of badges that all showed the same state.
 - The installer `.unitypackage` imports again (Unity refused it with "Failed to copy package file"); its README describes the installer, no longer the package template.
+- The installer `.unitypackage` also works in a project without the Test Framework: it no longer ships its own tests, which did not compile there.
+- Curves and gradients (`main.startColor`, `sizeOverLifetime.size` …) are read as copies: in Unity 6 a failed RQL change put back the wrong gradient, and a receipt showed the new one as the old.
 
 ## [2.1.17] - 2026-12-28
 

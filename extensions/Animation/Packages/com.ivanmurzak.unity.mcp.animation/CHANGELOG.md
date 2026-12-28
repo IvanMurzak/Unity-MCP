@@ -8,6 +8,7 @@
 - The README shows the RQL queries that replaced the MCP tools and links to the current releases.
 - The README names the tested Unity versions instead of badges that all showed the same state.
 - The installer `.unitypackage` imports again (Unity refused it with "Failed to copy package file"); its README describes the installer, no longer the package template.
+- The installer `.unitypackage` also works in a project without the Test Framework: it no longer ships its own tests, which did not compile there.
 
 ## [2.1.17] - 2026-12-28
 

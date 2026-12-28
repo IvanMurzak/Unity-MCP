@@ -16,7 +16,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
 {
     using ParticleSystem = UnityEngine.ParticleSystem;
 
-    public class UnityEngine_ParticleSystem_CustomDataModule_AdapterTests : ParticleTestBase
+    public class UnityEngine_ParticleSystem_CustomDataModule_AdapterTests : RollbackTestBase
     {
         [Test]
         public void BothStreamsAreReadAndWritten()
@@ -52,9 +52,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
             gradient.SetKeys(new[] { new GradientColorKey(Color.red, 0f), new GradientColorKey(Color.blue, 1f) }, new[] { new GradientAlphaKey(1f, 0f) });
             data.SetMode(ParticleSystemCustomData.Custom2, ParticleSystemCustomDataMode.Color);
             data.SetColor(ParticleSystemCustomData.Custom2, new ParticleSystem.MinMaxGradient(gradient));
-            Ps.collision.AddPlane(Ps.transform);
 
-            AssertFails(M(P + " | set customData.custom1Vector = [1, 2], customData.custom2Color = [[\"#00ff00\", 0], [\"#ffffff\", 1]], collision.planes[0] = null"),
+            AssertFails(SetAndFail("customData.custom1Vector = [1, 2], customData.custom2Color = [[\"#00ff00\", 0], [\"#ffffff\", 1]]"),
                 "coercion-failed", "2 earlier write(s) were rolled back");
             Assert.AreEqual(1, data.GetVectorComponentCount(ParticleSystemCustomData.Custom1));
             Assert.AreEqual(0.75f, data.GetVector(ParticleSystemCustomData.Custom1, 0).curve.Evaluate(1f), 1e-4f);

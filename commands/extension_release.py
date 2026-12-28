@@ -164,7 +164,10 @@ def build_installer(path, row):
     folders = [p for p in (asset_root / 'com.IvanMurzak').iterdir() if p.is_dir()]
     if len(folders) != 1:
         raise ValueError('Expected exactly one installer asset folder')
-    paths = [folders[0], *sorted(folders[0].rglob('*'))]
+    # The installer's own tests stay in the repository: in a project without the Test Framework they do not
+    # compile, and then the installer never runs.
+    tests = folders[0] / 'Tests'
+    paths = [folders[0], *(p for p in sorted(folders[0].rglob('*')) if p != tests and tests not in p.parents)]
     guids = set()
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode='w') as archive:

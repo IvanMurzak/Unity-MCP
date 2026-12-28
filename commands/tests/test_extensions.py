@@ -585,7 +585,11 @@ gitTagIgnore: ''
         native = extensions.ROOT / 'extensions/Animation/Installer'
         with tarfile.open(first, 'r:gz') as archive:
             paths = [m for m in archive.getmembers() if m.name.endswith('/pathname')]
-            self.assertGreater(len(paths), 10)
+            names = {archive.extractfile(entry).read().decode() for entry in paths}
+            shipped = {p.relative_to(native).as_posix() for p in (native / 'Assets/com.IvanMurzak').rglob('*')
+                       if p.suffix != '.meta' and 'Tests' not in p.parts}
+            self.assertEqual(shipped, names)
+            self.assertIn('Assets/com.IvanMurzak/AI Animation Installer/Installer.cs', names)
             for entry in paths:
                 name = archive.extractfile(entry).read().decode()
                 source = native / name
