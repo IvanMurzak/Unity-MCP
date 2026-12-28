@@ -6,6 +6,8 @@
 
 - This changelog lists the released versions.
 - The README shows the RQL queries that replaced the MCP tools and links to the current releases.
+- The README names the tested Unity versions instead of badges that all showed the same state.
+- The installer's README describes the installer, no longer the package template.
 
 ## [2.1.17] - 2026-12-28
 
