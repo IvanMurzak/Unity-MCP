@@ -12,6 +12,7 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.Timeline;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Timelines
@@ -59,6 +60,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Timelines
             Undo.PerformUndo();
             var restored = Timeline.GetRootTracks().First(t => t.name == "Hero").GetClips().Single();
             Assert.AreEqual(1.0, restored.start, 1e-9);
+        }
+
+        [Test]
+        public void AKeyOfAMixCurveIsChangedIsDirtyAndUndoable()
+        {
+            Walk.mixInCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+            Undo.ClearAll();
+            EditorUtility.ClearDirty(Walk.GetParentTrack());
+            Ok(Clips + " | where displayName == \"Walk\" | set mixInCurve.keys[1].value = 0.5");
+            Assert.AreEqual(0.5f, Walk.mixInCurve.keys[1].value);
+            Assert.IsTrue(EditorUtility.IsDirty(Walk.GetParentTrack()));
+            Undo.PerformUndo();
+            var restored = Timeline.GetRootTracks().First(t => t.name == "Hero").GetClips().Single();
+            Assert.AreEqual(1f, restored.mixInCurve.keys[1].value);
         }
 
         [Test]

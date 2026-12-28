@@ -14,6 +14,7 @@ using System.Globalization;
 using System.Linq;
 using Rql.Execution;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.Timeline;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
@@ -45,7 +46,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
             {
                 var original = member;
                 var name = member.Name;
-                m.Untyped.Add(name, original.Type, original.Getter,
+                // A clip returns its own mix curve: a key must be changed in a copy, or Undo records the track after the change.
+                var getter = original.Type == typeof(AnimationCurve) ? o => Copy((AnimationCurve?)original.Getter(o)) : original.Getter;
+                m.Untyped.Add(name, original.Type, getter,
                     (o, v) =>
                     {
                         var clip = (TimelineClip)o;
@@ -55,11 +58,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
                         TimelineOps.Dirty(track);
                     },
                     (o, v) => Validate((TimelineClip)o, name, v), original.Description, original.Owning);
+                if (original.CopyOnRead) m.CopyOnRead(name);
             }
 
             m.Add("track", c => c.GetParentTrack(), description: "the TrackAsset holding the clip")
              .Method("Delete", c => Delete(c), "delete the clip and its PlayableAsset (undoable)");
         }
+
+        private static AnimationCurve? Copy(AnimationCurve? curve) =>
+            curve == null ? null : new AnimationCurve(curve.keys) { preWrapMode = curve.preWrapMode, postWrapMode = curve.postWrapMode };
 
         private static string? Validate(TimelineClip clip, string member, object? value)
         {
