@@ -98,4 +98,4 @@ openupm add com.ivanmurzak.unity.mcp.particlesystem
 
 ## Development and releases
 
-This module lives in the Unity-MCP monorepo and retains its own UPM package and version. See [the shared test and release guide](../../docs/dev/extensions.md). Installers and signed UPM archives are attached only to this package's component release; unchanged packages are not rebuilt.
+This module lives in the Unity-MCP monorepo and retains its own UPM package and version. See [the shared test and release guide](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/dev/extensions.md). Installers and signed UPM archives are attached only to this package's component release; unchanged packages are not rebuilt.

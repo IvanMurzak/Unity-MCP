@@ -142,7 +142,8 @@ python commands/extensions.py bump --only Terrain --version 2.0.2
 python commands/extension_release.py plan --only Terrain
 ```
 
-The bump updates only that package's version, installer constant and pinned README download, and turns
+The bump updates only that package's version, installer constant and pinned README download (the package
+ships a copy of its module's `README.md`: edit the module's and copy it; `validate` compares them), and turns
 the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
 without that heading stops the bump). The first version of a new module needs a bump too. An entry for a
 version that is bumped but not yet published goes into the section of that version, not under `[Unreleased]`.

@@ -35,7 +35,7 @@ AI-powered tools for the Unity [Cinemachine](https://docs.unity3d.com/Packages/c
 
 ## RQL (no extension tools)
 
-With Unity-MCP 1.0.0 this package adds no MCP tools: it contributes an RQL module, so agents use
+Since Unity-MCP 1.0.0 this package adds no MCP tools: it contributes an RQL module, so agents use
 `rql-query` / `rql-mutate` (the `unity-rql` skill carries the full guide with examples). `C` below stands for
 `cinemachine | get cameras | where name == "FollowCam"`.
 
@@ -74,4 +74,4 @@ openupm add com.ivanmurzak.unity.mcp.cinemachine
 
 ## Development and releases
 
-This module lives in the Unity-MCP monorepo and retains its own UPM package and version. See [the shared test and release guide](../../docs/dev/extensions.md). Installers and signed UPM archives are attached only to this package's component release; unchanged packages are not rebuilt.
+This module lives in the Unity-MCP monorepo and retains its own UPM package and version. See [the shared test and release guide](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/dev/extensions.md). Installers and signed UPM archives are attached only to this package's component release; unchanged packages are not rebuilt.
