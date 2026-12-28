@@ -5,6 +5,7 @@
 ## [2.1.18] - 2026-12-28
 
 - This changelog lists the released versions.
+- The README shows the RQL queries that replaced the MCP tools and links to the current releases.
 
 ## [2.1.17] - 2026-12-28
 

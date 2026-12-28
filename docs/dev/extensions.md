@@ -146,6 +146,10 @@ The bump updates only that package's version, installer constant and pinned READ
 the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
 without that heading stops the bump). The first version of a new module needs a bump too. An entry for a
 version that is bumped but not yet published goes into the section of that version, not under `[Unreleased]`.
+
+A package's `README.md` is a copy of its module's (some packages ship none): edit the module's, with absolute
+links only, and copy it over. The bump refreshes the copy, `validate` compares the two.
+
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.

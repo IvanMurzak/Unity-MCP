@@ -25,7 +25,8 @@ def copy_components(root):
         source = extensions.ROOT / row['package']
         destination = root / row['package']
         shutil.copytree(source, destination)
-        shutil.copy2(source.parents[1] / 'migration-source.json', destination.parents[1])
+        for name in ('migration-source.json', 'README.md'):
+            shutil.copy2(source.parents[1] / name, destination.parents[1])
         shutil.copytree(source.parents[1] / 'Installer/Assets', destination.parents[1] / 'Installer/Assets')
     extensions.write(root / 'extensions/manifest.json', {'schemaVersion': 1, 'extensions': rows})
     return rows
@@ -112,6 +113,22 @@ class PackageBoundaryTests(unittest.TestCase):
                 self.assertIn(version.encode(), content)
                 self.assertEqual(content.count(b'\r\n'), content.count(b'\n') if newline == b'\r\n' else 0, path.name)
             self.assertEqual(lines, package.read_bytes().count(b'\n'))
+
+    def test_shipped_readme_is_a_copy_of_the_module_readme(self):
+        row = self.rows[0]
+        shipped = self.root / row['package'] / 'README.md'
+        readme = shipped.parents[2] / 'README.md'
+        version = extensions.next_version(extensions.read(shipped.with_name('package.json'))['version'])
+        extensions.bump(row['name'], version, self.root)
+        self.assertIn(f'{row["packageId"]}%2F{version}/'.encode(), shipped.read_bytes())
+        extensions.validate(self.root)
+        readme.write_bytes(readme.read_bytes() + b'More.')
+        with self.assertRaisesRegex(ValueError, 'must be a copy of'):
+            extensions.validate(self.root)
+        shipped.unlink()  # a package without a README is fine, and a bump adds none
+        extensions.validate(self.root)
+        extensions.bump(row['name'], extensions.next_version(version), self.root)
+        self.assertFalse(shipped.exists())
 
     def test_bump_releases_a_changelog_kept_with_an_unreleased_section(self):
         row = self.rows[0]

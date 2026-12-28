@@ -19,7 +19,7 @@ AI-powered tools for the Unity [Input System](https://docs.unity3d.com/Packages/
 
 ### How to use
 
-- [Instructions](https://github.com/IvanMurzak/Unity-MCP?tab=readme-ov-file#step-2-install-mcp-client)
+- [Instructions](https://github.com/IvanMurzak/Unity-MCP?tab=readme-ov-file#client-setup)
 - [Video Tutorial for Visual Studio Code](https://www.youtube.com/watch?v=ZhP7Ju91mOE)
 - [Video Tutorial for Visual Studio](https://www.youtube.com/watch?v=RGdak4T69mc)
 
