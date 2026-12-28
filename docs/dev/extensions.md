@@ -36,7 +36,7 @@ Unity-MCP/
 │   │   ├── Packages/com.ivanmurzak.unity.mcp.animation/
 │   │   │   ├── package.json                          independent version/dependencies
 │   │   │   ├── Editor/, Runtime/, Tests/             separate asmdefs
-│   │   ├── Installer/                                installer sources and tests
+│   │   ├── Installer/                                installer sources; the released installer leaves its tests out
 │   │   ├── README.md
 │   │   └── migration-source.json                     pinned old commit and file hashes (migrated modules only)
 │   └── … ten other modules
@@ -153,7 +153,7 @@ links only, and copy it over. The bump refreshes the copy, `validate` compares t
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.
-Original `.meta` GUIDs and installer asset bytes produce the installer archive without starting
+Original `.meta` GUIDs and installer asset bytes (without the installer's own `Tests/`) produce the installer archive without starting
 another editor. Native archives must contain an attestation and the exact component sources;
 draft retries reuse already uploaded archives and refuse changed existing assets.
 

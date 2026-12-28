@@ -38,7 +38,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
                  (d, components) => SetVector(d, stream, components),
                  components => components.Count >= 1 && components.Count <= MaxComponents ? null : $"1 to {MaxComponents} components, not {components.Count}",
                  $"mode Vector: 1 to {MaxComponents} components, each a number or [min, max]")
-             .Add(name + "Color", d => Detached.Copy(d.GetColor(stream)), (d, color) => d.SetColor(stream, color), description: "mode Color: a color, [color, color] or gradient keys");
+             .Add(name + "Color", d => Detached.Copy(d.GetColor(stream)), (d, color) => d.SetColor(stream, color), description: "mode Color: a color, [color, color] or gradient keys")
+             .CopyOnRead(name + "Color");
 
         private static void SetVector(ParticleSystem.CustomDataModule data, ParticleSystemCustomData stream, List<ParticleSystem.MinMaxCurve> components)
         {

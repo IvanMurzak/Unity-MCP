@@ -17,7 +17,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
 {
     using ParticleSystem = UnityEngine.ParticleSystem;
 
-    public class UnityEngine_ParticleSystem_EmissionModule_AdapterTests : ParticleTestBase
+    public class UnityEngine_ParticleSystem_EmissionModule_AdapterTests : RollbackTestBase
     {
         [Test]
         public void BurstsAreReadAndWritten()
@@ -83,8 +83,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
         public void AFailedChangeRestoresTheBursts()
         {
             AddBurstWithCurve();
-            Ps.collision.AddPlane(Ps.transform);
-            var r = M(P + " | set emission.bursts = [{time: 0, count: 1}, {time: 1, count: 2}], collision.planes[0] = null");
+            var r = SetAndFail("emission.bursts = [{time: 0, count: 1}, {time: 1, count: 2}]");
             AssertFails(r, "coercion-failed", "1 earlier write(s) were rolled back");
             Assert.AreEqual(1, Ps.emission.burstCount);
             AssertCurve(Ps.emission.GetBurst(0).count);

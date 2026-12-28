@@ -5,6 +5,7 @@
 ## [0.1.4] - 2026-12-28
 
 - The installer `.unitypackage` can be imported (Unity refused it with "Failed to copy package file").
+- The installer `.unitypackage` also works in a project without the Test Framework: it no longer ships its own tests, which did not compile there.
 
 ## [0.1.3] - 2026-12-27
 
