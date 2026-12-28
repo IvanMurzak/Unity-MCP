@@ -12,7 +12,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using com.IvanMurzak.McpPlugin.Common.Model;
 using UnityEditor;
 using UnityEditor.PackageManager;
 
@@ -22,14 +21,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 {
     /// <summary>
     /// Utility class for handling package operations that may trigger domain reloads.
-    /// Uses SessionState to persist notification data across domain reloads.
     /// </summary>
     public static class PackageUtils
     {
-        private const string PendingNotificationKeysKey = "MCP_PendingPackageNotificationKeys";
-        private const string NotificationDataSeparator = "<MCP_PKG_SEP>";
-
-        private static bool _processPendingScheduled = false;
+        private static PackageOperations? _operations;
+        private static PackageOperations Operations => _operations ??= new PackageOperations("MCP_PackageOperations");
 
         /// <summary>
         /// The packages installed in this project, by name. Offline: only their local state is needed.
@@ -81,140 +77,57 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         public static void Init()
         {
-            // Process any pending notifications after domain reload
-            ScheduleProcessPendingNotifications();
-        }
-
-        private static void ScheduleProcessPendingNotifications()
-        {
-            if (_processPendingScheduled)
-                return;
-
-            _processPendingScheduled = true;
-            EditorApplication.update += ProcessPendingNotificationsOnce;
-        }
-
-        private static void ProcessPendingNotificationsOnce()
-        {
-            EditorApplication.update -= ProcessPendingNotificationsOnce;
-
-            if (!_processPendingScheduled)
-                return;
-
-            _processPendingScheduled = false;
-            ProcessPendingNotifications();
+            TakeOverNotificationsOfOlderVersion();
+            // Continue the operations that a domain reload interrupted
+            Operations.Resume();
         }
 
         /// <summary>
-        /// Schedules a notification to be sent after Unity domain reload completes.
-        /// Uses SessionState to persist across domain reloads.
+        /// Adds or removes a package and answers <paramref name="requestId"/> when it is done, also across a domain reload.
+        /// </summary>
+        /// <param name="operationType"><see cref="PackageOperations.Add"/> or <see cref="PackageOperations.Remove"/></param>
+        internal static void Run(string requestId, string packageId, string operationType)
+            => Enqueue(new PackageOperations.Operation { requestId = requestId, package = packageId, type = operationType });
+
+        private static void Enqueue(PackageOperations.Operation operation)
+        {
+            Operations.Enqueue(operation);
+            Operations.Resume();
+        }
+
+        /// <summary>
+        /// Answers a request after an operation that may cause a domain reload: after the reload, or shortly after this call
+        /// when none follows. Call it when the operation has ended. Survives domain reloads.
         /// </summary>
         /// <param name="requestId">The request ID to track</param>
         /// <param name="packageIdentifier">The package identifier that was operated on</param>
         /// <param name="operationType">The type of operation performed (Add, Remove)</param>
-        /// <param name="expectedResult">Whether the operation was expected to succeed before domain reload</param>
+        /// <param name="expectedResult">Whether the operation succeeded</param>
         public static void SchedulePostDomainReloadNotification(string requestId, string packageIdentifier, string operationType, bool expectedResult)
-        {
-            var notificationKey = $"MCP_PendingPackageNotification_{requestId}";
-            var notificationData = $"{requestId}{NotificationDataSeparator}{packageIdentifier}{NotificationDataSeparator}{operationType}{NotificationDataSeparator}{expectedResult}";
-
-            // Store the notification data
-            SessionState.SetString(notificationKey, notificationData);
-
-            // Add to the key list
-            var existingKeys = SessionState.GetString(PendingNotificationKeysKey, string.Empty);
-            var keyList = string.IsNullOrEmpty(existingKeys)
-                ? new List<string>()
-                : existingKeys.Split(',').Where(k => !string.IsNullOrEmpty(k)).ToList();
-
-            if (!keyList.Contains(notificationKey))
+            => Enqueue(new PackageOperations.Operation
             {
-                keyList.Add(notificationKey);
-                SessionState.SetString(PendingNotificationKeysKey, string.Join(",", keyList));
-            }
-        }
+                requestId = requestId,
+                package = packageIdentifier,
+                type = operationType,
+                step = PackageOperations.Step.Completed,
+                error = expectedResult ? string.Empty : $"[Error] Package {operationType} failed: {packageIdentifier}"
+            });
 
         /// <summary>
-        /// Called by InitializeOnLoad to process any pending notifications after domain reload.
+        /// Versions up to 2.3.0 stored their answers in another format. One is waiting when package-add has just replaced such
+        /// a version of this plugin with this one.
         /// </summary>
-        public static void ProcessPendingNotifications()
+        private static void TakeOverNotificationsOfOlderVersion()
         {
-            // Get the list of pending notification keys from SessionState
-            var pendingKeys = SessionState.GetString(PendingNotificationKeysKey, string.Empty);
-            if (string.IsNullOrEmpty(pendingKeys))
-                return;
-
-            var keys = pendingKeys.Split(',').Where(k => !string.IsNullOrEmpty(k)).ToList();
-            if (keys.Count == 0)
-                return;
-
-            var processedKeys = new List<string>();
-
-            foreach (var key in keys)
+            const string keysKey = "MCP_PendingPackageNotificationKeys";
+            foreach (var key in SessionState.GetString(keysKey, string.Empty).Split(',').Where(key => key.Length > 0))
             {
-                var notificationData = SessionState.GetString(key, string.Empty);
-                if (string.IsNullOrEmpty(notificationData))
-                {
-                    processedKeys.Add(key);
-                    continue;
-                }
-
-                var parts = notificationData.Split(NotificationDataSeparator);
-                if (parts.Length != 4)
-                {
-                    processedKeys.Add(key);
-                    continue;
-                }
-
-                var requestId = parts[0];
-                var packageIdentifier = parts[1];
-                var operationType = parts[2];
-                var expectedResult = bool.Parse(parts[3]);
-
-                // Check for compilation errors after package operation
-                var hasCompilationErrors = ScriptUtils.HasCompilationErrors();
-
-                ResponseCallTool response;
-                if (hasCompilationErrors)
-                {
-                    var errorDetails = ScriptUtils.GetCompilationErrorDetails();
-                    var message = $"[Warning] Package {operationType} completed: {packageIdentifier}, but compilation errors occurred after domain reload. Details:\n{errorDetails}";
-                    response = ResponseCallTool.Success(message).SetRequestID(requestId);
-                }
-                else if (expectedResult)
-                {
-                    var message = $"[Success] Package {operationType} completed: {packageIdentifier}. Domain reload finished successfully.";
-                    response = ResponseCallTool.Success(message).SetRequestID(requestId);
-                }
-                else
-                {
-                    var message = $"[Error] Package {operationType} failed: {packageIdentifier}";
-                    response = ResponseCallTool.Error(message).SetRequestID(requestId);
-                }
-
-                // Send notification and mark for cleanup
-                _ = UnityMcpPluginEditor.NotifyToolRequestCompleted(new RequestToolCompletedData
-                {
-                    RequestId = requestId,
-                    Result = response
-                });
-                processedKeys.Add(key);
-            }
-
-            // Clean up processed keys
-            foreach (var key in processedKeys)
+                var parts = SessionState.GetString(key, string.Empty).Split("<MCP_PKG_SEP>");
+                if (parts.Length == 4)
+                    SchedulePostDomainReloadNotification(parts[0], parts[1], parts[2], parts[3] == bool.TrueString);
                 SessionState.EraseString(key);
-
-            // Update the key list
-            var remainingKeys = keys.Except(processedKeys).ToList();
-            if (remainingKeys.Count > 0)
-            {
-                SessionState.SetString(PendingNotificationKeysKey, string.Join(",", remainingKeys));
             }
-            else
-            {
-                SessionState.EraseString(PendingNotificationKeysKey);
-            }
+            SessionState.EraseString(keysKey);
         }
     }
 }

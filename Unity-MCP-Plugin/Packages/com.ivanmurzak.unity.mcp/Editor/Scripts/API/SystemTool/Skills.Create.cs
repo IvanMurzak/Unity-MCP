@@ -147,7 +147,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "If the operation may survive a domain reload (e.g. a .cs file was saved and Unity will recompile), " +
             "use `ScriptUtils.SchedulePostCompilationNotification(requestId, filePath, operationType)` instead of calling " +
             "`NotifyToolRequestCompleted` directly — it persists the pending notification to `SessionState` and " +
-            "sends it automatically after the domain reload completes. " +
+            "sends it automatically after the domain reload completes, or shortly after the call when no reload follows. " +
             "For package install/removal or other non-compilation domain reloads use " +
             "`PackageUtils.SchedulePostDomainReloadNotification(requestId, label, action, expectedResult)` the same way.\n" +
             "\n" +
