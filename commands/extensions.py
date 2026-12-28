@@ -199,6 +199,9 @@ def bump(name, version, root=ROOT):
         previous = info['version']
         if previous != version and dependency_floor(previous, version) != version:
             raise ValueError('Component versions may not go backwards')
+        notes = package.with_name('CHANGELOG.md')
+        # Before the first write: a changelog without an [Unreleased] heading stops the bump.
+        entries = changelog.release(notes.read_bytes().decode('utf-8'), version, changelog.today(), REBUILT) if notes.is_file() else None
         info['version'] = version
         write(package, info)
         module = package.parents[2]
@@ -216,12 +219,8 @@ def bump(name, version, root=ROOT):
             # As bytes: every other byte of the file, newlines included, stays as it is.
             readme.write_bytes(readme.read_bytes().replace(f'{row["packageId"]}%2F{previous}'.encode(),
                                                            f'{row["packageId"]}%2F{version}'.encode()))
-        notes = package.with_name('CHANGELOG.md')
-        # Only a changelog kept with an [Unreleased] section: the older modules still ship a scaffold one.
-        if notes.is_file():
-            text = notes.read_bytes().decode('utf-8')
-            if changelog.UNRELEASED_RE.search(text):
-                notes.write_bytes(changelog.release(text, version, changelog.today(), REBUILT).encode('utf-8'))
+        if entries is not None:
+            notes.write_bytes(entries.encode('utf-8'))
         print(f'{row["name"]}: {previous} -> {version}')
 
 
