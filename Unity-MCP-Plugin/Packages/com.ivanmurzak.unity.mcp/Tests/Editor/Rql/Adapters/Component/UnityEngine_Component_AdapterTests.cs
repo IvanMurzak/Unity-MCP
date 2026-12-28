@@ -137,17 +137,35 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         }
 
         [Test]
-        public void AnObjectInAnEngineArrayIsAssignedBack()
+        public void AWriteThroughAnEngineArrayIsUndoneOnTheObjectItChanges()
         {
-            var clip = new AnimationClip { legacy = true };
-            AnimationUtility.SetAnimationEvents(clip, new[] { new AnimationEvent { functionName = "Old", time = 0.5f } });
-            new GameObject("Animated").AddComponent<Animation>().clip = clip;
-            // The Editor says so on every use of this setter, and sets the events.
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("use Editor.AnimationUtility"));
-            AssertOk(M("objects | get components | where $ is Animation | set clip.events[0].functionName = \"New\""));
-            Assert.AreEqual("New", clip.events[0].functionName);
-            Assert.AreEqual(0.5f, clip.events[0].time);
-            Object.DestroyImmediate(clip);
+            var sphere = new GameObject("Sphere").AddComponent<SphereCollider>();
+            new GameObject("Cloth").AddComponent<Cloth>().sphereColliders = new[] { new ClothSphereColliderPair(sphere) };
+            Undo.IncrementCurrentGroup();
+            AssertOk(M("objects | get components | where $ is Cloth | set sphereColliders[0].first.radius = 2"));
+            Assert.AreEqual(2f, sphere.radius);
+            Undo.PerformUndo();
+            Assert.AreEqual(0.5f, sphere.radius);
+        }
+
+        // Assigning Mesh.triangles merges the submeshes, PolygonCollider2D.points removes all paths but the first.
+        [Test]
+        public void AWriteOfAnElementNeverDropsOtherData()
+        {
+            var mesh = new Mesh { vertices = new Vector3[4], subMeshCount = 2 };
+            mesh.SetTriangles(new[] { 0, 1, 2 }, 0);
+            mesh.SetTriangles(new[] { 1, 2, 3 }, 1);
+            new GameObject("Mesh").AddComponent<MeshFilter>().sharedMesh = mesh;
+            M("objects | get components | where $ is MeshFilter | set sharedMesh.triangles[0] = 2");
+            Assert.AreEqual(2, mesh.subMeshCount);
+            Object.DestroyImmediate(mesh);
+
+            var polygon = new GameObject("Polygon").AddComponent<PolygonCollider2D>();
+            polygon.pathCount = 2;
+            polygon.SetPath(0, new[] { Vector2.zero, Vector2.up, Vector2.right });
+            polygon.SetPath(1, new[] { Vector2.zero, Vector2.down, Vector2.left });
+            M("objects | get components | where $ is PolygonCollider2D | set points[0].x = 0.5");
+            Assert.AreEqual(2, polygon.pathCount);
         }
     }
 }

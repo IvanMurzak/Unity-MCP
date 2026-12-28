@@ -11,9 +11,9 @@
 - An `AnimationCurve` is written as a list of keyframes, `[[0, 0], [1, 1]]`, without the Animation extension: in RQL (the
   Particle System extension's `sizeOverLifetime.size.curve` too) and as a tool argument. `set curve.keys[1].value = 2` on a
   component's own curve field changes the key; before, it answered success and changed nothing (DEV-1169).
-- RQL changes a part of a value that a Unity property returns as a copy: `set widthCurve.keys[1].value = 5` on a `LineRenderer`
-  or `TrailRenderer`, `colorGradient.colorKeys[0].color`, `layerCullDistances[3]` on a `Camera`. Before, it answered success
-  and changed nothing (DEV-1172).
+- RQL changes a part of a curve, a gradient or an array of plain values that a Unity property returns as a copy:
+  `set widthCurve.keys[1].value = 5` on a `LineRenderer` or `TrailRenderer`, `colorGradient.colorKeys[0].color`,
+  `layerCullDistances[3]` on a `Camera`. Before, it answered success and changed nothing (DEV-1172).
 
 ## [2.3.0] - 2026-12-27
 

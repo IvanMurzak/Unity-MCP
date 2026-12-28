@@ -60,6 +60,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             ["UnityEngine.AI.NavMeshAgent"] = new[] { "remainingDistance", "isStopped" }, // errors off the NavMesh
         };
 
+        /// <summary>Types whose arrays must not be assigned back after a change of one element.</summary>
+        private static readonly HashSet<string> LossySetters = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "UnityEngine.Mesh", // triangles: merges the submeshes; uv: drops the third and fourth coordinate
+            "UnityEngine.PolygonCollider2D", // points: the first path; removes the others
+        };
+
         public override void ConfigureMembers(MemberTable members)
         {
             for (var t = members.Type; t != null && t != typeof(object); t = t.BaseType)
@@ -79,12 +86,18 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 
         /// <summary>
         /// The engine makes a new curve, gradient or array on every read (LineRenderer.widthCurve, Camera.layerCullDistances), so a
-        /// change of a part is lost unless the value is assigned back. Where a property returns its own object, that changes nothing.
-        /// Not arrays of UnityEngine.Objects: what is set in an element is the element's change, not that of the array's owner (Undo).
+        /// change of a part is lost unless the value is assigned back. Where a class returns its own object, that changes nothing.
+        /// Not where the setter drops what the getter leaves out (<see cref="LossySetters"/>).
         /// </summary>
-        private static bool ReturnsCopy(MemberAccessor m) => m.Member is PropertyInfo && m.CanWrite
-            && (m.Type == typeof(AnimationCurve) || m.Type == typeof(Gradient)
-                || m.Type.IsArray && !typeof(UnityEngine.Object).IsAssignableFrom(m.Type.GetElementType()));
+        private static bool ReturnsCopy(MemberAccessor m) => m.Member is PropertyInfo && m.CanWrite && !LossySetters.Contains(m.Member.DeclaringType?.FullName ?? "")
+            && (m.Type == typeof(AnimationCurve) || m.Type == typeof(Gradient) || m.Type.IsArray && IsPlainValue(m.Type.GetElementType()!));
+
+        /// <summary>
+        /// Holds no object. A change inside a UnityEngine.Object that a copy refers to (Cloth.sphereColliders[0].first.radius) would
+        /// count as one of the copy's owner, and Undo would miss it.
+        /// </summary>
+        private static bool IsPlainValue(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string)
+            || t.IsValueType && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(f => IsPlainValue(f.FieldType));
 
         private static bool IsHiddenInCode(MemberAccessor m) => m.Member is PropertyInfo p
             && p.GetCustomAttributes(typeof(EditorBrowsableAttribute), true).OfType<EditorBrowsableAttribute>().Any(a => a.State == EditorBrowsableState.Never);
