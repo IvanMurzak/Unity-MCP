@@ -181,7 +181,9 @@ def build_installer(path, row):
             if not guid or guid[1] in guids:
                 raise ValueError('Missing/duplicate original installer GUID: ' + str(meta))
             guids.add(guid[1])
-            add(guid[1] + '/asset', b'' if source.is_dir() else source.read_bytes())
+            # A folder has no asset entry: with one, even empty, Unity fails to import the whole package.
+            if not source.is_dir():
+                add(guid[1] + '/asset', source.read_bytes())
             add(guid[1] + '/asset.meta', meta.read_bytes())
             add(guid[1] + '/pathname', ('Assets/' + source.relative_to(asset_root).as_posix()).encode())
     if not guids:

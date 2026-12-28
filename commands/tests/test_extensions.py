@@ -592,8 +592,11 @@ gitTagIgnore: ''
                 guid = entry.name.split('/')[0]
                 self.assertEqual(source.with_name(source.name + '.meta').read_bytes(),
                                  archive.extractfile(guid + '/asset.meta').read())
-                self.assertEqual(b'' if source.is_dir() else source.read_bytes(),
-                                 archive.extractfile(guid + '/asset').read())
+                # Unity refuses a package whose folder entries carry an asset ("Failed to copy package file").
+                if source.is_dir():
+                    self.assertNotIn(guid + '/asset', archive.getnames())
+                else:
+                    self.assertEqual(source.read_bytes(), archive.extractfile(guid + '/asset').read())
 
     def test_published_component_is_never_rebuilt(self):
         value = {'draft': False, 'prerelease': False, 'assets': [

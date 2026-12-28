@@ -9,7 +9,7 @@
 - Bursts, sub-emitters, trigger colliders, collision planes, force field influences, sprites and custom data can be read and written with RQL: `emission.bursts`, `subEmitters.emitters`, `trigger.colliders`, `collision.planes`, `externalForces.influences`, `textureSheetAnimation.sprites`, `customData.custom1Vector` ….
 - The `unity-rql` guide shows how to write a curve (`sizeOverLifetime.size.curve`).
 - The README names the tested Unity versions instead of badges that all showed the same state.
-- The installer's README describes the installer, no longer the package template.
+- The installer `.unitypackage` imports again (Unity refused it with "Failed to copy package file"); its README describes the installer, no longer the package template.
 
 ## [2.1.17] - 2026-12-28
 
