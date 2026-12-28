@@ -27,7 +27,7 @@ AI-powered tools for the Unity [Terrain](https://docs.unity3d.com/Manual/script-
 
 ### Tested Unity versions
 
-Every release passes the EditMode, PlayMode and standalone-build tests on Unity 2022.3, 6000.0, 6000.3, 6000.6 and 6000.7 ([CI runs](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)).
+Each release is tested in EditMode, PlayMode and standalone builds on Unity 2022.3, 6000.0, 6000.3, 6000.6 and 6000.7 ([CI runs](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)).
 
 ## RQL (no extension tools)
 
