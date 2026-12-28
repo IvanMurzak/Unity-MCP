@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `set mixInCurve.keys[1].value = 0.5` on a clip (and `mixOutCurve`) can be undone and marks the track and the timeline as
+  changed. Before, the curve changed in memory only (DEV-1177).
+
 ## [2.1.18] - 2026-12-28
 
 - This changelog lists the released versions.
