@@ -125,7 +125,12 @@ export function isBatchJob(commandLine: string): boolean {
 
 /** The program of a command line (before its first option) is the Unity editor. */
 // `Unity Hub` is not the editor: after the program name must come an option (or nothing), never another word.
-const UNITY_PROGRAM = /^\s*"?(?:(?:(?!\s-)[^"])*[\\/])?(?:Unity|[Uu]nity\.exe)(?=(?:["\s]+-)|["\s]*$)/;
+// A quoted program is parsed as one path, so option-like text inside it (`C:\Editors - 6000\Editor\Unity.exe`)
+// does not reject a genuine editor; the `.exe` name matches in any case, as Windows runs the same file.
+// Unquoted (`ps` drops the quotes), spaces in the path are allowed too: only a real option token ends the
+// program — a `-` attached to a word with no path separator in it (`-projectPath`), never a folder named
+// `Editors - 6000` or `-6000` on the way to the editor binary.
+const UNITY_PROGRAM = /^\s*(?:"(?:[^"]*[\\/])?(?:Unity|[Uu][Nn][Ii][Tt][Yy]\.[Ee][Xx][Ee])"|(?:(?:(?!\s-(?!\s)[^\s\\/]*(?:\s|$))[^"])*[\\/])?(?:Unity|[Uu][Nn][Ii][Tt][Yy]\.[Ee][Xx][Ee]))(?=(?:["\s]+-)|["\s]*$)/;
 
 /**
  * Whether the live process `pid`, which the project's lockfile names but the process list did not match to the project, is

@@ -120,6 +120,43 @@ describe('a process list without quotes (macOS, Linux)', () => {
     expect(findUnityProcess(game)).toBeNull();
   });
 
+  it('a quoted editor path with option-like text, and UNITY.EXE in any case, are the editor (Windows)', async () => {
+    const game = 'E:\\Game';
+    const rows = [
+      `30|||"C:\\Editors - 6000\\Editor\\Unity.exe" -projectPath "${game}"`,
+      `31|||C:\\Unity\\Editor\\UNITY.EXE -projectPath "${game}"`,
+      `32|||"C:\\Program Files\\Unity Hub\\Unity Hub.exe" -projectPath "${game}"`,
+    ];
+    const { findUnityProcess } = await unityProcesses('win32', rows);
+    expect(findUnityProcess(game)?.pid).toBe(30);
+    const { findUnityProcess: findUpper } = await unityProcesses('win32', rows.slice(1));
+    expect(findUpper(game)?.pid).toBe(31);
+    const { findUnityProcess: findHub } = await unityProcesses('win32', rows.slice(2));
+    expect(findHub(game)).toBeNull();
+  });
+
+  it('an unquoted editor path with spaces and option-like folders is the editor', async () => {
+    const game = folder('Game');
+    // `ps` drops the quotes: the program path itself may hold spaces and a
+    // ` - ` folder; only a real option token ends it. Hub/CLI stay excluded.
+    const rows = [
+      `40 /opt/Editors - 6000/Editor/Unity -projectPath ${game}`,
+      `41 /opt/My Unity/Editor/Unity -projectPath ${game}`,
+      `42 /Applications/Unity Hub.app/Contents/MacOS/Unity Hub -projectPath ${game}`,
+      `43 node /work/unity-mcp-cli/bin.js open -projectPath ${game}`,
+    ];
+    const { findUnityProcess } = await unityProcesses('linux', rows);
+    expect(findUnityProcess(game)?.pid).toBe(40);
+    const { findUnityProcess: findSpaced } = await unityProcesses('linux', rows.slice(1));
+    expect(findSpaced(game)?.pid).toBe(41);
+    const { findUnityProcess: findHub } = await unityProcesses('linux', rows.slice(2));
+    expect(findHub(game)).toBeNull();
+    const gameWin = 'E:\\Game';
+    const winRows = [`44|||C:\\Editors - 6000\\Editor\\Unity.exe -projectPath "${gameWin}"`];
+    const { findUnityProcess: findWin } = await unityProcesses('win32', winRows);
+    expect(findWin(gameWin)?.pid).toBe(44);
+  });
+
   it('words of the project path are no options', async () => {
     const odd = folder('My -batchmode -quit game');
     const { isBatchModeEditor, isBatchJob } = await unityProcesses('linux', []);
