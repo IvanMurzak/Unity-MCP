@@ -206,20 +206,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             {
                 var installed = FindInstalled(operation.name);
                 var isApplied = operation.type == Remove ? installed == null : installed?.Version == operation.version;
-                if (!isApplied && IsPlaying)
-                    return ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}. Unity applies it to the project when play mode ends.");
+                if (!isApplied)
+                    return IsPlaying
+                        ? ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}. Unity applies it to the project when play mode ends.")
+                        : ResponseCallTool.Error(Tool_Package.Error.PackageOperationFailed(operation.type, operation.package, NotApplied(operation, installed)));
 
-                if (operation.type == Remove)
-                {
-                    if (installed != null)
-                        return Failed($"it is no longer a direct dependency of the project, but {installed.Value.Name} v{installed.Value.Version} " +
-                            "is still installed, probably because another package depends on it");
-                }
-                else if (installed == null)
-                    return Failed("Package Manager reported success, but the package is not installed");
-                else if (installed.Value.Version != operation.version)
-                    return Failed($"Package Manager reported v{operation.version}, but v{installed.Value.Version} is installed");
-                else
+                if (installed != null)
                     label = $"{installed.Value.DisplayName} v{installed.Value.Version}";
             }
 
@@ -227,9 +219,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 return ResponseCallTool.Success($"[Warning] Package {operation.type} completed: {label}, but the project has compilation errors. Details:\n{errors}");
 
             return ResponseCallTool.Success($"[Success] Package {operation.type} completed: {label}.{ScriptUtils.PendingCompilationNote()}");
+        }
 
-            ResponseCallTool Failed(string reason)
-                => ResponseCallTool.Error(Tool_Package.Error.PackageOperationFailed(operation.type, operation.package, reason));
+        static string NotApplied(Operation operation, InstalledPackage? installed)
+        {
+            if (installed == null)
+                return "Package Manager reported success, but the package is not installed";
+            if (operation.type == Remove)
+                return $"it is no longer a direct dependency of the project, but v{installed.Value.Version} is still installed, " +
+                    "probably because another package depends on it";
+            return $"Package Manager reported v{operation.version}, but v{installed.Value.Version} is installed";
         }
 
         /// <summary>Starts the Package Manager request and returns it serialized.</summary>
