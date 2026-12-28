@@ -8,6 +8,9 @@
   no scripts) and when the reload comes before Package Manager has finished. The answer says what is really installed (DEV-1078).
   Only removing this plugin itself stays unanswered.
 - `script-update-or-create` answers when the script's content did not change, so nothing compiles.
+- RQL writes a curve as a list of keyframes (`set sizeOverLifetime.size.curve = [[0, 0], [1, 1]]`) and a key in place
+  (`set curve.keys[1].value = 2`) without the Animation extension, and tools take that form for an `AnimationCurve` argument
+  (DEV-1169).
 
 ## [2.3.0] - 2026-12-27
 

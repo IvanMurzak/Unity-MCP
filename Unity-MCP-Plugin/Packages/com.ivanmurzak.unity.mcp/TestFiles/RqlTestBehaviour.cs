@@ -35,6 +35,7 @@ namespace com.IvanMurzak.Unity.MCP.TestFiles
         public Vector4 weights;
         public Color tint = Color.white;
         public Gradient gradient = new Gradient();
+        public AnimationCurve curve = AnimationCurve.Linear(0, 0, 1, 1);
         public LayerMask layers;
         public Vector3Int cell;
         public RqlTestSettings settings = new RqlTestSettings();
