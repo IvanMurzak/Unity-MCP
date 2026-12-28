@@ -126,5 +126,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             AssertOk(M("objects | get components | where $ is Light | set name = \"Bulb\""));
             Assert.AreEqual("Bulb", go.name);
         }
+
+        // The engine returns a copy of the array: the element write is assigned back.
+        [Test]
+        public void AnElementOfAnEngineArrayIsAssignedBack()
+        {
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            AssertOk(M("objects | get components | where $ is Camera | set layerCullDistances[3] = 25"));
+            Assert.AreEqual(25f, camera.layerCullDistances[3]);
+        }
     }
 }

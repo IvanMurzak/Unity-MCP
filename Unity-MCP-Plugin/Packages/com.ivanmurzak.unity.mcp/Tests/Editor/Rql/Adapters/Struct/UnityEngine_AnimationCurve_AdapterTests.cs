@@ -26,7 +26,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
     public class UnityEngine_AnimationCurve_AdapterTests : AdapterTestBase
     {
         private RqlTestBehaviour _b = null!;
-        private const string B = "objects | get components | where $ is RqlTestBehaviour";
 
         [SetUp]
         public void Holder()
@@ -35,8 +34,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             _b = new GameObject("Holder").AddComponent<RqlTestBehaviour>();
         }
 
-        private static QueryResult Set(string assignment) =>
-            RqlRuntime.Engine.Execute(B + " | set " + assignment, null, new QueryOptions { AllowMutation = true });
+        private static QueryResult Set(string assignment) => SetOn(nameof(RqlTestBehaviour), assignment);
+
+        private static QueryResult SetOn(string type, string assignment) =>
+            RqlRuntime.Engine.Execute($"objects | get components | where $ is {type} | set {assignment}", null, new QueryOptions { AllowMutation = true });
 
         [Test]
         public void TheAdaptersAreThePluginsOwn()
@@ -74,6 +75,27 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             AssertOk(Set("curve.keys[1].value = 5"));
             Assert.AreEqual(5f, _b.curve.keys[1].value);
             Assert.AreEqual(2, _b.curve.length);
+        }
+
+        // Engine properties return a new curve on every read: a change of a part is assigned back (DEV-1172).
+        [Test]
+        public void AKeyOfARenderersCurveIsAssignedBack()
+        {
+            var line = new GameObject("Line").AddComponent<LineRenderer>();
+            var trail = new GameObject("Trail").AddComponent<TrailRenderer>();
+            foreach (var type in new[] { nameof(LineRenderer), nameof(TrailRenderer) })
+            {
+                AssertOk(SetOn(type, "widthCurve = [[0, 0], [1, 1]]"));
+                AssertOk(SetOn(type, "widthCurve.keys[1].value = 5, widthCurve.keys[0].value = 2"));
+                AssertOk(SetOn(type, "widthCurve.postWrapMode = \"Loop\""));
+            }
+            foreach (var curve in new[] { line.widthCurve, trail.widthCurve })
+            {
+                Assert.AreEqual(2, curve.length);
+                Assert.AreEqual(2f, curve.keys[0].value);
+                Assert.AreEqual(5f, curve.keys[1].value);
+                Assert.AreEqual(WrapMode.Loop, curve.postWrapMode);
+            }
         }
 
         [Test]
