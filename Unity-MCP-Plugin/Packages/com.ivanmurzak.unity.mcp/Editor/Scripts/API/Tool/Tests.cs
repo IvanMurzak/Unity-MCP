@@ -36,7 +36,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         static volatile bool _callbacksRegistered = false;
 
         // SessionState keys for persisting pending test run across domain reload
-        const string PendingTestRunKey = "MCP_PendingTestRun";
+        internal const string PendingTestRunKey = "MCP_PendingTestRun";
         const string PendingTestModeKey = "MCP_PendingTestRun_TestMode";
         const string PendingTestAssemblyKey = "MCP_PendingTestRun_TestAssembly";
         const string PendingTestNamespaceKey = "MCP_PendingTestRun_TestNamespace";
@@ -125,15 +125,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         internal static bool IsTestRunActive(out string activeRequestId)
         {
             activeRequestId = TestResultCollector.TestCallRequestID.Value;
-            if (HasPendingTestRun())
-                return true;
-
-            if (string.IsNullOrEmpty(activeRequestId))
+            if (!HasPendingTestRun() && string.IsNullOrEmpty(activeRequestId))
                 return false;
 
-            if (!IsActiveTestRunStale(DateTime.UtcNow))
+            if (!string.IsNullOrEmpty(activeRequestId) && !IsActiveTestRunStale(DateTime.UtcNow))
                 return true;
 
+            // A zombie lock (#1276): either the lease expired — a deferred (pending) run used to
+            // bypass this check entirely, so a pending entry whose resume never fired blocked
+            // every later call for the rest of the session — or a pending entry survives with
+            // no request id to resume for. Clear both halves, or the pending entry alone
+            // re-locks the next call.
             ClearActiveTestRun(activeRequestId);
             activeRequestId = string.Empty;
             return false;
@@ -156,6 +158,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             {
                 TestResultCollector.TestCallRequestID.Value = string.Empty;
                 SessionState.EraseString(ActiveTestRunStartedUtcTicksKey);
+                // The pending (deferred-across-reload) half of the same run ends with it:
+                // left behind, it alone keeps IsTestRunActive true forever (#1276). Every
+                // caller clears only once the run is over or cannot start, never while a
+                // resume is still owed.
+                ClearPendingTestRun();
             }
         }
 
@@ -257,7 +264,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             return utcNow - startedUtc > ActiveTestRunStaleAfter;
         }
 
-        static void SavePendingTestRun(TestMode testMode, string? testAssembly, string? testNamespace, string? testClass, string? testMethod, string? query = null)
+        internal static void SavePendingTestRun(TestMode testMode, string? testAssembly, string? testNamespace, string? testClass, string? testMethod, string? query = null)
         {
             SessionState.SetString(PendingTestQueryKey, query ?? string.Empty);
             SessionState.SetString(PendingTestRunKey, "pending");
@@ -279,7 +286,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             SessionState.EraseString(PendingTestQueryKey);
         }
 
-        static void ResumePendingTestRunOnce()
+        internal static void ResumePendingTestRunOnce()
         {
             // If still compiling, wait for next update tick
             if (EditorApplication.isCompiling)
@@ -288,7 +295,39 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             // Compilation finished (or was never happening), unsubscribe
             EditorApplication.update -= ResumePendingTestRunOnce;
 
+            // The pending entry is the resume ticket: without it this callback is a duplicate
+            // registration or the run already expired as a zombie (#1276). Resuming anyway
+            // would execute with erased filters — every EditMode test — under whatever
+            // request id happens to be active then.
+            if (!HasPendingTestRun())
+                return;
+
             var requestId = TestResultCollector.TestCallRequestID.Value;
+
+            if (!string.IsNullOrEmpty(requestId) && IsActiveTestRunStale(DateTime.UtcNow))
+            {
+                // The lease expired while this run waited to resume (#1276): nobody is still
+                // waiting for its result (the lease outlasts the caller's timeout), so drop
+                // it instead of executing a stale run and holding the lock again. Checking
+                // only in IsTestRunActive left this path able to resurrect an expired run
+                // whenever the resume fired before any later call noticed the zombie.
+                ClearActiveTestRun(requestId);
+                UnityMcpPluginEditor.Instance.LogWarn(
+                    "A deferred test run expired before it could resume; dropping it instead of running it stale.",
+                    typeof(Tool_Tests));
+                return;
+            }
+
+            if (string.IsNullOrEmpty(requestId))
+            {
+                // No request to answer (#1276): resuming would run tests whose results are
+                // dropped, and the pending entry would keep the lock held meanwhile.
+                ClearPendingTestRun();
+                UnityMcpPluginEditor.Instance.LogWarn(
+                    "A deferred test run had no pending MCP request id; dropping it instead of running tests nobody is waiting for.",
+                    typeof(Tool_Tests));
+                return;
+            }
 
             // Check for compilation failure
             if (EditorUtility.scriptCompilationFailed)

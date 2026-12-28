@@ -34,6 +34,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         string _runRequestId = string.Empty;
         string _runStartedUtcTicks = string.Empty;
         string _runSceneSetup = string.Empty;
+        string _runPending = string.Empty;
 
         [SetUp]
         public void SetUp()
@@ -41,6 +42,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             _runRequestId = TestResultCollector.TestCallRequestID.Value;
             _runStartedUtcTicks = SessionState.GetString(Tool_Tests.ActiveTestRunStartedUtcTicksKey, string.Empty);
             _runSceneSetup = SessionState.GetString(Tool_Tests.RunSceneSetupKey, string.Empty);
+            _runPending = SessionState.GetString(Tool_Tests.PendingTestRunKey, string.Empty);
             Tool_Tests.ClearActiveTestRun();
         }
 
@@ -51,6 +53,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             TestResultCollector.TestCallRequestID.Value = _runRequestId;
             RestoreSessionString(Tool_Tests.ActiveTestRunStartedUtcTicksKey, _runStartedUtcTicks);
             RestoreSessionString(Tool_Tests.RunSceneSetupKey, _runSceneSetup);
+            RestoreSessionString(Tool_Tests.PendingTestRunKey, _runPending);
         }
 
         static void RestoreSessionString(string key, string value)
@@ -139,6 +142,77 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             StringAssert.Contains("another test run is already in progress", response.GetMessage());
             Assert.IsTrue(Tool_Tests.IsTestRunActive(out var activeRequestId));
             Assert.AreEqual("request-other", activeRequestId);
+        }
+
+        // #1276: a deferred (pending) run whose resume never fired used to bypass the stale
+        // lease entirely, so every later tests-run failed for the rest of the session.
+        [Test]
+        public void IsTestRunActive_WhenPendingRunIsStale_ClearsBothHalvesOfTheLock()
+        {
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-zombie", out _));
+            Tool_Tests.SavePendingTestRun(TestMode.EditMode, null, null, null, null);
+            Tool_Tests.SetActiveTestRunStartedUtc(DateTime.UtcNow - Tool_Tests.ActiveTestRunStaleAfter - TimeSpan.FromSeconds(1));
+
+            Assert.IsFalse(Tool_Tests.IsTestRunActive(out var activeRequestId));
+            Assert.AreEqual(string.Empty, activeRequestId);
+            Assert.AreEqual(string.Empty, SessionState.GetString(Tool_Tests.PendingTestRunKey, string.Empty),
+                "the pending entry must not survive to re-lock the next call");
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-next", out activeRequestId));
+            Assert.AreEqual("request-next", activeRequestId);
+        }
+
+        // #1276: the resume itself must honour the lease — if it fires after expiry but
+        // before any later call runs IsTestRunActive, it must not resurrect the stale run.
+        [Test]
+        public void ResumePendingTestRunOnce_WhenLeaseExpired_DropsTheRunAndClearsTheLock()
+        {
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-expired", out _));
+            Tool_Tests.SavePendingTestRun(TestMode.EditMode, null, null, null, null);
+            Tool_Tests.SetActiveTestRunStartedUtc(DateTime.UtcNow - Tool_Tests.ActiveTestRunStaleAfter - TimeSpan.FromSeconds(1));
+
+            Tool_Tests.ResumePendingTestRunOnce();
+
+            Assert.AreEqual(string.Empty, SessionState.GetString(Tool_Tests.PendingTestRunKey, string.Empty));
+            Assert.IsFalse(Tool_Tests.IsTestRunActive(out _));
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-next", out var activeRequestId));
+            Assert.AreEqual("request-next", activeRequestId);
+        }
+
+        [Test]
+        public void IsTestRunActive_WhenPendingRunHasNoRequestId_ClearsIt()
+        {
+            Tool_Tests.SavePendingTestRun(TestMode.EditMode, null, null, null, null);
+
+            Assert.IsFalse(Tool_Tests.IsTestRunActive(out _));
+            Assert.AreEqual(string.Empty, SessionState.GetString(Tool_Tests.PendingTestRunKey, string.Empty));
+        }
+
+        [Test]
+        public void IsTestRunActive_WhenPendingRunIsFresh_KeepsTheLock()
+        {
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-pending", out _));
+            Tool_Tests.SavePendingTestRun(TestMode.EditMode, null, null, null, null);
+
+            Assert.IsTrue(Tool_Tests.IsTestRunActive(out var activeRequestId));
+            Assert.AreEqual("request-pending", activeRequestId);
+        }
+
+        // #1276 self-conflict: the same request delivered again (server retry keeping the
+        // request id) is the run already in flight, not "another test run" citing its own id.
+        [UnityTest]
+        public IEnumerator Run_WhenSameRequestIsDeliveredAgain_AnswersProcessing()
+        {
+            Assert.IsTrue(Tool_Tests.TryBeginTestRun("request-self", out _));
+
+            var task = Tool_Tests.Run(requestId: "request-self");
+            while (!task.IsCompleted)
+                yield return null;
+            var response = task.Result;
+
+            Assert.AreNotEqual(ResponseStatus.Error, response.Status);
+            Assert.AreEqual("request-self", response.RequestID);
+            Assert.IsTrue(Tool_Tests.IsTestRunActive(out var activeRequestId));
+            Assert.AreEqual("request-self", activeRequestId);
         }
 
         [Test]
