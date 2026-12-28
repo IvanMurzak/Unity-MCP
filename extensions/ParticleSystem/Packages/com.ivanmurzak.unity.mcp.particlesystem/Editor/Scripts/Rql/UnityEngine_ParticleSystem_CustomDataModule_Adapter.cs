@@ -34,11 +34,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
 
         private static void AddStream(MemberTable<ParticleSystem.CustomDataModule> m, string name, ParticleSystemCustomData stream) =>
             m.Add(name + "Mode", d => d.GetMode(stream), (d, mode) => d.SetMode(stream, mode), description: "Disabled, Vector or Color")
-             .AddList(name + "Vector", d => ModuleList.Read(d.GetVectorComponentCount(stream), i => d.GetVector(stream, i)),
+             .AddList(name + "Vector", d => ModuleList.Read(d.GetVectorComponentCount(stream), i => Detached.Copy(d.GetVector(stream, i))),
                  (d, components) => SetVector(d, stream, components),
                  components => components.Count >= 1 && components.Count <= MaxComponents ? null : $"1 to {MaxComponents} components, not {components.Count}",
-                 "mode Vector: 1 to 4 components, each a number or [min, max]")
-             .Add(name + "Color", d => d.GetColor(stream), (d, color) => d.SetColor(stream, color), description: "mode Color: a color, [color, color] or gradient keys");
+                 $"mode Vector: 1 to {MaxComponents} components, each a number or [min, max]")
+             .Add(name + "Color", d => Detached.Copy(d.GetColor(stream)), (d, color) => d.SetColor(stream, color), description: "mode Color: a color, [color, color] or gradient keys");
 
         private static void SetVector(ParticleSystem.CustomDataModule data, ParticleSystemCustomData stream, List<ParticleSystem.MinMaxCurve> components)
         {

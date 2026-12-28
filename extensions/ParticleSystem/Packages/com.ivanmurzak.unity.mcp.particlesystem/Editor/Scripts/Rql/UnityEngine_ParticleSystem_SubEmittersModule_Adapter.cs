@@ -31,7 +31,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
                  }).Where(e => e.system != null).ToList(),
                  (s, emitters) => ModuleList.Replace(s.subEmittersCount, s.RemoveSubEmitter,
                      e => s.AddSubEmitter(e.system, e.type, e.properties, e.emitProbability), emitters),
-                 emitters => ModuleList.FirstReason(emitters, e => e?.system == null ? "needs a system" : null),
+                 emitters => ModuleList.FirstReason(emitters, e => e.system == null ? "needs a system" : null),
                  "sub-emitters: system (a child ParticleSystem), type (Birth, Collision, Death …), properties (InheritColor …), emitProbability");
     }
 }

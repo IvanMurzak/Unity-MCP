@@ -60,5 +60,45 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
             AssertFails(M(Bursts(9), dryRun: true), "invalid-value", "at most 8 bursts");
             Assert.AreEqual(8, Ps.emission.burstCount);
         }
+
+        /// <summary>A burst read before the write must not be a view of the slot it is moved out of.</summary>
+        [Test]
+        public void ACurveSurvivesMovingItsBurst()
+        {
+            AddBurstWithCurve();
+            AssertOk(M(P + " | set emission.bursts = insert(emission.bursts, 0, {time: 0, count: 1})"));
+            Assert.AreEqual(1f, Ps.emission.GetBurst(0).count.constant);
+            AssertCurve(Ps.emission.GetBurst(1).count);
+
+            var second = new ParticleSystem.Burst(2f, new ParticleSystem.MinMaxCurve(5f, AnimationCurve.Constant(0f, 1f, 1f)));
+            Ps.emission.SetBursts(new[] { Ps.emission.GetBurst(1), second });
+            AssertOk(M(P + " | set emission.bursts = [emission.bursts[1], emission.bursts[0]]"));
+            Assert.AreEqual(5f, Ps.emission.GetBurst(0).count.curveMultiplier);
+            Assert.AreEqual(1f, Ps.emission.GetBurst(0).count.curve.Evaluate(0f), 1e-4f);
+            AssertCurve(Ps.emission.GetBurst(1).count);
+        }
+
+        /// <summary>The second assignment fails while it is written, so the first is rolled back.</summary>
+        [Test]
+        public void AFailedChangeRestoresTheBursts()
+        {
+            AddBurstWithCurve();
+            Ps.collision.AddPlane(Ps.transform);
+            var r = M(P + " | set emission.bursts = [{time: 0, count: 1}, {time: 1, count: 2}], collision.planes[0] = null");
+            AssertFails(r, "coercion-failed", "1 earlier write(s) were rolled back");
+            Assert.AreEqual(1, Ps.emission.burstCount);
+            AssertCurve(Ps.emission.GetBurst(0).count);
+        }
+
+        private void AddBurstWithCurve() =>
+            Ps.emission.SetBursts(new[] { new ParticleSystem.Burst(1f, new ParticleSystem.MinMaxCurve(20f, AnimationCurve.Linear(0f, 0.25f, 1f, 0.75f))) });
+
+        private static void AssertCurve(ParticleSystem.MinMaxCurve count)
+        {
+            Assert.AreEqual(ParticleSystemCurveMode.Curve, count.mode);
+            Assert.AreEqual(20f, count.curveMultiplier);
+            Assert.AreEqual(0.25f, count.curve.Evaluate(0f), 1e-4f);
+            Assert.AreEqual(0.75f, count.curve.Evaluate(1f), 1e-4f);
+        }
     }
 }

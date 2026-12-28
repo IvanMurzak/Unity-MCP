@@ -39,5 +39,27 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
         [TestCase("[1, 2, 3, 4, 5]")]
         public void AVectorHasOneToFourComponents(string vector) =>
             AssertFails(M(P + " | set customData.custom1Vector = " + vector), "invalid-value", "1 to 4 components");
+
+        /// <summary>The last assignment fails while it is written, so the others are rolled back.</summary>
+        [Test]
+        public void AFailedChangeRestoresCurveAndGradient()
+        {
+            var data = Ps.customData;
+            data.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);
+            data.SetVectorComponentCount(ParticleSystemCustomData.Custom1, 1);
+            data.SetVector(ParticleSystemCustomData.Custom1, 0, new ParticleSystem.MinMaxCurve(2f, AnimationCurve.Linear(0f, 0.25f, 1f, 0.75f)));
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.red, 0f), new GradientColorKey(Color.blue, 1f) }, new[] { new GradientAlphaKey(1f, 0f) });
+            data.SetMode(ParticleSystemCustomData.Custom2, ParticleSystemCustomDataMode.Color);
+            data.SetColor(ParticleSystemCustomData.Custom2, new ParticleSystem.MinMaxGradient(gradient));
+            Ps.collision.AddPlane(Ps.transform);
+
+            AssertFails(M(P + " | set customData.custom1Vector = [1, 2], customData.custom2Color = [[\"#00ff00\", 0], [\"#ffffff\", 1]], collision.planes[0] = null"),
+                "coercion-failed", "2 earlier write(s) were rolled back");
+            Assert.AreEqual(1, data.GetVectorComponentCount(ParticleSystemCustomData.Custom1));
+            Assert.AreEqual(0.75f, data.GetVector(ParticleSystemCustomData.Custom1, 0).curve.Evaluate(1f), 1e-4f);
+            Assert.AreEqual(Color.red, data.GetColor(ParticleSystemCustomData.Custom2).gradient.Evaluate(0f));
+            Assert.AreEqual(Color.blue, data.GetColor(ParticleSystemCustomData.Custom2).gradient.Evaluate(1f));
+        }
     }
 }

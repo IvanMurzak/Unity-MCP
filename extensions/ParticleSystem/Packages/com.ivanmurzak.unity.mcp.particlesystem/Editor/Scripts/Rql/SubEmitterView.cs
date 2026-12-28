@@ -9,18 +9,29 @@
 */
 
 #nullable enable
+using System;
+using Rql.Execution;
 using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
 {
     using ParticleSystem = UnityEngine.ParticleSystem;
 
-    /// <summary>One entry of <c>subEmitters.emitters</c>, with the defaults the Inspector gives a new one.</summary>
-    public sealed class SubEmitterView
+    /// <summary>
+    /// One entry of <c>subEmitters.emitters</c>. A struct, so RQL refuses to change an entry taken out of its list, where the
+    /// change would be lost.
+    /// </summary>
+    public struct SubEmitterView
     {
         public ParticleSystem? system;
-        public ParticleSystemSubEmitterType type = ParticleSystemSubEmitterType.Birth;
-        public ParticleSystemSubEmitterProperties properties = ParticleSystemSubEmitterProperties.InheritNothing;
-        public float emitProbability = 1f;
+        public ParticleSystemSubEmitterType type;
+        public ParticleSystemSubEmitterProperties properties;
+        public float emitProbability;
+    }
+
+    /// <summary>What a literal leaves out: type Birth, properties InheritNothing (their zero values) and emitProbability 1.</summary>
+    public sealed class SubEmitterView_Adapter : RqlTypeAdapter<SubEmitterView>
+    {
+        public override object? CreateForLiteral(Type type, object? outer) => new SubEmitterView { emitProbability = 1f };
     }
 }

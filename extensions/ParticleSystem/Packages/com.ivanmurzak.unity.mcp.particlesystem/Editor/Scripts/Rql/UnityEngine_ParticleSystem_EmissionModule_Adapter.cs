@@ -27,13 +27,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
             m.WritesThrough()
              .AddList("bursts", Read, (e, bursts) => e.SetBursts(bursts.ToArray()),
                  bursts => bursts.Count <= MaxBursts ? null : $"a particle system has at most {MaxBursts} bursts, not {bursts.Count}",
-                 "at most 8 bursts: time, count (a number or [min, max]), cycleCount (0 = forever), repeatInterval, probability");
+                 $"at most {MaxBursts} bursts: time, count (a number or [min, max]), cycleCount (0 = forever), repeatInterval, probability");
 
         private static List<ParticleSystem.Burst> Read(ParticleSystem.EmissionModule emission)
         {
             var bursts = new ParticleSystem.Burst[emission.burstCount];
             emission.GetBursts(bursts);
-            return bursts.ToList();
+            return bursts.Select(burst =>
+            {
+                burst.count = Detached.Copy(burst.count);
+                return burst;
+            }).ToList();
         }
     }
 }

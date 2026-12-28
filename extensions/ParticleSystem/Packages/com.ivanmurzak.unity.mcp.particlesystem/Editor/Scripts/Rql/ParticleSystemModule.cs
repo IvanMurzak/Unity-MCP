@@ -19,7 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
 
     /// <summary>
     /// The extension's RQL module (discovered through TypeCache when this package is installed): particle system playback,
-    /// writable module handles, MinMaxCurve / MinMaxGradient literals, and the agent guide rendered into the unity-rql skill.
+    /// writable module handles with their lists (bursts, sub-emitters, colliders …) and custom data, MinMaxCurve / MinMaxGradient literals, and the agent guide rendered into the unity-rql skill.
     /// </summary>
     public sealed class ParticleSystemModule : IRqlModule
     {
@@ -53,9 +53,10 @@ Simulate(seconds)).";
             // MainModule, EmissionModule, ShapeModule …: handles whose setters write to the native particle system.
             foreach (var module in typeof(ParticleSystem).GetNestedTypes().Where(t => t.IsValueType && t.Name.EndsWith("Module")))
                 ctx.AddAdapter(new UnityEngine_ParticleSystem_ModuleStruct_Adapter(module));
-            // What these modules keep behind methods only: bursts, sub-emitters, colliders, planes, influences, sprites, custom data.
+            // What these modules keep behind methods only.
             ctx.AddAdapter(new UnityEngine_ParticleSystem_EmissionModule_Adapter())
                .AddAdapter(new UnityEngine_ParticleSystem_SubEmittersModule_Adapter())
+               .AddAdapter(new SubEmitterView_Adapter())
                .AddAdapter(new UnityEngine_ParticleSystem_TriggerModule_Adapter())
                .AddAdapter(new UnityEngine_ParticleSystem_CollisionModule_Adapter())
                .AddAdapter(new UnityEngine_ParticleSystem_ExternalForcesModule_Adapter())

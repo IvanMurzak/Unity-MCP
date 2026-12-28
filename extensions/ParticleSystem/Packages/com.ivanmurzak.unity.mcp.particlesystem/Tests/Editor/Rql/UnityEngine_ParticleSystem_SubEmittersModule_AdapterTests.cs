@@ -56,6 +56,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Particles
             Ps.subEmitters.AddSubEmitter(_smoke, ParticleSystemSubEmitterType.Birth, ParticleSystemSubEmitterProperties.InheritNothing);
             AssertFails(M(Sparks + " | set subEmitters.emitters = [{type: \"Death\"}]"), "invalid-value", "[0] needs a system");
             Assert.IsFalse(M(Sparks + " | set subEmitters.emitters[0].system = null").Ok);
+            Assert.IsFalse(M(Sparks + " | get subEmitters.emitters | set type = \"Death\"").Ok, "an entry taken out of the list is a copy");
             Assert.AreEqual(1, Ps.subEmitters.subEmittersCount);
             Assert.AreSame(_smoke, Ps.subEmitters.GetSubEmitterSystem(0));
         }
