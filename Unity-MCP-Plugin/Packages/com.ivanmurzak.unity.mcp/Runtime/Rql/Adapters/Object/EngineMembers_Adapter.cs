@@ -15,12 +15,13 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using Rql.Execution;
+using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 {
     /// <summary>
-    /// Every type (the least specific adapter): members of engine types that nothing may read unasked. By name, because a
-    /// module or a package may be missing, and a player may have stripped the member.
+    /// Every type (the least specific adapter): members of engine types that nothing may read unasked (by name, because a
+    /// module or a package may be missing, and a player may have stripped the member), and those that return a copy.
     /// </summary>
     public sealed class EngineMembers_Adapter : RqlTypeAdapter
     {
@@ -59,6 +60,13 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             ["UnityEngine.AI.NavMeshAgent"] = new[] { "remainingDistance", "isStopped" }, // errors off the NavMesh
         };
 
+        /// <summary>Types whose arrays must not be assigned back after a change of one element.</summary>
+        private static readonly HashSet<string> LossySetters = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "UnityEngine.Mesh", // triangles: merges the submeshes; uv: drops the third and fourth coordinate
+            "UnityEngine.PolygonCollider2D", // points: the first path; removes the others
+        };
+
         public override void ConfigureMembers(MemberTable members)
         {
             for (var t = members.Type; t != null && t != typeof(object); t = t.BaseType)
@@ -69,8 +77,27 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 members.HideWhere(m => m.Member != null && m.Member.IsDefined(typeof(ObsoleteAttribute), true));
             // A struct's swizzles (int4.xyzw …) are values of the same types, so showing one value shows 340 per level. A field is the value.
             members.ExplicitOnly(members.Members.Where(m => IsHeavy(m.Type) || members.Type.IsValueType && IsHiddenInCode(m)).Select(m => m.Name).ToArray());
-            if (engine) NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
+            if (engine)
+            {
+                members.CopyOnRead(members.Members.Where(ReturnsCopy).Select(m => m.Name).ToArray());
+                NativeHandle_Adapter.GuardPointer(members); // a release player checks nothing: the null pointer is read
+            }
         }
+
+        /// <summary>
+        /// The engine makes a new curve, gradient or array on every read (LineRenderer.widthCurve, Camera.layerCullDistances), so a
+        /// change of a part is lost unless the value is assigned back. Where a class returns its own object, that changes nothing.
+        /// Not where the setter drops what the getter leaves out (<see cref="LossySetters"/>).
+        /// </summary>
+        private static bool ReturnsCopy(MemberAccessor m) => m.Member is PropertyInfo && m.CanWrite && !LossySetters.Contains(m.Member.DeclaringType?.FullName ?? "")
+            && (m.Type == typeof(AnimationCurve) || m.Type == typeof(Gradient) || m.Type.IsArray && IsPlainValue(m.Type.GetElementType()!));
+
+        /// <summary>
+        /// Holds no object. A change inside a UnityEngine.Object that a copy refers to (Cloth.sphereColliders[0].first.radius) would
+        /// count as one of the copy's owner, and Undo would miss it.
+        /// </summary>
+        private static bool IsPlainValue(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string)
+            || t.IsValueType && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(f => IsPlainValue(f.FieldType));
 
         private static bool IsHiddenInCode(MemberAccessor m) => m.Member is PropertyInfo p
             && p.GetCustomAttributes(typeof(EditorBrowsableAttribute), true).OfType<EditorBrowsableAttribute>().Any(a => a.State == EditorBrowsableState.Never);
