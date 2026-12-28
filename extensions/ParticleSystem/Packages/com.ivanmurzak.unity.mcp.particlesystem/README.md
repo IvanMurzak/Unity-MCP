@@ -25,13 +25,9 @@ AI-powered tools for Unity ParticleSystem workflow. Inspect and modify ParticleS
 
 [![DOWNLOAD INSTALLER](https://github.com/IvanMurzak/Unity-MCP/blob/main/docs/img/button/button_download.svg?raw=true)](https://github.com/IvanMurzak/Unity-MCP/releases/download/com.ivanmurzak.unity.mcp.particlesystem%2F2.1.18/AI-ParticleSystem-Installer.unitypackage)
 
-### Stability status
+### Tested Unity versions
 
-| Unity Version | Editmode                                                                                                                                                                               | Playmode                                                                                                                                                                               | Standalone                                                                                                                                                                               |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2022.3.62f3   | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-2022-3-62f3-editmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-2022-3-62f3-playmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-2022-3-62f3-standalone)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) |
-| 6000.0.85f1   | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-0-85f1-editmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-0-85f1-playmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-0-85f1-standalone)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml) |
-| 6000.3.27f1    | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-3-27f1-editmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)  | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-3-27f1-playmode)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)  | [![r](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml/badge.svg?job=test-unity-6000-3-27f1-standalone)](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)  |
+Each release is tested in EditMode, PlayMode and standalone builds on Unity 2022.3, 6000.0, 6000.3, 6000.6 and 6000.7 ([CI runs](https://github.com/IvanMurzak/Unity-MCP/actions/workflows/release_extensions.yml)).
 
 ## RQL (no extension tools)
 
@@ -48,12 +44,20 @@ Module structs (`main`, `emission`, `shape` …) are written through; `MinMaxCur
 `MinMaxGradient` a color, `[color, color]` or gradient keys. Playback: `P \| call Play()` (also `Pause`, `Stop`, `Clear`,
 `Simulate(seconds)`).
 
+Bursts, sub-emitters, trigger colliders, collision planes, force fields and sprites are lists:
+
+```
+P | set emission.bursts = [{time: 0, count: 30}, {time: 1, count: [5, 10], cycleCount: 3, repeatInterval: 0.5}]
+P | set emission.bursts[0].count = 50
+P and gameObject.name == "Sparks" | set subEmitters.emitters = append(subEmitters.emitters, {system: unity.find("Smoke"), type: "Death"})
+```
+
 Supported modules (24 total):
 
 | Module | Description |
 | ------ | ----------- |
 | Main | Duration, looping, start lifetime, speed, size, rotation, color |
-| Emission | Rate over time/distance, bursts |
+| Emission | Rate over time/distance, bursts (`emission.bursts`, at most 8) |
 | Shape | Emitter shape (sphere, cone, box, mesh, etc.) |
 | Velocity Over Lifetime | Velocity changes over particle lifetime |
 | Limit Velocity Over Lifetime | Speed limits and damping |
@@ -66,15 +70,15 @@ Supported modules (24 total):
 | Size By Speed | Size based on particle speed |
 | Rotation Over Lifetime | Angular velocity over lifetime |
 | Rotation By Speed | Rotation based on particle speed |
-| External Forces | Wind zone and force field influence |
+| External Forces | Wind zone and force field influence (`externalForces.influences`) |
 | Noise | Turbulence and noise-based movement |
-| Collision | World and plane collision |
-| Trigger | Trigger zone interactions |
-| Sub Emitters | Child particle systems on events |
-| Texture Sheet Animation | Sprite sheet animation |
+| Collision | World and plane collision (`collision.planes`) |
+| Trigger | Trigger zone interactions (`trigger.colliders`) |
+| Sub Emitters | Child particle systems on events (`subEmitters.emitters`) |
+| Texture Sheet Animation | Sprite sheet animation (`textureSheetAnimation.sprites`) |
 | Lights | Real-time lights attached to particles |
 | Trails | Particle trail rendering |
-| Custom Data | Custom per-particle data streams |
+| Custom Data | Custom per-particle data streams (`customData.custom1Mode`, `custom1Vector`, `custom1Color`, the same for `custom2`) |
 | Renderer | Material, render mode, sorting, shadows (a component of its own: `objects \| get components \| where $ is ParticleSystemRenderer`) |
 
 ## Installation

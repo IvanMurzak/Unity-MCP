@@ -5,6 +5,7 @@
 ## [2.1.18] - 2026-12-28
 
 - This changelog lists the released versions.
+- The installer `.unitypackage` imports again (Unity refused it with "Failed to copy package file"); its README describes the installer, no longer the package template.
 
 ## [2.1.17] - 2026-12-28
 
