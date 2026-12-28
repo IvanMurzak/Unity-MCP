@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `package-add` and `package-remove` always answer: also when no domain reload follows (the package is already installed or has
+  no scripts) and when the reload comes before Package Manager has finished. The answer says what is really installed (DEV-1078).
+  Only removing this plugin itself stays unanswered.
+- `script-update-or-create` answers when the script's content did not change, so nothing compiles.
+
 ## [2.3.0] - 2026-12-27
 
 ### Fixed
