@@ -5,7 +5,7 @@
 ## [2.1.18] - 2026-12-28
 
 - This changelog lists the released versions.
-- The README links to the current releases, no longer to the former repository.
+- The README links to the Unity-MCP repository, no longer to the former one.
 
 ## [2.1.17] - 2026-12-28
 

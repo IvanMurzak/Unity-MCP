@@ -19,7 +19,7 @@ AI-powered tools for Unity ParticleSystem workflow. Inspect and modify ParticleS
 
 ### How to use
 
-- [Instructions](https://github.com/IvanMurzak/Unity-MCP?tab=readme-ov-file#step-2-install-mcp-client)
+- [Instructions](https://github.com/IvanMurzak/Unity-MCP?tab=readme-ov-file#client-setup)
 - [Video Tutorial for Visual Studio Code](https://www.youtube.com/watch?v=ZhP7Ju91mOE)
 - [Video Tutorial for Visual Studio](https://www.youtube.com/watch?v=RGdak4T69mc)
 
@@ -75,7 +75,7 @@ Supported modules (24 total):
 | Lights | Real-time lights attached to particles |
 | Trails | Particle trail rendering |
 | Custom Data | Custom per-particle data streams |
-| Renderer | Material, render mode, sorting, shadows |
+| Renderer | Material, render mode, sorting, shadows (a component of its own: `objects \| get components \| where $ is ParticleSystemRenderer`) |
 
 ## Installation
 
