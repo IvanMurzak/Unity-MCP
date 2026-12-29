@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.1.19] - 2026-12-29
+
+- The keyframe lists of `AnimationCurve` fields (`set curve = [[0, 0], [1, 1]]`) come from Unity-MCP 2.4.0 itself; the extension no longer ships its own copy.
+
 ## [2.1.18] - 2026-12-28
 
 - This changelog lists the released versions.
