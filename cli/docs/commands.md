@@ -656,7 +656,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Polling interval in milliseconds (default: 3000) |
 | `--format <format>` | No | `text` (default), `json` or `ndjson` |
 
-Exits `0` when ready, `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready. A stored ai-game.dev sign-in that the server refuses (401) is renewed once; a renewal that was already sent is saved before the command ends, up to 35 seconds past `--timeout` (longer for an old sign-in stored without a client id).
+Exits `0` when ready, `4` at once when the account must accept the new Terms first (waiting does not help), `14` on timeout and `18` when a modal dialog blocks the editor. On timeout the message says what the server last answered and what to do; `data.servers` is as in [`status`](#status). A refused sign-in (401, 403) is not ready. A stored ai-game.dev sign-in that the server refuses (401) is renewed once; a renewal that was already sent is saved before the command ends, up to 35 seconds past `--timeout` (longer for an old sign-in stored without a client id).
 
 **Example — wait with default timeout (120s):**
 
@@ -795,6 +795,7 @@ those of the server the project's connection uses:
 | `ready` | Tools can be called | `0` | — |
 | `no-editor` | The server runs, but no Unity Editor is connected to it | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | The server answered 401 or 403 | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | The account must accept the new Terms first; the message has the link (HTTP 451) | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | Another HTTP error (a busy server, a proxy), or an answer that is not the MCP server's | `7` | `SERVER_ERROR` |
 | `unreachable` | No answer | `7` | `UNREACHABLE` |
 
@@ -848,6 +849,7 @@ command line" from "the editor failed" from "the tests failed" without reading m
 | `0` | `SUCCESS` | The command succeeded |
 | `1` | `ERROR` | Unclassified error |
 | `2` | `USAGE` | Bad arguments, an unknown tool; nothing ran. Fix the command line — do not retry it unchanged |
+| `4` | `LEGAL_ACCEPTANCE_REQUIRED` | The account must accept the new Terms first; nothing ran. Open the link in the message — a retry or a new sign-in does not help |
 | `6` | `COMMAND_FAILED` | The command ran and failed (tool error, compile errors, test run without a verdict, refused credentials) |
 | `7` | `UNREACHABLE` | The editor or MCP server could not be started or reached; retry once the environment is fixed |
 | `8` | `TESTS_FAILED` | The tests ran and some failed |
@@ -870,7 +872,7 @@ same envelope as one line and streams progress lines (`{"type":"progress",...}`)
 }
 ```
 
-`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
+`errors[].code` is a stable token (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `LEGAL_ACCEPTANCE_REQUIRED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
 `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); match it, never the message.
 
@@ -884,6 +886,7 @@ and error code in all three CLIs (the table lives in `@baizor/gamedev-cli-core`;
 | Bad arguments: a bad flag, tool arguments the CLI or the server rejected (any 4xx not listed here) | 400 (a 422 `[invalid_params]`) | `2` | `USAGE` |
 | No tool by that name (list them with `tools`), or no project at the path | 404 | `2` | `NOT_FOUND` |
 | No usable credentials, or the server refused them: sign in with `login` | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| The account must accept the new Terms first: open the link in the message | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | The tool ran and reported an error (`status: "error"`, any 5xx not listed here) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | The project's code did not build, so no editor was started | — | `6` | `COMPILATION_FAILED` |
 | Connection refused or reset, no engine plugin connected to the server, plugin lost after the call was sent | 502 | `7` | `UNREACHABLE` |

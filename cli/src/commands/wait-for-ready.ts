@@ -4,7 +4,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
-import { describeProbeFailure, localTarget, probe, probeAndRenew, probeServerData, probeTargets, requireSendableToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import { describeProbeFailure, localTarget, probe, probeAndRenew, probeServerData, probeTargets, requireSendableToken, type ProbeFailure, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess } from '../utils/unity-process.js';
 import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
@@ -30,7 +30,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
   .option('--timeout <ms>', 'Maximum time to wait in milliseconds (default: 120000)', '120000')
   .option('--interval <ms>', 'Polling interval in milliseconds (default: 3000)', '3000')
   .option('--format <format>', FORMAT_OPTION_DESCRIPTION, 'text')
-  .addHelpText('after', '\nExit codes: 0 ready, 14 timed out (the message says what the server last answered), 18 a modal dialog blocks the editor (Windows, macOS, Linux).')
+  .addHelpText('after', '\nExit codes: 0 ready, 4 the account must accept the new Terms first (not waited for), 14 timed out (the message says what the server last answered), 18 a modal dialog blocks the editor (Windows, macOS, Linux).')
   .action(async (positionalPath: string | undefined, options: WaitForReadyOptions) => {
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('wait-for-ready', parseFormat(options.format));
@@ -65,6 +65,11 @@ export const waitForReadyCommand = new Command('wait-for-ready')
 
     const last = new Map<string, ProbeResult>();
     const refused = () => [...last.values()].some(answer => !answer.ok && answer.state === 'sign-in-refused');
+    // Waiting does not lift it, so it ends the wait, unless the project's local server was ready in the same round.
+    const legalRefusal = async (): Promise<ProbeFailure | undefined> => {
+      const answer = last.get((await connected).conn.url);
+      return answer && !answer.ok && answer.state === 'legal-acceptance-required' ? answer : undefined;
+    };
     const probeTimeoutMs = Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS);
     // Unlike the library's `waitForReady`, a refused sign-in is not "ready": tools cannot be called.
     const round = () => new Promise<string | undefined>((resolve, reject) => {
@@ -106,12 +111,12 @@ export const waitForReadyCommand = new Command('wait-for-ready')
       spinner?.stop();
       throw err;
     });
-    const result = await Promise.race([failed, waitForReady<string>({
-      probe: () => {
+    const result = await Promise.race([failed, waitForReady<string | ProbeFailure>({
+      probe: async () => {
         const remaining = Math.ceil(remainingMs() / 1000);
         out.progress(`Waiting for Unity Editor and MCP server (${remaining}s remaining)`);
         if (spinner) spinner.text = `Waiting for Unity Editor and MCP server... (${remaining}s remaining)`;
-        return round();
+        return (await round()) ?? legalRefusal();
       },
       timeoutMs: remainingMs(),
       intervalMs,
@@ -120,7 +125,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     await signIn.settle();
     const elapsedMs = Date.now() - (deadline - timeoutMs);
 
-    if (result.kind === 'ready') {
+    if (result.kind === 'ready' && typeof result.value === 'string') {
       spinner?.success(`MCP server is ready at ${result.value} (connected in ${(elapsedMs / 1000).toFixed(1)}s)`);
       out.succeed({ baseUrl: result.value, elapsedMs, ready: true });
       process.exit(ExitCode.Success);
@@ -131,6 +136,10 @@ export const waitForReadyCommand = new Command('wait-for-ready')
       const answer = last.get(target.url);
       return answer ? [probeServerData(target, answer)] : [];
     }) };
+    if (result.kind === 'ready') {
+      const { exitCode, error } = describeProbeFailure(result.value as ProbeFailure, conn, null, projectPath);
+      out.fail(exitCode, error, data);
+    }
     await failIfAwaitingInput(out, projectPath, ExitCode.Timeout, data);
     // Without a sign-in, an editor the user has open is reached only through the cloud.
     const now = conn.localFallback ? await resolveEditorConnection(projectPath, options, { readCloudToken }).catch(() => conn) : conn;

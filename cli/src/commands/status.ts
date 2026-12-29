@@ -20,7 +20,7 @@ interface StatusOptions {
 }
 
 /** The one-line text result of a server that is not ready. */
-const STATE_TEXT = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'server-error': 'Answered with an error' };
+const STATE_TEXT = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'legal-acceptance-required': 'New Terms to accept', 'server-error': 'Answered with an error' };
 
 export const statusCommand = new Command('status')
   .description('Check Unity Editor and MCP server connection status')
@@ -30,7 +30,7 @@ export const statusCommand = new Command('status')
   .option('--token <token>', 'Bearer token override (bypasses config)')
   .option('--timeout <ms>', 'Probe timeout in milliseconds (default: 5000)', '5000')
   .option('--format <format>', FORMAT_OPTION_DESCRIPTION, 'text')
-  .addHelpText('after', '\nExit codes: 0 ready for tool calls, 6 the server refused the sign-in, 7 no editor is connected to the server, or it is not reachable or answers with an error, 18 the editor is blocked by a modal dialog (Windows, macOS, Linux).')
+  .addHelpText('after', '\nExit codes: 0 ready for tool calls, 4 the account must accept the new Terms first, 6 the server refused the sign-in, 7 no editor is connected to the server, or it is not reachable or answers with an error, 18 the editor is blocked by a modal dialog (Windows, macOS, Linux).')
   .action(async (positionalPath: string | undefined, options: StatusOptions) => {
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('status', parseFormat(options.format));

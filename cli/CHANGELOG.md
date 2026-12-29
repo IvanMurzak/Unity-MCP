@@ -9,6 +9,17 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Changed — an account that must accept the new Terms gets the link and exit code 4
+
+When ai-game.dev refuses an account until it accepts the new Terms (HTTP 451, `LEGAL_ACCEPTANCE_REQUIRED`), `run-tool`,
+`run-system-tool`, `rql`, `exec`, `compile`, `tools`, `status` and `wait-for-ready` print the server's text with the link and exit
+with the new code `4`; with `--format json` the error is `LEGAL_ACCEPTANCE_REQUIRED` with `httpStatus` 451. They do not renew the
+sign-in, wait or start an editor for it, and `tools` does not show the saved list instead. `status` and `wait-for-ready` have the new
+state `legal-acceptance-required`. `setup-skills` passes the text on (DEV-1210).
+
+Exit code 4 is in the list that `commands` prints, and the library's `waitForReady` takes this answer for "the server is up" (as a
+401), only from the `@baizor/gamedev-cli-core` release after 0.14.0.
+
 ## [2.3.0] - 2026-12-27
 
 ### Fixed — a tool call may take longer than 5 minutes
