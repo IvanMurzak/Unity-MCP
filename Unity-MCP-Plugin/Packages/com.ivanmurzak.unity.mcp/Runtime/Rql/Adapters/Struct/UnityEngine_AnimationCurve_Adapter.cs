@@ -18,8 +18,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 {
     /// <summary>
     /// AnimationCurve: a list of keyframes becomes a curve (<c>set curve = [[0, 0], [1, 1]]</c>). <c>keys</c> returns a copy, so
-    /// element writes (<c>set curve.keys[1].value = 2</c>) are assigned back. This adapter and <see cref="UnityEngine_Keyframe_Adapter"/>
-    /// answer before the Animation extension's own copies, which it needs only while it is built for core 2.3.0 (that has neither).
+    /// element writes (<c>set curve.keys[1].value = 2</c>) are assigned back. The Animation extension
+    /// relies on this adapter and <see cref="UnityEngine_Keyframe_Adapter"/>: it has none of its own.
     /// </summary>
     public sealed class UnityEngine_AnimationCurve_Adapter : RqlTypeAdapter<AnimationCurve>
     {

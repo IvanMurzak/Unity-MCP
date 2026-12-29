@@ -9,6 +9,7 @@
 */
 
 #nullable enable
+using com.IvanMurzak.Unity.MCP.Editor.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql;
 using com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters;
 using com.IvanMurzak.Unity.MCP.TestFiles;
@@ -20,8 +21,8 @@ using UnityEngine;
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
 {
     /// <summary>
-    /// The curve and keyframe literals of the plugin itself, on the runtime engine: it leaves Editor modules out, so the
-    /// Animation extension's own copies of the adapters (installed in the shared test projects) take no part.
+    /// The curve and keyframe literals of the plugin itself, on the runtime engine: it leaves Editor modules out, so no
+    /// extension installed in the shared test projects takes part.
     /// </summary>
     public class UnityEngine_AnimationCurve_AdapterTests : AdapterTestBase
     {
@@ -42,9 +43,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
         [Test]
         public void TheAdaptersAreThePluginsOwn()
         {
-            foreach (var type in new[] { typeof(AnimationCurve), typeof(Keyframe) })
-                foreach (var adapter in RqlRuntime.Engine.Types.Info(type).Adapters)
-                    Assert.AreEqual(typeof(UnityEngine_AnimationCurve_Adapter).Assembly, adapter.GetType().Assembly, adapter.GetType().FullName);
+            // The Editor's engine has the modules of every extension installed in the test project.
+            foreach (var engine in new[] { RqlRuntime.Engine, RqlUnity.Engine })
+                foreach (var type in new[] { typeof(AnimationCurve), typeof(Keyframe) })
+                {
+                    var adapters = engine.Types.Info(type).Adapters;
+                    Assert.IsNotEmpty(adapters, type.Name);
+                    foreach (var adapter in adapters)
+                        Assert.AreEqual(typeof(UnityEngine_AnimationCurve_Adapter).Assembly, adapter.GetType().Assembly, adapter.GetType().FullName);
+                }
         }
 
         [Test]
