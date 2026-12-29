@@ -71,7 +71,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
         /// on the extension template.</para>
         /// <para>59: McpPlugin.Rql added, the package of <see cref="RetiredPackages"/> gone.</para>
         /// </summary>
-        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "65";
+        public const string DependencyGenerationDefine = DependencyGenerationDefinePrefix + "66";
 
         /// <summary>
         /// Every define the main plugin asmdefs are gated on. All of them must be present for the
@@ -170,7 +170,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.DependencyResolver
             // RQL (the query language of rql-query / rql-mutate and the data layer of every tool, Editor and runtime): the
             // runtime plugin's tools take and return RQL values in players too (Runtime/Rql, link.xml). Its only dependency is
             // System.Text.Json 8.0.5, satisfied by the newer pin above.
-            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.6.1", includeInBuild: true),
+            new NuGetPackage("com.IvanMurzak.Rql",                                    "0.7.0", includeInBuild: true),
 
             // --- Editor-only dependencies ---
             new NuGetPackage("Microsoft.Bcl.Memory",                                  "10.0.14"),

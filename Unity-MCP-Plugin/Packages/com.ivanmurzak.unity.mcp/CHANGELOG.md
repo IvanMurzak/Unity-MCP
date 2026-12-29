@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-29
+
 ### Fixed
 
 - `package-add` and `package-remove` always answer: also when no domain reload follows (the package is already installed or has
