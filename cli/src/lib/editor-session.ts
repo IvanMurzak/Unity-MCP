@@ -92,6 +92,11 @@ export interface UnitySessionOptions {
   /** Wait for an editor the CLI did not start. Default `DEFAULT_FOREIGN_READY_TIMEOUT_MS` (at most `readyTimeoutMs`). */
   foreignReadyTimeoutMs?: number;
   onStatus?: (message: string) => void;
+  /**
+   * The caller sends a tool call next, which reports a refusal: when the remote server answers 451, `ensure` ends with its
+   * URL and starts no editor. Without it (`open --headless`) the editor is started whatever the server answers.
+   */
+  callFollows?: boolean;
   /** Called once this session has started an editor process (not when it reuses one). */
   onLaunched?: (pid: number) => void;
   deps?: Partial<UnitySessionDeps>;
@@ -185,9 +190,9 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
     if (local?.state === 'ready') return local.url;
     const refused = local?.state === 'refused';
     const mayAsk = await mayAskRemote(refused);
-    let remote = mayAsk || !refused ? await probeRemote() : undefined;
-    // Before an editor is started, one answer of the remote server counts: 451, it refuses the account whatever editor
-    // runs. Then the call reports that, instead of an editor being started for a call that cannot work.
+    let remote = mayAsk || (options.callFollows && !refused) ? await probeRemote() : undefined;
+    // Before an editor is started for a call, one answer of the remote server counts: 451, it refuses the account whatever
+    // editor runs. Then the call reports that, instead of an editor being started for a call that cannot work.
     if (!mayAsk && remote?.status !== 451) remote = undefined;
     const server = remote ?? (refused ? local : undefined);
     return server?.state === 'not-ready' ? undefined : server?.url;
