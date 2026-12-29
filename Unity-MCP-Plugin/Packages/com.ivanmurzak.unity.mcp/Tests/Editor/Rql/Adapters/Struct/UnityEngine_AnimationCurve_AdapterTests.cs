@@ -22,7 +22,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
 {
     /// <summary>
     /// The curve and keyframe literals of the plugin itself, on the runtime engine: it leaves Editor modules out, so no
-    /// extension installed in the shared test projects takes part.
+    /// extension installed in the shared test projects takes part. Only <see cref="TheAdaptersAreThePluginsOwn"/> also
+    /// looks at the Editor's engine, where no extension may add an adapter for these types.
     /// </summary>
     public class UnityEngine_AnimationCurve_AdapterTests : AdapterTestBase
     {
