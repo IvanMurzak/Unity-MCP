@@ -70,11 +70,10 @@ export const compileCommand = new Command('compile')
 
     if (result.kind === 'failure') {
       const refusal = result.toolFailure && classifyToolFailure(result.toolFailure);
-      if (refusal?.code === LEGAL_REFUSAL.code) {
-        out.fail(refusal.exitCode, { ...refusal, message: withoutToken(serverError(result.toolFailure!.data) ?? result.message, conn.token) },
-          result.closedPid !== undefined ? { editor: { closedPid: result.closedPid } } : null);
-      }
       const data = result.closedPid !== undefined ? { editor: { closedPid: result.closedPid } } : null;
+      if (refusal?.code === LEGAL_REFUSAL.code) {
+        out.fail(refusal.exitCode, { ...refusal, message: withoutToken(serverError(result.toolFailure!.data) ?? result.message, conn.token) }, data);
+      }
       const { exitCode, code } = result.reason === 'unreachable'
         ? (result.editorFailure ? classifyEditorFailure(result.editorFailure) : { exitCode: ExitCode.Unreachable, code: 'UNREACHABLE' })
         : result.reason === 'timeout'
