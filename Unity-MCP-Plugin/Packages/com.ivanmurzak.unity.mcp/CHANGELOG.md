@@ -4,6 +4,13 @@
 
 ## [2.4.0] - 2026-12-29
 
+### Changed
+
+- RQL 0.7.0 (NuGet gate `UNITY_MCP_DEPS_66`). A `set` whose change would be lost, because Unity returns a new copy on each
+  read and nothing keeps it (`Sprite.vertices[0]`, `sharedMesh.triangles[0]`), is refused with `readonly-member`, on dry runs
+  too. The error advises to set the whole value when the member is writable. Before, it answered success and changed nothing
+  (DEV-1177).
+
 ### Fixed
 
 - `package-add` and `package-remove` always answer: also when no domain reload follows (the package is already installed or has
