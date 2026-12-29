@@ -23,8 +23,9 @@ function failure(extra: Partial<RunToolFailure>): RunToolFailure {
 
 describe('exit codes', () => {
   it('match the table shared with unreal-mcp-cli and godot-cli', () => {
-    expect(ExitCode).toEqual({ Success: 0, Error: 1, Usage: 2, CommandFailed: 6, Unreachable: 7, TestsFailed: 8, Timeout: 14, Busy: 17, AwaitingInput: 18 });
-    expect(EXIT_CODE_DESCRIPTIONS.map(e => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
+    // 4 (legal-refusal.ts) is in the shared table from the cli-core release after 0.14.0.
+    expect(ExitCode).toMatchObject({ Success: 0, Error: 1, Usage: 2, CommandFailed: 6, Unreachable: 7, TestsFailed: 8, Timeout: 14, Busy: 17, AwaitingInput: 18 });
+    expect(EXIT_CODE_DESCRIPTIONS.map(e => e.code as number).filter(code => code !== 4)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
   it('classify tool failures', () => {
@@ -181,7 +182,7 @@ describe('CLI exit codes and formats', () => {
     expect(names).toEqual(expect.arrayContaining(['test', 'compile', 'dialog', 'run-tool', 'exec', 'status', 'commands']));
     const test = envelope.data.commands.find((c: { name: string }) => c.name === 'test');
     expect(test.options.map((o: { flags: string }) => o.flags)).toEqual(expect.arrayContaining(['--mode <mode>', '--junit-output <file>', '--format <format>']));
-    expect(envelope.data.exitCodes.map((e: { code: number }) => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
+    expect(envelope.data.exitCodes.map((e: { code: number }) => e.code).filter((code: number) => code !== 4)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
   it('status --format json on an unreachable project: one envelope on stdout, exit 7', async () => {

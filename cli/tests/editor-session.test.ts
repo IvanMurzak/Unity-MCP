@@ -322,6 +322,30 @@ describe('createUnitySession', () => {
     });
   });
 
+  describe('ai-game.dev refuses the account until the new Terms are accepted (451)', () => {
+    const make = (status: number, editorOpen: boolean) => {
+      const { world, deps, userEditor } = fakeWorld();
+      if (editorOpen) userEditor();
+      deps.fetchImpl = (async (input: string) => {
+        if (input.startsWith(LOCAL)) throw new TypeError('fetch failed');
+        return new Response('', { status });
+      }) as typeof fetch;
+      return { world, session: createUnitySession({ projectPath: project, urls: [CLOUD_SERVER_URL, LOCAL], readyTimeoutMs: 200, deps }) };
+    };
+
+    it.each([true, false])('the call reports it, no editor is started (one is open: %s)', async (editorOpen) => {
+      const { world, session } = make(451, editorOpen);
+      expect((await session.ensure()).ready).toBe(CLOUD_SERVER_URL);
+      expect(world.spawned).toHaveLength(0);
+    });
+
+    it('no other answer of ai-game.dev stands in for an editor that does not run', async () => {
+      const { world, session } = make(200, false);
+      await session.ensure().catch(() => undefined);
+      expect(world.spawned).toHaveLength(1);
+    });
+  });
+
   it('a server that hangs is not waited for once another is ready', async () => {
     const { deps } = fakeWorld();
     let hanging: AbortSignal | undefined;

@@ -270,7 +270,7 @@ function serializeInput(input: unknown): { json: string } | { error: Error } {
   }
 }
 
-function parseJsonOrText(text: string): unknown {
+export function parseJsonOrText(text: string): unknown {
   if (text.length === 0) return undefined;
   try {
     return JSON.parse(text);

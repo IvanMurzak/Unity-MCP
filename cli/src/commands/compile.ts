@@ -3,13 +3,14 @@ import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
-import { requireSendableToken } from '../utils/probe.js';
+import { requireSendableToken, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { LEGAL_REFUSAL } from '../utils/legal-refusal.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
 import { escapeAnnotationData, escapeAnnotationProperty } from '../utils/nunit-report.js';
 import { compileProject, DEFAULT_COMPILE_TIMEOUT_MS } from '../lib/compile.js';
-import { classifyEditorFailure, classifyToolFailure } from './run-tool-builder.js';
+import { classifyEditorFailure, classifyToolFailure, serverError } from './run-tool-builder.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
 import { parsePositiveIntFlag } from './open.js';
 
@@ -68,6 +69,11 @@ export const compileCommand = new Command('compile')
     spinner?.stop();
 
     if (result.kind === 'failure') {
+      const refusal = result.toolFailure && classifyToolFailure(result.toolFailure);
+      if (refusal?.code === LEGAL_REFUSAL.code) {
+        out.fail(refusal.exitCode, { ...refusal, message: withoutToken(serverError(result.toolFailure!.data) ?? result.message, conn.token) },
+          result.closedPid !== undefined ? { editor: { closedPid: result.closedPid } } : null);
+      }
       const data = result.closedPid !== undefined ? { editor: { closedPid: result.closedPid } } : null;
       const { exitCode, code } = result.reason === 'unreachable'
         ? (result.editorFailure ? classifyEditorFailure(result.editorFailure) : { exitCode: ExitCode.Unreachable, code: 'UNREACHABLE' })
@@ -75,8 +81,8 @@ export const compileCommand = new Command('compile')
           ? { exitCode: ExitCode.Timeout, code: 'TIMEOUT' }
           : { exitCode: ExitCode.CommandFailed, code: 'TOOL_FAILED' };
       await failIfAwaitingInput(out, projectPath, exitCode, data ?? {});
-      const hint = result.toolFailure !== undefined && classifyToolFailure(result.toolFailure).code === 'NOT_AUTHENTICATED'
-        ? refusedHint(conn, result.toolFailure.endpoint) : undefined;
+      const hint = refusal?.code === 'NOT_AUTHENTICATED'
+        ? refusedHint(conn, result.toolFailure!.endpoint) : undefined;
       out.fail(exitCode, { code, message: hint ? `${result.message}. ${hint}` : result.message }, data);
     }
 

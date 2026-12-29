@@ -1,9 +1,13 @@
 import { Command } from 'commander';
+import { serverErrorText } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { TOKEN_WITHHELD_HINT, isUnityProject, resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
 import { getAgentById, getAgentIds, listAgentTable } from '../utils/agents.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
+import { isLegalRefusal } from '../utils/legal-refusal.js';
+import { withoutToken } from '../utils/probe.js';
+import { parseJsonOrText } from '../lib/run-tool.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
 import { CLI_NAME } from '../lib/cli-guide.js';
 
@@ -160,7 +164,12 @@ export const setupSkillsCommand = new Command('setup-skills')
           spinner.stop();
           const text = await response.text();
 
-          if (response.status === 404) {
+          const serverText = serverErrorText(parseJsonOrText(text));
+          if (isLegalRefusal(response.status, serverText)) {
+            // The server's text has the link where the account's owner accepts the new Terms.
+            ui.warn(withoutToken(serverText!, token));
+            ui.info('Only the CLI skill was written.');
+          } else if (response.status === 404) {
             ui.warn(
               'The editor\'s plugin has no unity-skill-generate tool: update the Unity-MCP plugin for its per-tool skills.',
             );

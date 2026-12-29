@@ -654,7 +654,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | No | Intervalo de sondeo en milisegundos (por defecto: 3000) |
 | `--format <format>` | No | `text` (por defecto), `json` o `ndjson` |
 
-Sale con `0` cuando está listo, `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo. Un inicio de sesión de ai-game.dev guardado que el servidor rechaza (401) se renueva una vez; una renovación ya enviada se guarda antes de que el comando termine, hasta 35 segundos después de `--timeout` (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
+Sale con `0` cuando está listo, `4` de inmediato cuando la cuenta debe aceptar antes los nuevos Términos (esperar no ayuda), `14` si se agota el tiempo de espera y `18` cuando un diálogo modal bloquea el editor. Si se agota el tiempo de espera, el mensaje dice qué respondió el servidor por última vez y qué hacer; `data.servers` es como en [`status`](#status). Un inicio de sesión rechazado (401, 403) no cuenta como listo. Un inicio de sesión de ai-game.dev guardado que el servidor rechaza (401) se renueva una vez; una renovación ya enviada se guarda antes de que el comando termine, hasta 35 segundos después de `--timeout` (puede tardar más con un inicio de sesión antiguo guardado sin id de cliente).
 
 **Ejemplo — esperar con el tiempo de espera predeterminado (120s):**
 
@@ -793,6 +793,7 @@ los del servidor que usa la conexión del proyecto:
 | `ready` | Se pueden llamar herramientas | `0` | — |
 | `no-editor` | El servidor funciona, pero ningún Editor de Unity está conectado a él | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | El servidor respondió 401 o 403 | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | La cuenta debe aceptar antes los nuevos Términos; el mensaje contiene el enlace (HTTP 451) | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | Otro error HTTP (un servidor ocupado, un proxy) o una respuesta que no es del servidor MCP | `7` | `SERVER_ERROR` |
 | `unreachable` | Sin respuesta | `7` | `UNREACHABLE` |
 
@@ -845,6 +846,7 @@ línea de comandos" de "el editor falló" y de "las pruebas fallaron" sin leer l
 | `0` | `SUCCESS` | El comando se completó correctamente |
 | `1` | `ERROR` | Error sin clasificar |
 | `2` | `USAGE` | Argumentos incorrectos, una herramienta desconocida; no se ejecutó nada. Corrige la línea de comandos; no la reintentes sin cambios |
+| `4` | `LEGAL_ACCEPTANCE_REQUIRED` | La cuenta debe aceptar antes los nuevos Términos; no se ejecutó nada. Abre el enlace del mensaje; reintentar o volver a iniciar sesión no ayuda |
 | `6` | `COMMAND_FAILED` | El comando se ejecutó y falló (error de herramienta, errores de compilación, ejecución de pruebas sin veredicto, credenciales rechazadas) |
 | `7` | `UNREACHABLE` | No se pudo iniciar ni contactar con el editor o el servidor MCP; reintenta cuando el entorno esté corregido |
 | `8` | `TESTS_FAILED` | Las pruebas se ejecutaron y algunas fallaron |
@@ -867,7 +869,7 @@ mismo sobre como una sola línea y emite líneas de progreso (`{"type":"progress
 }
 ```
 
-`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
+`errors[].code` es un token estable (`USAGE`, `NOT_FOUND`, `NOT_AUTHENTICATED`, `LEGAL_ACCEPTANCE_REQUIRED`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`,
 `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `TEST_TIMED_OUT`, `COMPILATION_FAILED`, `PROJECT_OPEN`,
 `ERROR`, ...); compara con él, nunca con el mensaje.
 
@@ -881,6 +883,7 @@ y código de error en las tres CLI (la tabla está en `@baizor/gamedev-cli-core`
 | Argumentos incorrectos: una opción incorrecta, argumentos de herramienta que la CLI o el servidor rechazaron (cualquier 4xx no listado aquí) | 400 (un 422 `[invalid_params]`) | `2` | `USAGE` |
 | No existe ninguna herramienta con ese nombre (lístalas con `tools`), o no hay ningún proyecto en la ruta | 404 | `2` | `NOT_FOUND` |
 | No hay credenciales utilizables, o el servidor las rechazó: inicia sesión con `login` | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| La cuenta debe aceptar antes los nuevos Términos: abre el enlace del mensaje | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | La herramienta se ejecutó e informó de un error (`status: "error"`, cualquier 5xx no listado aquí) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | El código del proyecto no compiló, así que no se inició ningún editor | — | `6` | `COMPILATION_FAILED` |
 | Conexión rechazada o restablecida, ningún plugin de motor conectado al servidor, plugin perdido después de enviar la llamada | 502 | `7` | `UNREACHABLE` |
