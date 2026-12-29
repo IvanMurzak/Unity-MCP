@@ -9,6 +9,8 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-29
+
 ### Changed — an account that must accept the new Terms gets the link and exit code 4
 
 When ai-game.dev refuses an account until it accepts the new Terms (HTTP 451, `LEGAL_ACCEPTANCE_REQUIRED`), `run-tool`,
