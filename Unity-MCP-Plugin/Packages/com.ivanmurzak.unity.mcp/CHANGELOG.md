@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-30
+
+- Maintenance release (no user-visible changes).
+
 ## [2.4.0] - 2026-12-29
 
 ### Changed

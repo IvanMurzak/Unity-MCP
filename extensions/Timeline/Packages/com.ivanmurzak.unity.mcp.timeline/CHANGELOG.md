@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.1.19] - 2026-12-30
+
+- Rebuilt for the Unity-MCP version named in `package.json`.
+
 ## [2.1.18] - 2026-12-28
 
 - `set mixInCurve.keys[1].value = 0.5` on a clip (and `mixOutCurve`) can be undone and marks the track and the timeline as
