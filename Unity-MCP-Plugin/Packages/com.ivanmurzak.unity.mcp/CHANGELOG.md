@@ -4,7 +4,11 @@
 
 ## [2.4.1] - 2026-12-30
 
-- Maintenance release (no user-visible changes).
+### Changed
+
+- McpPlugin 9.4.0 (NuGet gate `UNITY_MCP_DEPS_67`) and MCP server 9.7.4. A server whose authorization webhook refuses an AI
+  agent for a reason the user can lift, such as new Terms to accept, answers HTTP 451 with that reason and a link instead of a
+  plain 401 (DEV-1210).
 
 ## [2.4.0] - 2026-12-29
 
