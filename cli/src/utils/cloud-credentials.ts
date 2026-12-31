@@ -17,7 +17,7 @@ import {
 import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from './sign-in-store.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_RECHECK_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from './sign-in-store.js';
 
 /**
  * The CLI's single seam onto cli-core's `MachineCredentialProvider` (unified-machine-auth 02/04,
@@ -48,9 +48,6 @@ export interface CloudCredentialProviderOptions {
 /** What a caller that only reads the sign-in may ask to be told. */
 export type ReadReport = Pick<CloudCredentialProviderOptions, 'onReadTimeout'>;
 
-/** The renewals sent by this process. */
-let sends = 0;
-
 /**
  * Build a `MachineCredentialProvider` wired the way this CLI consumes it:
  * `HttpTokenRefresher` against the AS root, and `unity-mcp-cli` as the component-default client
@@ -63,10 +60,7 @@ export function createCloudCredentialProvider(
   const store = options.store ?? new MachineCredentialStore();
   const refresher = new HttpTokenRefresher({
     defaultServerBaseUrl: options.serverBaseUrl ?? CLOUD_SERVER_BASE_URL,
-    fetchImpl: (...request) => {
-      sends++;
-      return (options.fetchImpl ?? fetch)(...request);
-    },
+    ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
   return new MachineCredentialProvider(store, refresher, {
     ...(lock ? { lock } : {}), // default: cli-core's, which waits up to 75 s
@@ -116,12 +110,9 @@ function readTimeoutOf(options: CloudCredentialProviderOptions | undefined): num
   return Math.max(0, Math.min(readLimitMs, options?.readTimeoutMs ?? readLimitMs));
 }
 
-/** The time a read may take now, when all reads of one call share the limit. */
-function sharedReadLimit(options: CloudCredentialProviderOptions | undefined): () => number {
-  const sent = sends;
-  const deadline = Date.now() + readTimeoutOf(options);
-  // The whole limit again after a renewal, which may have ended after the deadline.
-  return () => (sends > sent ? readTimeoutOf(options) : Math.max(0, deadline - Date.now()));
+/** The time left of `readTimeoutMs` for {@link ownToken}, once the token was read. */
+function recheckTimeout(readTimeoutMs: number, startedAt: number): number {
+  return Math.max(SIGN_IN_RECHECK_MS, startedAt + readTimeoutMs - Date.now());
 }
 
 /** The default provider's lock. After it gave up once it is only tried, not waited for, until it is free again. */
@@ -207,10 +198,11 @@ export async function readCloudAccessToken(
   options?: CloudCredentialProviderOptions,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
-  const readLimit = sharedReadLimit(options);
+  const readTimeoutMs = readTimeoutOf(options);
+  const startedAt = Date.now();
   try {
-    const token = await held(provider, () => provider.getAccessToken({ family: 'plugin', readTimeoutMs: readLimit() }));
-    return await ownToken(provider, options, readLimit(), token);
+    const token = await held(provider, () => provider.getAccessToken({ family: 'plugin', readTimeoutMs }));
+    return await ownToken(provider, options, recheckTimeout(readTimeoutMs, startedAt), token);
   } catch (err) {
     return degradeToSignedOut(err, 'read', options);
   }
@@ -226,10 +218,11 @@ export async function refreshCloudAccessToken(
   options?: CloudCredentialProviderOptions,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
-  const readLimit = sharedReadLimit(options);
+  const readTimeoutMs = readTimeoutOf(options);
+  const startedAt = Date.now();
   try {
-    const document = await held(provider, () => provider.refresh({ family: 'plugin', readTimeoutMs: readLimit() }));
-    return await ownToken(provider, options, readLimit(), document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
+    const document = await held(provider, () => provider.refresh({ family: 'plugin', readTimeoutMs }));
+    return await ownToken(provider, options, recheckTimeout(readTimeoutMs, startedAt), document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
   } catch (err) {
     return degradeToSignedOut(err, 'refresh', options);
   }

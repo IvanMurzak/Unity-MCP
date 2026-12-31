@@ -28,6 +28,8 @@ export class TimedCloudSignIn {
   private running: Promise<unknown> = Promise.resolve();
   private sends = 0;
   private renewed = false;
+  /** The last {@link renew} gave no token because the sign-in could not be read in time. */
+  renewReadTimedOut = false;
 
   /** `limitMs`: the time a call may take, asked when it starts; `maxLockWaitMs`: how much of it may go into the wait for the lock. */
   constructor(private readonly limitMs: () => number, options: CloudCredentialProviderOptions = {}, maxLockWaitMs = Infinity) {
@@ -58,7 +60,8 @@ export class TimedCloudSignIn {
   async renew(): Promise<string | undefined> {
     if (this.renewed) return undefined;
     const sends = this.sends;
-    const token = await this.call(refreshCloudAccessToken);
+    this.renewReadTimedOut = false;
+    const token = await this.call(refreshCloudAccessToken, { onReadTimeout: () => { this.renewReadTimedOut = true; } });
     this.renewed = token !== undefined || this.sends > sends;
     return token;
   }

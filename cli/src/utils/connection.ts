@@ -256,7 +256,7 @@ export async function resolveConnection(
   const cloudAuthMissing = usingCloudUrl && !token;
   const tokenFromCloudStore = usingCloudUrl && !options.token && !!token;
 
-  return { url, token, cloudAuthMissing, tokenFromCloudStore, tokenWithheld, signInReadTimedOut };
+  return { url, token, cloudAuthMissing, tokenFromCloudStore, tokenWithheld, signInReadTimedOut: signInReadTimedOut && !token };
 }
 
 /**

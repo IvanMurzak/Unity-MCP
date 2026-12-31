@@ -19,6 +19,12 @@ import {
  */
 export const SIGN_IN_READ_LIMIT_MS = 60_000;
 
+/**
+ * The least time for reading the sign-in once more after its token was read. The command's own time may be over by then (a
+ * renewal, or the wait for the lock), and the token must not be lost for that.
+ */
+export const SIGN_IN_RECHECK_MS = 5_000;
+
 /** The read ended at its time limit: this says nothing about the sign-in, so never advise to sign in again. */
 export const SIGN_IN_READ_TIMEOUT_MESSAGE = 'The saved ai-game.dev sign-in could not be read in time (PowerShell did not answer). '
   + 'This does not mean that you are signed out: retry the command, with a longer --timeout if it has one.';
@@ -40,7 +46,7 @@ export function savedSignInStatus(store: MachineCredentialStore = new MachineCre
   try {
     return fs.statSync(store.credentialsPath).size > 0 ? 'ok' : 'missing';
   } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : 'unreadable';
+    return ['ENOENT', 'ENOTDIR'].includes((err as NodeJS.ErrnoException).code ?? '') ? 'missing' : 'unreadable';
   }
 }
 

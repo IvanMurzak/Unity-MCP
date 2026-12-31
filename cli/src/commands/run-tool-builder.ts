@@ -11,6 +11,7 @@ import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { requireSendableToken } from '../utils/probe.js';
 import { limitSignInWait } from '../utils/cloud-credentials.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
@@ -293,7 +294,7 @@ export function failureHint(failure: RunToolFailure, toolName: string, refusedHi
   // The hint follows the shared classification: an unknown tool, or arguments the server rejected.
   const { code } = classifyToolFailure(failure);
   if (code === 'NOT_FOUND') return `No tool named "${toolName}". List the available tools with: unity-mcp-cli tools. ${REMOVED_TOOLS_HINT}`;
-  if (code === 'NOT_AUTHENTICATED') return refusedHint;
+  if (code === 'NOT_AUTHENTICATED') return failure.signInReadTimedOut ? SIGN_IN_READ_TIMEOUT_MESSAGE : refusedHint;
   if (code === 'USAGE') return `See the inputs of ${toolName} with: unity-mcp-cli tools ${toolName}`;
   return undefined;
 }

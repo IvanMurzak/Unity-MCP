@@ -839,7 +839,7 @@ export interface RunToolOptions {
    * with the original 401). Defaults to cli-core's `MachineCredentialProvider.refresh`. Never
    * consulted for an explicit `token` / `url` override.
    */
-  refreshCloudToken?: (limit: { readTimeoutMs: number }) => Promise<string | undefined> | string | undefined;
+  refreshCloudToken?: (limit: { readTimeoutMs: number; onReadTimeout: () => void }) => Promise<string | undefined> | string | undefined;
   /**
    * Set when `url` + `token` were resolved by the caller from the shared machine store (Cloud mode): a 401 then
    * refreshes that credential once, as when the lib resolves the connection itself.
@@ -890,6 +890,8 @@ export interface RunToolFailure {
   message: string;
   /** Captured error, when applicable. */
   error?: Error;
+  /** The server refused the token, and the saved sign-in could not be read in time to renew it: retry, do not sign in again. */
+  signInReadTimedOut?: boolean;
 }
 
 export type RunToolResult = RunToolSuccess | RunToolFailure;

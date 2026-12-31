@@ -24,6 +24,7 @@ let cloud: http.Server;
 /** The token of every request (`none` without one); the server refuses all. */
 let got: string[];
 let options: string;
+let cloudPreload: string;
 
 beforeEach(async () => {
   home = createTempHome();
@@ -44,7 +45,8 @@ beforeEach(async () => {
       if (!String(url).startsWith('https://ai-game.dev/')) throw new TypeError('fetch failed');
       return real(String(url).replace('https://ai-game.dev', 'http://127.0.0.1:${(cloud.address() as AddressInfo).port}'), init);
     };`);
-  options = slowPowerShell(home.dir, `--import ${pathToFileURL(preload).href}`, CAP_MS);
+  cloudPreload = `--import ${pathToFileURL(preload).href}`;
+  options = slowPowerShell(home.dir, cloudPreload, CAP_MS);
 });
 
 afterEach(async () => {
@@ -106,10 +108,24 @@ it('the reads of one call share its limit', async () => {
     return real.call(this, options);
   });
   try {
-    expect(await readCloudAccessToken({ store, readTimeoutMs: 1000 })).toBe('tok-stale');
+    expect(await readCloudAccessToken({ store, readTimeoutMs: 10_000 })).toBe('tok-stale');
     expect(limits.length).toBeGreaterThan(1);
-    expect(limits.at(-1)).toBeLessThanOrEqual(1000 - 90 * (limits.length - 1));
+    expect(limits.at(-1)).toBeLessThanOrEqual(10_000 - 90 * (limits.length - 1));
   } finally {
     spy.mockRestore();
   }
 });
+
+it.each([LIMITED[0]!, LIMITED[2]!])('%s: the read that times out is the one before the renewal of a refused sign-in', async (_name, args) => {
+  options = slowPowerShell(home.dir, cloudPreload, CAP_MS, 2);
+  const { output } = await run(...args(dir), '--timeout', '3000');
+  expect(output).toContain(RETRY);
+  expect(output).not.toMatch(/unity-mcp-cli login/);
+  expect(readLimits(output).length).toBeGreaterThan(0);
+}, 30_000);
+
+it('setup-skills with --token does not need the saved sign-in', async () => {
+  const { output } = await run('setup-skills', 'claude-code', dir, '--token', 'given');
+  expect(output).not.toContain(RETRY);
+  expect(got).toEqual(['Bearer given']);
+}, 30_000);

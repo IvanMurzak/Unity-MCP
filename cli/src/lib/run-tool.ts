@@ -92,6 +92,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
     // share one timeout.
     let bearer = token;
     let attemptedReactiveRefresh = false;
+    let signInReadTimedOut = false;
 
     for (;;) {
       // Mirror fetch's contract for an ALREADY-aborted signal (an external abort may land while
@@ -123,7 +124,10 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
           !attemptedReactiveRefresh
         ) {
           attemptedReactiveRefresh = true;
-          const fresh = await (opts.refreshCloudToken ?? refreshCloudAccessToken)({ readTimeoutMs: deadline - Date.now() });
+          const fresh = await (opts.refreshCloudToken ?? refreshCloudAccessToken)({
+            readTimeoutMs: deadline - Date.now(),
+            onReadTimeout: () => { signInReadTimedOut = true; },
+          });
           if (fresh) {
             bearer = fresh;
             continue;
@@ -135,6 +139,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
           httpStatus: response.status,
           data,
           message: response.statusText || `HTTP ${response.status}`,
+          ...(signInReadTimedOut ? { signInReadTimedOut } : {}),
         });
       }
 

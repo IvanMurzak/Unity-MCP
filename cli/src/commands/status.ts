@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
+import { SIGN_IN_READ_LIMIT_MS } from '../utils/sign-in-store.js';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
 import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, withoutToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
@@ -31,7 +32,7 @@ export const statusCommand = new Command('status')
   .option('--timeout <ms>', 'Probe timeout in milliseconds (default: 5000)', '5000')
   .option('--format <format>', FORMAT_OPTION_DESCRIPTION, 'text')
   .addHelpText('after', '\nExit codes: 0 ready for tool calls, 4 the account must accept the new Terms first, 6 the server refused the sign-in, 7 no editor is connected to the server, or it is not reachable or answers with an error, 18 the editor is blocked by a modal dialog (Windows, macOS, Linux).')
-  .action(async (positionalPath: string | undefined, options: StatusOptions) => {
+  .action(async (positionalPath: string | undefined, options: StatusOptions, command: Command) => {
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('status', parseFormat(options.format));
     const human = !out.machine;
@@ -41,7 +42,9 @@ export const statusCommand = new Command('status')
     }
 
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
-    const signIn = new TimedCloudSignIn(() => timeoutMs);
+    // The default is for a server's answer: too short for a PowerShell that starts slowly.
+    const signInMs = command.getOptionValueSource('timeout') === 'default' ? SIGN_IN_READ_LIMIT_MS : timeoutMs;
+    const signIn = new TimedCloudSignIn(() => signInMs, {}, timeoutMs);
     // The connection the tool commands use: it decides whose failure is reported when no server is ready.
     const conn = await resolveEditorConnection(projectPath, options, { readCloudToken: (report) => signIn.read(report) });
     requireSendableToken(out, conn.token);
