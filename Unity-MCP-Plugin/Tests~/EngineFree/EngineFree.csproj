@@ -61,6 +61,9 @@
   <ItemGroup>
     <!-- LinkXmlMerger: the pure-BCL merge step of the LinkExtractor build preprocessor. -->
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Utils\LinkXmlMerger.cs" Link="Source\LinkXmlMerger.cs" />
+    <!-- GitAttributesRepair: expands [attr] macro definitions in a nested project's .gitattributes
+         (issue #1066). Pure BCL file/path logic, no Unity API. -->
+    <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Editor\Scripts\Utils\GitAttributesRepair.cs" Link="Source\GitAttributesRepair.cs" />
     <Compile Include="..\..\Packages\com.ivanmurzak.unity.mcp\Runtime\Utils\McpDisable.cs" Link="Source\McpDisable.cs" />
     <!-- ── (a) NuGet resolver: pins + the asmdef generation gate (issue #957) ──────────────────────
          Pure BCL, no Unity API, no McpPlugin dependency. NuGetConfig is the single source of truth for
