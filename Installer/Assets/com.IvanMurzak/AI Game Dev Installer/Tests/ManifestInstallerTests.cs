@@ -7,9 +7,13 @@
 │  See the LICENSE file in the project root for more information.  │
 └──────────────────────────────────────────────────────────────────┘
 */
+#nullable enable
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using com.IvanMurzak.Unity.MCP.Installer.SimpleJSON;
 
 namespace com.IvanMurzak.Unity.MCP.Installer.Tests
 {
@@ -40,6 +44,43 @@ namespace com.IvanMurzak.Unity.MCP.Installer.Tests
                 return;
             foreach (var file in Directory.GetFiles(FilesCopyRoot, "*.json", SearchOption.TopDirectoryOnly))
                 File.Delete(file);
+        }
+
+        [TestCase("https://package.openupm.com")]
+        [TestCase("https://PACKAGE.OPENUPM.COM/")]
+        public void ReusesRegistryByUrl_RegardlessOfDisplayName(string url)
+        {
+            var path = Path.Combine(FilesCopyRoot, "registry.json");
+            File.WriteAllText(path, "{\"dependencies\":{},\"scopedRegistries\":[{\"name\":\"OpenUPM\",\"url\":\"" + url + "\",\"scopes\":[\"com.example\"]}]}");
+
+            Assert.IsTrue(Installer.AddScopedRegistryIfNeeded(path, Installer.Version));
+            var manifest = JSONNode.Parse(File.ReadAllText(path));
+            var registries = manifest[Installer.ScopedRegistries];
+            Assert.AreEqual(1, registries.Count);
+            Assert.AreEqual("OpenUPM", registries[0][Installer.Name].Value);
+            Assert.AreEqual(url, registries[0][Installer.Url].Value);
+            Assert.AreEqual(3, registries[0][Installer.Scopes].Count);
+            Assert.AreEqual("com.example", registries[0][Installer.Scopes][0].Value);
+            Assert.AreEqual("com.ivanmurzak", registries[0][Installer.Scopes][1].Value);
+            Assert.AreEqual("extensions.unity", registries[0][Installer.Scopes][2].Value);
+            Assert.AreEqual(Installer.Version, manifest[Installer.Dependencies][Installer.PackageId].Value);
+            var saved = File.ReadAllText(path);
+            Assert.IsTrue(Installer.AddScopedRegistryIfNeeded(path, Installer.Version));
+            Assert.AreEqual(saved, File.ReadAllText(path));
+        }
+
+        [TestCase("https://registry.example.invalid")]
+        [TestCase("https://package.openupm.com/private")]
+        [TestCase("http://package.openupm.com")]
+        public void RejectsNameConflict_WithoutWritingManifest(string url)
+        {
+            var path = Path.Combine(FilesCopyRoot, "registry.json");
+            var original = "{\"dependencies\":{},\"scopedRegistries\":[{\"name\":\"package.openupm.com\",\"url\":\"" + url + "\",\"scopes\":[\"com.example.private\"]}]}";
+            File.WriteAllText(path, original);
+            LogAssert.Expect(LogType.Error, $"Scoped registry '{Installer.RegistryName}' points to a different URL. Configure {Installer.RegistryUrl} before installing OpenUPM packages.");
+
+            Assert.IsFalse(Installer.AddScopedRegistryIfNeeded(path, Installer.Version));
+            Assert.AreEqual(original, File.ReadAllText(path));
         }
 
         [TestCaseSource(nameof(FixtureNames))]

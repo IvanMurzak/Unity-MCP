@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- The installer and extension panel identify OpenUPM registries by URL, preserving custom display names and rejecting
+  a conflicting registry name before changing the manifest.
 - RQL sets one item of an array of Unity objects that a property returns as a copy: `set bones[2] = ref(…)` on a
   `SkinnedMeshRenderer`, `capsuleColliders[0]` and `sphereColliders[0].first` on a `Cloth`. Before, it was refused with the
   advice to set the whole array (DEV-1194).

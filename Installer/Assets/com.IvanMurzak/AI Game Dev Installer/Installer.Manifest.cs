@@ -98,19 +98,23 @@ namespace com.IvanMurzak.Unity.MCP.Installer
             var scopedRegistries = manifestJson[ScopedRegistries];
             if (scopedRegistries == null)
             {
-                manifestJson[ScopedRegistries] = new JSONArray();
+                manifestJson[ScopedRegistries] = scopedRegistries = new JSONArray();
                 modified = true;
             }
 
-            // --- Add OpenUPM registry if needed
+            // Registry names are display labels; the URL determines where UPM fetches packages.
             var openUpmRegistry = scopedRegistries!.Linq
                 .Select(kvp => kvp.Value)
-                .Where(r => r.Linq
-                    .Any(p => p.Key == Name && p.Value == RegistryName))
+                .Where(r => string.Equals(r[Url]?.Value?.TrimEnd('/'), RegistryUrl, System.StringComparison.OrdinalIgnoreCase))
                 .FirstOrDefault();
 
             if (openUpmRegistry == null)
             {
+                if (scopedRegistries.Linq.Any(kvp => kvp.Value[Name] == RegistryName))
+                {
+                    Debug.LogError($"Scoped registry '{RegistryName}' points to a different URL. Configure {RegistryUrl} before installing OpenUPM packages.");
+                    return false;
+                }
                 scopedRegistries.Add(openUpmRegistry = new JSONObject
                 {
                     [Name] = RegistryName,

@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — reuse OpenUPM registries by URL
+
+Package installation reuses an existing OpenUPM registry even when its display name differs. A default registry name
+pointing to another server is reported as a conflict without changing the manifest, rather than routing packages there.
+
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
