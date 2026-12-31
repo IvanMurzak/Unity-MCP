@@ -45,6 +45,12 @@ export interface CloudCredentialProviderOptions {
   onReadTimeout?: () => void;
 }
 
+/** What a caller that only reads the sign-in may ask to be told. */
+export type ReadReport = Pick<CloudCredentialProviderOptions, 'onReadTimeout'>;
+
+/** The renewals sent by this process. */
+let sends = 0;
+
 /**
  * Build a `MachineCredentialProvider` wired the way this CLI consumes it:
  * `HttpTokenRefresher` against the AS root, and `unity-mcp-cli` as the component-default client
@@ -57,7 +63,10 @@ export function createCloudCredentialProvider(
   const store = options.store ?? new MachineCredentialStore();
   const refresher = new HttpTokenRefresher({
     defaultServerBaseUrl: options.serverBaseUrl ?? CLOUD_SERVER_BASE_URL,
-    ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    fetchImpl: (...request) => {
+      sends++;
+      return (options.fetchImpl ?? fetch)(...request);
+    },
   });
   return new MachineCredentialProvider(store, refresher, {
     ...(lock ? { lock } : {}), // default: cli-core's, which waits up to 75 s
@@ -105,6 +114,14 @@ export function limitSignInWait(timeoutMs: number): void {
 
 function readTimeoutOf(options: CloudCredentialProviderOptions | undefined): number {
   return Math.max(0, Math.min(readLimitMs, options?.readTimeoutMs ?? readLimitMs));
+}
+
+/** The time a read may take now, when all reads of one call share the limit. */
+function sharedReadLimit(options: CloudCredentialProviderOptions | undefined): () => number {
+  const sent = sends;
+  const deadline = Date.now() + readTimeoutOf(options);
+  // The whole limit again after a renewal, which may have ended after the deadline.
+  return () => (sends > sent ? readTimeoutOf(options) : Math.max(0, deadline - Date.now()));
 }
 
 /** The default provider's lock. After it gave up once it is only tried, not waited for, until it is free again. */
@@ -159,9 +176,9 @@ function resolveProvider(options?: CloudCredentialProviderOptions): MachineCrede
  * `token`, when the cloud issued the sign-in: one of another server is not for ai-game.dev. Asked after the token was read,
  * as another tool may have replaced the sign-in since the command started.
  */
-async function ownToken(provider: MachineCredentialProvider, options: CloudCredentialProviderOptions | undefined, token: string | undefined): Promise<string | undefined> {
+async function ownToken(provider: MachineCredentialProvider, options: CloudCredentialProviderOptions | undefined, timeoutMs: number, token: string | undefined): Promise<string | undefined> {
   const cloud = options?.serverBaseUrl ?? CLOUD_SERVER_BASE_URL;
-  const state = await provider.store.readStateAsync({ timeoutMs: readTimeoutOf(options) });
+  const state = await provider.store.readStateAsync({ timeoutMs });
   if (state.status === 'unreadable') throw new MachineCredentialStoreUnreadableError(state.reason, state.cause, state.codecFailure);
   const issuer = (state.status === 'ok' && state.credentials.serverTarget?.trim()) || cloud;
   try {
@@ -190,8 +207,10 @@ export async function readCloudAccessToken(
   options?: CloudCredentialProviderOptions,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
+  const readLimit = sharedReadLimit(options);
   try {
-    return await ownToken(provider, options, await held(provider, () => provider.getAccessToken({ family: 'plugin', readTimeoutMs: readTimeoutOf(options) })));
+    const token = await held(provider, () => provider.getAccessToken({ family: 'plugin', readTimeoutMs: readLimit() }));
+    return await ownToken(provider, options, readLimit(), token);
   } catch (err) {
     return degradeToSignedOut(err, 'read', options);
   }
@@ -207,9 +226,10 @@ export async function refreshCloudAccessToken(
   options?: CloudCredentialProviderOptions,
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
+  const readLimit = sharedReadLimit(options);
   try {
-    const document = await held(provider, () => provider.refresh({ family: 'plugin', readTimeoutMs: readTimeoutOf(options) }));
-    return await ownToken(provider, options, document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
+    const document = await held(provider, () => provider.refresh({ family: 'plugin', readTimeoutMs: readLimit() }));
+    return await ownToken(provider, options, readLimit(), document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
   } catch (err) {
     return degradeToSignedOut(err, 'refresh', options);
   }

@@ -6,7 +6,8 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { readCloudAccessToken } from '../src/utils/cloud-credentials.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { CLI_PATH } from './helpers/cli.js';
 import { readLimits, slowPowerShell } from './helpers/slow-powershell.js';
@@ -95,3 +96,20 @@ it('login does not claim to be signed in, and starts no new sign-in', async () =
   expect(output).not.toMatch(/Already signed in|Server|blocking read/);
   expect(got).toEqual([]);
 }, 30_000);
+
+it('the reads of one call share its limit', async () => {
+  const limits: number[] = [];
+  const real = MachineCredentialStore.prototype.readStateAsync;
+  const spy = vi.spyOn(MachineCredentialStore.prototype, 'readStateAsync').mockImplementation(async function (this: MachineCredentialStore, options) {
+    limits.push(options!.timeoutMs!);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return real.call(this, options);
+  });
+  try {
+    expect(await readCloudAccessToken({ store, readTimeoutMs: 1000 })).toBe('tok-stale');
+    expect(limits.length).toBeGreaterThan(1);
+    expect(limits.at(-1)).toBeLessThanOrEqual(1000 - 90 * (limits.length - 1));
+  } finally {
+    spy.mockRestore();
+  }
+});

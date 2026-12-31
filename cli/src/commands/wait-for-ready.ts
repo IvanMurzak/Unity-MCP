@@ -3,8 +3,9 @@ import { waitForReady } from '@baizor/gamedev-cli-core';
 import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { resolveAndValidateProjectPath, resolveEditorConnection, type ResolveConnectionDeps } from '../utils/connection.js';
+import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
 import { describeProbeFailure, localTarget, probe, probeAndRenew, probeServerData, probeTargets, requireSendableToken, type ProbeFailure, type ProbeResult, type ProbeTarget } from '../utils/probe.js';
+import type { ReadReport } from '../utils/cloud-credentials.js';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess } from '../utils/unity-process.js';
 import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
@@ -49,7 +50,7 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     const remainingMs = () => Math.max(0, deadline - Date.now());
     // The wait for the store's lock is short, as a probe: a round asks ai-game.dev only after this.
     const signIn = new TimedCloudSignIn(remainingMs, {}, MAX_PROBE_TIMEOUT_MS);
-    const readCloudToken: ResolveConnectionDeps['readCloudToken'] = (report) => signIn.read(report);
+    const readCloudToken = (report: ReadReport) => signIn.read(report);
     // The process scan for a user's editor is slow and changes only the message: it waits for the timeout.
     const connect = async () => {
       const conn = await resolveEditorConnection(projectPath, options, { readCloudToken, userEditorOpen: () => false });

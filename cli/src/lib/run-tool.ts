@@ -123,7 +123,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
           !attemptedReactiveRefresh
         ) {
           attemptedReactiveRefresh = true;
-          const fresh = await (opts.refreshCloudToken ?? (() => refreshCloudAccessToken({ readTimeoutMs: deadline - Date.now() })))();
+          const fresh = await (opts.refreshCloudToken ?? refreshCloudAccessToken)({ readTimeoutMs: deadline - Date.now() });
           if (fresh) {
             bearer = fresh;
             continue;

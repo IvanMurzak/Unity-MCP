@@ -5,10 +5,9 @@ import {
   readCloudAccessToken,
   refreshCloudAccessToken,
   type CloudCredentialProviderOptions,
+  type ReadReport,
 } from './cloud-credentials.js';
 import { renewalSignals } from './signal-hold.js';
-
-type ReadReport = Pick<CloudCredentialProviderOptions, 'onReadTimeout'>;
 
 /**
  * The machine's ai-game.dev sign-in for a command with a time limit (`status`, `wait-for-ready`), one instance per run.

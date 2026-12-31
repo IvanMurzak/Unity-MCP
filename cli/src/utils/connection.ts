@@ -3,7 +3,7 @@ import * as path from 'path';
 import { verbose } from './ui.js';
 import { generatePortFromDirectory } from './port.js';
 import { readConfig, resolveConnectionFromConfig, isCloudMode, CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE } from './config.js';
-import { readCloudAccessToken, type CloudCredentialProviderOptions } from './cloud-credentials.js';
+import { readCloudAccessToken, type ReadReport } from './cloud-credentials.js';
 import { SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from './sign-in-store.js';
 import * as ui from './ui.js';
 import { findUnityProcess, isBatchJob } from './unity-process.js';
@@ -83,7 +83,7 @@ export interface ResolveConnectionDeps {
    * `MachineCredentialProvider` (proactive refresh under the cross-process lock, never a raw
    * on-disk read). Tests inject a deterministic value.
    */
-  readCloudToken?: (report: Pick<CloudCredentialProviderOptions, 'onReadTimeout'>) => Promise<string | undefined> | string | undefined;
+  readCloudToken?: (report: ReadReport) => Promise<string | undefined> | string | undefined;
   /** Whether an editor the CLI did not start has the project open (`resolveEditorConnection`). */
   userEditorOpen?: (projectPath: string) => boolean;
   /**

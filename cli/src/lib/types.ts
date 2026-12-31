@@ -839,7 +839,7 @@ export interface RunToolOptions {
    * with the original 401). Defaults to cli-core's `MachineCredentialProvider.refresh`. Never
    * consulted for an explicit `token` / `url` override.
    */
-  refreshCloudToken?: () => Promise<string | undefined> | string | undefined;
+  refreshCloudToken?: (limit: { readTimeoutMs: number }) => Promise<string | undefined> | string | undefined;
   /**
    * Set when `url` + `token` were resolved by the caller from the shared machine store (Cloud mode): a 401 then
    * refreshes that credential once, as when the lib resolves the connection itself.

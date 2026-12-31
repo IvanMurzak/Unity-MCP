@@ -32,7 +32,7 @@ export async function invokeCSharpExec(
   state: CSharpExecToolState = {},
 ): Promise<RunToolResult> {
   const options = given.tokenFromCloudStore
-    ? { ...given, token: state.token ?? given.token, refreshCloudToken: async () => (state.token = await refreshCloudAccessToken()) }
+    ? { ...given, token: state.token ?? given.token, refreshCloudToken: async (limit: { readTimeoutMs: number }) => (state.token = await refreshCloudAccessToken(limit)) }
     : given;
   const toolName = state.toolName ?? CSHARP_EXEC_TOOL;
   const result = await invoke({ ...options, toolName });
