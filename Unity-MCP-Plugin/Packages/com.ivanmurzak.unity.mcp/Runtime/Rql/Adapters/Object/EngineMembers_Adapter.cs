@@ -60,14 +60,17 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             ["UnityEngine.AI.NavMeshAgent"] = new[] { "remainingDistance", "isStopped" }, // errors off the NavMesh
         };
 
+        private const string UvCost = "x and y only; setting them drops a third and fourth coordinate";
+
         /// <summary>
         /// Types whose arrays must not be assigned back after a change of one element, and what setting such an array whole costs
-        /// (the schema shows it, and the refusal's hint does).
+        /// (the member's description: the schema shows it, and so does the refusal's hint with an RQL newer than 0.7.0).
         /// </summary>
         private static readonly Dictionary<string, Dictionary<string, string>> LossySetters = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
         {
             ["UnityEngine.Mesh"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
+                ["uv"] = UvCost, ["uv2"] = UvCost, ["uv3"] = UvCost, ["uv4"] = UvCost, ["uv5"] = UvCost, ["uv6"] = UvCost, ["uv7"] = UvCost, ["uv8"] = UvCost,
                 ["triangles"] = "of all submeshes; setting them merges the submeshes into one",
                 ["boneWeights"] = "at most 4 per vertex; setting them drops the others",
                 ["colors32"] = "8 bits per channel; setting them drops the precision of finer colors",
@@ -77,12 +80,6 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
                 ["points"] = "of the first path; setting them removes the other paths",
             },
         };
-
-        static EngineMembers_Adapter()
-        {
-            foreach (var uv in new[] { "uv", "uv2", "uv3", "uv4", "uv5", "uv6", "uv7", "uv8" })
-                LossySetters["UnityEngine.Mesh"][uv] = "x and y only; setting them drops a third and fourth coordinate";
-        }
 
         public override void ConfigureMembers(MemberTable members)
         {
