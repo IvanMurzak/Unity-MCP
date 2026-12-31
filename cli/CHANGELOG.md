@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — do not start a renewal after its send deadline
+
+`status` and `wait-for-ready` recheck the renewal deadline immediately before the first HTTP request, including after
+slow credential-store reads. A request deferred before sending can be tried again later. Renewals already sent, and
+their safe retry, still finish and save the rotated credential after the timeout or shutdown begins.
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
