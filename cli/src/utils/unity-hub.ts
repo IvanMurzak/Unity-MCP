@@ -9,6 +9,7 @@ import type { Spinner } from 'yocto-spinner';
 import { killProcessTree } from '@baizor/gamedev-cli-core';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
+import { compareUnityVersions } from './unity-version.js';
 
 export interface AvailableRelease {
   version: string;
@@ -403,34 +404,6 @@ export async function listInstalledEditors(hubPath: string): Promise<InstalledEd
     verbose(`listInstalledEditors failed after ${Date.now() - startedAt}ms`);
     return [];
   }
-}
-
-/**
- * Parse a Unity version string into comparable numeric parts.
- * Handles formats like "2022.3.62f1", "6000.3.1f1", "2019.4.40f1".
- */
-function parseUnityVersion(version: string): number[] {
-  // Split on dots and letter boundaries: "2022.3.62f1" -> [2022, 3, 62, 1]
-  return version.split(/[.\-]/).flatMap(part => {
-    const sub = part.match(/^(\d+)([a-zA-Z]+)(\d+)$/);
-    if (sub) return [parseInt(sub[1], 10), parseInt(sub[3], 10)];
-    const num = parseInt(part, 10);
-    return isNaN(num) ? [] : [num];
-  });
-}
-
-/**
- * Compare two Unity version strings. Returns positive if a > b, negative if a < b, 0 if equal.
- */
-function compareUnityVersions(a: string, b: string): number {
-  const partsA = parseUnityVersion(a);
-  const partsB = parseUnityVersion(b);
-  const len = Math.max(partsA.length, partsB.length);
-  for (let i = 0; i < len; i++) {
-    const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
 }
 
 /**

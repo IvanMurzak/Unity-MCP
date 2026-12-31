@@ -5,48 +5,7 @@ import { homedir, platform } from 'os';
 import { findUnityHub, ensureUnityHub, listInstalledEditors, type InstalledEditor } from './unity-hub.js';
 import { readCachedEditorPath, writeCachedEditorPath } from './editor-cache.js';
 import { verbose } from './ui.js';
-
-/**
- * Compare two Unity version strings with numeric-aware sorting.
- * Parses components like "2022.3.62f3" into [2022, 3, 62, "f", 3].
- * Returns negative if a < b, positive if a > b, 0 if equal.
- */
-function compareUnityVersions(a: string, b: string): number {
-  const parseVersion = (v: string): (number | string)[] => {
-    const parts: (number | string)[] = [];
-    for (const segment of v.split(/([.\-])/)) {
-      // Split each segment further into numeric and alpha tokens
-      const tokens = segment.match(/(\d+|[a-zA-Z]+)/g);
-      if (tokens) {
-        for (const token of tokens) {
-          const num = parseInt(token, 10);
-          parts.push(isNaN(num) ? token : num);
-        }
-      }
-    }
-    return parts;
-  };
-
-  const aParts = parseVersion(a);
-  const bParts = parseVersion(b);
-  const len = Math.max(aParts.length, bParts.length);
-
-  for (let i = 0; i < len; i++) {
-    const ap = aParts[i];
-    const bp = bParts[i];
-    if (ap === undefined && bp === undefined) return 0;
-    if (ap === undefined) return -1;
-    if (bp === undefined) return 1;
-
-    if (typeof ap === 'number' && typeof bp === 'number') {
-      if (ap !== bp) return ap - bp;
-    } else {
-      const cmp = String(ap).localeCompare(String(bp));
-      if (cmp !== 0) return cmp;
-    }
-  }
-  return 0;
-}
+import { compareUnityVersions } from './unity-version.js';
 
 /**
  * Read the Unity editor version from a project's ProjectSettings/ProjectVersion.txt.

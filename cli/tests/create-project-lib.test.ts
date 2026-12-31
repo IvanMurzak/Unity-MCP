@@ -224,6 +224,44 @@ describe('createProject — editor resolution', () => {
     ]);
   });
 
+  it.each([
+    ['6000.3.0b10', '6000.3.0f1'],
+    ['6000.3.0a12', '6000.3.0b1'],
+    ['2022.3.0f10', '2022.3.0p1'],
+    ['6000.3.0f10', '6000.4.0a1'],
+  ])('selects %s < %s consistently from local discovery and the Hub', async (older, newer) => {
+    for (const local of [true, false]) {
+      for (const versions of [[older, newer], [newer, older]]) {
+        const editors = versions.map(version => ({ version, path: `/editors/${version}` }));
+        const runEditor = vi.fn(async () => {});
+        const result = await createProject(makeOptions({
+          listLocalEditorsImpl: () => local ? editors : [],
+          listEditorsImpl: () => editors,
+          runEditorImpl: runEditor,
+        }));
+
+        expect(result.kind).toBe('success');
+        if (result.kind !== 'success') throw new Error('expected success kind');
+        expect(result.editorVersion).toBe(newer);
+        expect(runEditor).toHaveBeenCalledWith(
+          `/editors/${newer}/Editor/Unity.exe`, path.resolve('some/new-project'), expect.any(Number),
+        );
+      }
+    }
+  });
+
+  it('honors an explicitly requested beta when a final release is also installed', async () => {
+    const result = await createProject(makeOptions({
+      editorVersion: '6000.3.0b10',
+      listLocalEditorsImpl: () => ['6000.3.0b10', '6000.3.0f1'].map(version => ({
+        version, path: `/editors/${version}`,
+      })),
+    }));
+    expect(result.kind).toBe('success');
+    if (result.kind !== 'success') throw new Error('expected success kind');
+    expect(result.editorVersion).toBe('6000.3.0b10');
+  });
+
   it('fails when the editor executable cannot be resolved', async () => {
     const result = await createProject(
       makeOptions({ resolveEditorExecutableImpl: () => null }),
