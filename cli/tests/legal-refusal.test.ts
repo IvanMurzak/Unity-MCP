@@ -1,5 +1,5 @@
 // The account must accept the new Terms (HTTP 451, LEGAL_ACCEPTANCE_REQUIRED): each command prints the server's text and
-// exits 4, without a renewal of the sign-in, a wait or a new editor. Passes with a cli-core that knows the code or not.
+// exits 4, without a renewal of the sign-in, a wait or a new editor.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
@@ -7,9 +7,8 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { failureHint } from '../src/commands/run-tool-builder.js';
+import { classifyToolFailure, failureHint } from '../src/commands/run-tool-builder.js';
 import { listTools } from '../src/lib/list-tools.js';
-import { classifyToolFailure } from '../src/utils/legal-refusal.js';
 import { MachineCredentialStore } from '../src/utils/machine-credentials.js';
 import { CLI_PATH } from './helpers/cli.js';
 import { createTempHome, type TempHome } from './helpers/temp-home.js';

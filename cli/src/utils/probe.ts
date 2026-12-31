@@ -5,6 +5,7 @@ import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import { LEGAL_REFUSAL, isLegalRefusal } from './legal-refusal.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from './sign-in-store.js';
 import { isSendable, localToken, refusedHint, type ConnectionOptions, type EditorConnection } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
@@ -37,6 +38,8 @@ export interface ProbeFailure {
   httpStatus?: number;
   /** The server's own error text, when it sent one. */
   serverText?: string;
+  /** The saved sign-in could not be read in time to renew it: retry, do not sign in again. */
+  signInReadTimedOut?: boolean;
 }
 
 export type ProbeResult = ProbeSuccess | ProbeFailure;
@@ -137,7 +140,7 @@ export async function probeAndRenew(
   const result = await probe(target, timeoutMs);
   if (result.ok || result.httpStatus !== 401 || !conn.tokenFromCloudStore || target.url !== conn.url) return result;
   const token = await signIn.renew();
-  if (!token) return result;
+  if (!token) return signIn.renewReadTimedOut ? { ...result, signInReadTimedOut: true } : result;
   target.token = token;
   return probe(target, timeoutMs);
 }
@@ -252,7 +255,9 @@ export function describeProbeFailure(
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
         + (conn.signInRequired
           ?? (conn.tokenFromCloudStore && httpStatus === 401
-            ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
+            ? failure.signInReadTimedOut
+              ? SIGN_IN_READ_TIMEOUT_MESSAGE
+              : 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
             : conn.tokenWithheld
             ? refusedHint({ ...conn, url: baseUrl })
             : baseUrl === CLOUD_SERVER_URL

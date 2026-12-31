@@ -11,7 +11,6 @@ import { EXIT_CODES } from '@baizor/gamedev-cli-core';
 import { runCliAsync } from './helpers/cli.js';
 import { closedPort } from './helpers/closed-port.js';
 import { writeCliSkills } from '../src/lib/setup-skills.js';
-import { LEGAL_REFUSAL } from '../src/utils/legal-refusal.js';
 import { buildGuideFiles, buildInstallGuide, EXIT_CODE_ACTIONS } from '../src/lib/skill-guides.js';
 import { RQL_LANGUAGE, RQL_RECIPES } from '../src/lib/cli-guide.js';
 
@@ -36,8 +35,7 @@ describe('the unity-mcp-cli skill', () => {
   });
 
   it('advises on every failing exit code of the shared contract', () => {
-    // 4 is in the contract from the cli-core release after 0.14.0.
-    const failing = [...new Set<number>([LEGAL_REFUSAL.exitCode, ...EXIT_CODES.map((e) => e.code)])].filter((c) => c > 1).sort((a, b) => a - b);
+    const failing = EXIT_CODES.map((e) => e.code as number).filter((c) => c > 1).sort((a, b) => a - b);
     expect(Object.keys(EXIT_CODE_ACTIONS).map(Number)).toEqual(failing);
     for (const code of failing) expect(skillMd().split('\n').find((l) => l.startsWith('Exit codes: '))).toContain(` ${code} `);
   });

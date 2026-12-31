@@ -37,7 +37,8 @@ const FORBIDDEN_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
   { name: 'store directory literal (.ai-game-dev)', pattern: /\.ai-game-dev/ },
   {
     name: 'DPAPI plumbing (belongs to cli-core only)',
-    pattern: /CryptProtectData|CryptUnprotectData|ProtectedData|DPAPI/i,
+    // `AIGD_DPAPI_POWERSHELL` is the user's setting, named in an error message.
+    pattern: /CryptProtectData|CryptUnprotectData|ProtectedData|DPAPI(?!_POWERSHELL\b)/i,
   },
   {
     name: 'raw store token read (read()?.accessToken — the pre-d2 defect)',

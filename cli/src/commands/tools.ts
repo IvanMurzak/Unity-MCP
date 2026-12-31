@@ -1,11 +1,11 @@
 import { Command } from 'commander';
-import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
+import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { requireSendableToken, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { LEGAL_REFUSAL, classifyToolFailure } from '../utils/legal-refusal.js';
+import { LEGAL_REFUSAL } from '../utils/legal-refusal.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
 import { behaviourLabel, describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';

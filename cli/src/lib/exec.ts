@@ -4,7 +4,7 @@
 import type { EditorSessionErrorReason, EnsureSource, WaitedEditorSource } from '@baizor/gamedev-cli-core';
 import type { UnitySessionOptions } from './editor-session.js';
 import { ensureEditor, type EnsureEditorSession } from './ensure-editor.js';
-import { refreshCloudAccessToken } from '../utils/cloud-credentials.js';
+import { refreshCloudAccessToken, type CloudCredentialProviderOptions } from '../utils/cloud-credentials.js';
 import type { ServerCredential } from '../utils/connection.js';
 import { runTool } from './run-tool.js';
 import type { RunToolFailure, RunToolOptions, RunToolResult } from './types.js';
@@ -32,7 +32,7 @@ export async function invokeCSharpExec(
   state: CSharpExecToolState = {},
 ): Promise<RunToolResult> {
   const options = given.tokenFromCloudStore
-    ? { ...given, token: state.token ?? given.token, refreshCloudToken: async () => (state.token = await refreshCloudAccessToken()) }
+    ? { ...given, token: state.token ?? given.token, refreshCloudToken: async (limit: CloudCredentialProviderOptions) => (state.token = await refreshCloudAccessToken(limit)) }
     : given;
   const toolName = state.toolName ?? CSHARP_EXEC_TOOL;
   const result = await invoke({ ...options, toolName });

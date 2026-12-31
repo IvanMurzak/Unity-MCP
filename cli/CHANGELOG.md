@@ -9,6 +9,13 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
+
+- Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
+  then says that the sign-in could not be read in time and to retry, no longer to sign in again. `login` says so too, instead of
+  "Already signed in" (DEV-1242).
+- When a sign-in cannot be saved, the message names the one reason and what to do about it, not three possible ones (DEV-1044).
+
 ## [2.4.1] - 2026-12-30
 
 ### Changed — the rest of exit code 4

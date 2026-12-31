@@ -5,6 +5,8 @@ import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { requireSendableToken, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { limitSignInWait } from '../utils/cloud-credentials.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { LEGAL_REFUSAL } from '../utils/legal-refusal.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { formatCompilerMessage } from '../utils/compiler-messages.js';
@@ -45,6 +47,7 @@ export const compileCommand = new Command('compile')
     if (timeoutSeconds === 0) out.fail(ExitCode.Usage, { code: 'USAGE', message: '--timeout must be greater than 0' });
     const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
+    limitSignInWait(timeoutSeconds * 1000);
     const conn = await resolveEditorConnection(projectPath, options);
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
     requireSendableToken(out, conn.token);
@@ -81,7 +84,8 @@ export const compileCommand = new Command('compile')
           : { exitCode: ExitCode.CommandFailed, code: 'TOOL_FAILED' };
       await failIfAwaitingInput(out, projectPath, exitCode, data ?? {});
       const hint = refusal?.code === 'NOT_AUTHENTICATED'
-        ? refusedHint(conn, result.toolFailure!.endpoint) : undefined;
+        ? result.toolFailure!.signInReadTimedOut ? SIGN_IN_READ_TIMEOUT_MESSAGE : refusedHint(conn, result.toolFailure!.endpoint)
+        : undefined;
       out.fail(exitCode, { code, message: hint ? `${result.message}. ${hint}` : result.message }, data);
     }
 
