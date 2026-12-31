@@ -84,7 +84,7 @@ export interface EnsureEditorOptions {
 
 export interface EnsureEditorReady {
   kind: 'ready';
-  /** The server URL that answered. */
+  /** The server URL that answered. No editor runs when that is the remote server's 451 (new Terms to accept): the call reports it. */
   baseUrl: string;
   /** How the editor was obtained: `started` when this call launched it. */
   source: EnsureSource | undefined;
@@ -126,6 +126,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
     session = factory({
       projectPath: options.projectPath,
       urls: options.probeUrls,
+      callFollows: true,
       token: options.token,
       ...(options.credentialFor ? { credentialFor: options.credentialFor } : {}),
       ...(serverUrl !== undefined ? { serverUrl } : {}),

@@ -3,8 +3,9 @@ import { DEFAULT_SESSION_READY_TIMEOUT_MS, classifyToolFailure } from '@baizor/g
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
-import { requireSendableToken } from '../utils/probe.js';
+import { requireSendableToken, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { LEGAL_REFUSAL } from '../utils/legal-refusal.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor } from '../lib/ensure-editor.js';
 import { behaviourLabel, describeInputs, listTools, readToolCache, summary, writeToolCache, type ToolCatalog, type ToolInfo } from '../lib/list-tools.js';
@@ -132,11 +133,12 @@ export const toolsCommand = new Command('tools')
         if (options.once) await closeIfStarted();
         const hint = refusedHint(conn, baseUrl);
         const message = listed.kind === 'success' ? ''
-          : hint && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${hint}` : listed.message;
+          : hint && classifyToolFailure(listed.failure).code === 'NOT_AUTHENTICATED' ? `${listed.message}. ${hint}` : withoutToken(listed.message, credentialFor(baseUrl).token);
         if (listed.kind === 'success') {
           catalog = listed.catalog;
           writeToolCache(projectPath, catalog);
-        } else if (!cached) {
+        } else if (!cached || classifyToolFailure(listed.failure).code === LEGAL_REFUSAL.code) {
+          // A saved list does not hide that the account must accept the new Terms: every tool call would be refused.
           spinner?.stop();
           // The shared table, as run-tool: 401 → NOT_AUTHENTICATED, 503 → BUSY, no answer → UNREACHABLE, ...
           const failed = classifyToolFailure(listed.failure);

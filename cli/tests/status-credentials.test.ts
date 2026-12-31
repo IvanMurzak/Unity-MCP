@@ -4,6 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MachineCredentialLock } from '@baizor/gamedev-cli-core';
 import { spawn } from 'child_process';
+import { randomUUID } from 'crypto';
+import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import http from 'http';
 import type { AddressInfo } from 'net';
@@ -32,12 +34,21 @@ const GIVEN = `${SECRET}given`;
 const realFetch = globalThis.fetch;
 const NO_PTY = ptyUnavailable();
 
-/** A server that records the token of every ping (`none` without one) and is ready for `accepts`. */
+/** The header the preload adds to every request of a test's CLI processes; its value is new for each test. */
+const MARKER = 'x-test-marker';
+let marker: string;
+
+/**
+ * A server that records the token of every ping (`none` without one) and is ready for `accepts`.
+ * It hangs up on a request without this test's marker, as a closed port would: the local server listens on a port derived
+ * from a random folder, and another process (a test that runs in parallel) may ask the same port for its own project.
+ */
 class Fake {
   got: string[] = [];
   accepts: string | undefined;
   refusal = 401;
-  readonly server = http.createServer((req, res) => {
+  /** The `request` events of this test only: listen here, not on `server`. */
+  readonly requests = new EventEmitter<{ request: [http.IncomingMessage, http.ServerResponse] }>().on('request', (req, res) => {
     req.resume();
     req.on('end', () => {
       const token = req.headers.authorization?.replace('Bearer ', '') ?? 'none';
@@ -46,6 +57,10 @@ class Fake {
       res.writeHead(ok ? 200 : this.refusal);
       res.end(ok ? PONG : this.refusal === 503 ? NO_EDITOR : '');
     });
+  });
+  readonly server = http.createServer((req, res) => {
+    if (req.headers[MARKER] === marker) this.requests.emit('request', req, res);
+    else req.socket.destroy();
   });
   url = '';
   async listen(port = 0): Promise<this> {
@@ -70,11 +85,26 @@ let renewDelayMs: number;
 let renewStatus: number;
 let env: NodeJS.ProcessEnv;
 
+/** A temporary home whose project has a free local port, with the local server on it. */
+async function createHomeWithLocalServer(): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    home = createTempHome();
+    dir = path.join(home.dir, 'Game');
+    try {
+      local = await new Fake().listen(generatePortFromDirectory(dir));
+      return;
+    } catch (error) {
+      home.dispose();
+      if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' || attempt === 5) throw error;
+    }
+  }
+}
+
 beforeEach(async () => {
-  home = createTempHome();
-  dir = path.join(home.dir, 'Game');
+  marker = randomUUID();
+  await createHomeWithLocalServer();
   fs.mkdirSync(path.join(dir, 'Assets'), { recursive: true });
-  [cloud, remote, local] = await Promise.all([new Fake().listen(), new Fake().listen(), new Fake().listen(generatePortFromDirectory(dir))]);
+  [cloud, remote] = await Promise.all([new Fake().listen(), new Fake().listen()]);
   local.refusal = 503;
   cloud.accepts = FRESH;
   presented = [];
@@ -100,7 +130,12 @@ beforeEach(async () => {
   store = new MachineCredentialStore(path.join(home.dir, '.ai-game-dev'));
   const preload = path.join(home.dir, 'preload.mjs');
   fs.writeFileSync(preload, `import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';
-    const real = globalThis.fetch;
+    const send = globalThis.fetch;
+    const real = (url, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set('${MARKER}', '${marker}');
+      return send(url, { ...init, headers });
+    };
     const map = [['https://ai-game.dev/oauth', '${authUrl}/oauth'], ['https://ai-game.dev', '${cloud.url}'], ['${REMOTE}', '${remote.url}']];
     globalThis.fetch = (url, init) => {
       const to = map.find(([from]) => String(url).startsWith(from + '/'));
@@ -160,6 +195,17 @@ async function run(args: string[], extra: NodeJS.ProcessEnv = {}, format = 'json
 const status = (args: string[] = [], extra?: NodeJS.ProcessEnv) => run(['status', dir, ...args], extra);
 const wait = (args: string[] = [], extra?: NodeJS.ProcessEnv) => run(['wait-for-ready', dir, '--interval', '300', ...args], extra);
 const once = (fake: Fake): string[] => [...new Set(fake.got)];
+
+describe('the fake servers', () => {
+  it('ignore the requests of other processes', async () => {
+    configure({ connectionMode: 'Custom', token: LOCAL });
+    await expect(realFetch(local.url)).rejects.toThrow('fetch failed');
+    await expect(realFetch(local.url, { headers: { [MARKER]: randomUUID(), authorization: `Bearer ${GIVEN}` } })).rejects.toThrow('fetch failed');
+    expect(local.got).toEqual([]);
+    await status();
+    expect(once(local)).toEqual([LOCAL]);
+  });
+});
 
 describe('which token goes to which server', () => {
   type Case = [name: string, config: object | null, args: string[], got: { local: string[]; cloud?: string[]; remote?: string[] }];
@@ -259,8 +305,8 @@ describe('which token goes to which server', () => {
 
   it('--verbose shows no echoed token that JSON escapes', async () => {
     configure({ connectionMode: 'Custom', token: `${LOCAL}"\\q` });
-    local.server.removeAllListeners('request');
-    local.server.on('request', (req, res) => { req.resume(); res.end(JSON.stringify({ status: 'success', echo: req.headers.authorization })); });
+    local.requests.removeAllListeners('request');
+    local.requests.on('request', (req, res) => { req.resume(); res.end(JSON.stringify({ status: 'success', echo: req.headers.authorization })); });
     const { exitCode, output } = await status(['--verbose']);
     expect(exitCode).toBe(0);
     expect(output).toContain('"echo":"Bearer ***"');
@@ -268,8 +314,8 @@ describe('which token goes to which server', () => {
 
   it.each(['json', 'text'])('a server that echoes the token: it is not shown (%s)', async (format) => {
     configure({ connectionMode: 'Custom', token: LOCAL });
-    local.server.removeAllListeners('request');
-    local.server.on('request', (req, res) => { req.resume(); res.writeHead(401); res.end(JSON.stringify({ error: `bad ${req.headers.authorization}` })); });
+    local.requests.removeAllListeners('request');
+    local.requests.on('request', (req, res) => { req.resume(); res.writeHead(401); res.end(JSON.stringify({ error: `bad ${req.headers.authorization}` })); });
     // `run` checks that no output contains a token.
     const result = format === 'json' ? await status(['--verbose']) : await run(['status', dir, '--verbose'], {}, 'text');
     expect(result.output).toContain('bad Bearer ***');
@@ -454,7 +500,7 @@ describe('renewing a refused stored sign-in', () => {
     cloud.accepts = undefined;
     cloud.refusal = 503;
     const stale = (req: http.IncomingMessage) => { cloud.refusal = req.headers.authorization === `Bearer ${STALE}` ? 401 : 503; };
-    cloud.server.prependListener('request', stale);
+    cloud.requests.prependListener('request', stale);
     const { exitCode, envelope } = await wait(['--timeout', '2000']);
     expect(exitCode).toBe(14);
     expect(envelope.errors[0].message).toContain('no Unity Editor is connected');
@@ -492,8 +538,8 @@ describe('renewing a refused stored sign-in', () => {
     signIn();
     renewDelayMs = 1500;
     // The local answer comes after the renewal was sent and long before it is done.
-    local.server.removeAllListeners('request');
-    local.server.on('request', (req, res) => { req.resume(); setTimeout(() => res.end(PONG), 500); });
+    local.requests.removeAllListeners('request');
+    local.requests.on('request', (req, res) => { req.resume(); setTimeout(() => res.end(PONG), 500); });
     const { exitCode, envelope } = await wait(['--interval', '3000', '--timeout', '8000']);
     expect(exitCode).toBe(0);
     expect(envelope.data.baseUrl).toBe(local.url.replace('127.0.0.1', 'localhost'));
@@ -508,7 +554,7 @@ describe('renewing a refused stored sign-in', () => {
     renewDelayMs = 3000;
     let open = 0;
     let most = 0;
-    local.server.prependListener('request', (_req, res) => { most = Math.max(most, ++open); res.on('close', () => { open--; }); });
+    local.requests.prependListener('request', (_req, res) => { most = Math.max(most, ++open); res.on('close', () => { open--; }); });
     const timer = setTimeout(() => { local.accepts = LOCAL; }, 1200);
     const { exitCode, envelope } = await wait(['--timeout', '2500']);
     clearTimeout(timer);
@@ -678,8 +724,8 @@ describe('renewing a refused stored sign-in', () => {
     it.each([['without a renewal', STALE], ['after a renewal', FRESH]])('during a tool call, %s, it acts at once', async (_name, accepted) => {
       signIn();
       let calls = 0;
-      cloud.server.removeAllListeners('request');
-      cloud.server.on('request', (req, res) => {
+      cloud.requests.removeAllListeners('request');
+      cloud.requests.on('request', (req, res) => {
         req.resume();
         if (req.headers.authorization !== `Bearer ${accepted}`) return void res.writeHead(401).end();
         if (req.url?.startsWith('/mcp/api/tools/')) calls++; // never answered
@@ -764,8 +810,8 @@ describe('renewing a refused stored sign-in', () => {
     signIn();
     renewDelayMs = 3000;
     let asked = 0;
-    local.server.removeAllListeners('request');
-    local.server.on('request', (req) => { req.resume(); asked++; }); // never answered: each check takes the interval
+    local.requests.removeAllListeners('request');
+    local.requests.on('request', (req) => { req.resume(); asked++; }); // never answered: each check takes the interval
     expect((await wait(['--interval', '1500', '--timeout', '1000'])).exitCode).toBe(0); // by the renewed sign-in
     expect(asked).toBe(1);
   });

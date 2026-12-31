@@ -25,7 +25,8 @@ def copy_components(root):
         source = extensions.ROOT / row['package']
         destination = root / row['package']
         shutil.copytree(source, destination)
-        shutil.copy2(source.parents[1] / 'migration-source.json', destination.parents[1])
+        for name in ('migration-source.json', 'README.md'):
+            shutil.copy2(source.parents[1] / name, destination.parents[1])
         shutil.copytree(source.parents[1] / 'Installer/Assets', destination.parents[1] / 'Installer/Assets')
     extensions.write(root / 'extensions/manifest.json', {'schemaVersion': 1, 'extensions': rows})
     return rows
@@ -113,14 +114,32 @@ class PackageBoundaryTests(unittest.TestCase):
                 self.assertEqual(content.count(b'\r\n'), content.count(b'\n') if newline == b'\r\n' else 0, path.name)
             self.assertEqual(lines, package.read_bytes().count(b'\n'))
 
+    def test_shipped_readme_is_a_copy_of_the_module_readme(self):
+        row = self.rows[0]
+        shipped = self.root / row['package'] / 'README.md'
+        readme = shipped.parents[2] / 'README.md'
+        version = extensions.next_version(extensions.read(shipped.with_name('package.json'))['version'])
+        extensions.bump(row['name'], version, self.root)
+        self.assertIn(f'{row["packageId"]}%2F{version}/'.encode(), shipped.read_bytes())
+        extensions.validate(self.root)
+        readme.write_bytes(readme.read_bytes() + b'More.')
+        with self.assertRaisesRegex(ValueError, 'must be a copy of'):
+            extensions.validate(self.root)
+        shipped.unlink()  # a package without a README is fine, and a bump adds none
+        extensions.validate(self.root)
+        extensions.bump(row['name'], extensions.next_version(version), self.root)
+        self.assertFalse(shipped.exists())
+
     def test_bump_releases_a_changelog_kept_with_an_unreleased_section(self):
         row = self.rows[0]
         package = self.root / row['package'] / 'package.json'
         notes = package.with_name('CHANGELOG.md')
-        scaffold = notes.read_bytes()
         version = extensions.next_version(extensions.read(package)['version'])
-        extensions.bump(row['name'], version, self.root)
-        self.assertEqual(scaffold, notes.read_bytes())  # no [Unreleased] heading
+        before = package.read_bytes()
+        notes.write_bytes(b'# Changelog\n')
+        with self.assertRaisesRegex(ValueError, 'Unreleased'):
+            extensions.bump(row['name'], version, self.root)
+        self.assertEqual(before, package.read_bytes())
         notes.write_bytes(b'# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- New.\r\n')
         released = extensions.next_version(version)
         extensions.bump(row['name'], released, self.root)
@@ -132,6 +151,15 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertRegex(content.replace('\r\n', '\n'),
                          rf'\A# Changelog\n\n## \[Unreleased\]\n\n## \[{re.escape(rebuilt)}\] - \S+\n\n- Rebuilt for [^\n]+\n\n'
                          rf'## \[{re.escape(released)}\] - \S+\n\n- New\.\n\Z')
+
+    def test_every_module_ships_a_changelog_of_its_released_versions(self):
+        for row in extensions.inventory():
+            package = extensions.ROOT / row['package']
+            text = (package / 'CHANGELOG.md').read_text(encoding='utf-8')
+            self.assertTrue(extensions.changelog.UNRELEASED_RE.search(text), row['name'])
+            newest = re.search(r'^## \[(\d[^]]*)\] - \d{4}-\d\d-\d\d$', text, re.MULTILINE)
+            self.assertIsNotNone(newest, f'{row["name"]}: no released version; run `extensions.py bump`')
+            self.assertEqual(extensions.read(package / 'package.json')['version'], newest.group(1), row['name'])
 
     def test_sync_core_is_selected_local_idempotent_and_dry_run_writes_nothing(self):
         path = self.root / self.rows[0]['package'] / 'package.json'
@@ -557,15 +585,22 @@ gitTagIgnore: ''
         native = extensions.ROOT / 'extensions/Animation/Installer'
         with tarfile.open(first, 'r:gz') as archive:
             paths = [m for m in archive.getmembers() if m.name.endswith('/pathname')]
-            self.assertGreater(len(paths), 10)
+            names = {archive.extractfile(entry).read().decode() for entry in paths}
+            shipped = {p.relative_to(native).as_posix() for p in (native / 'Assets/com.IvanMurzak').rglob('*')
+                       if p.suffix != '.meta' and 'Tests' not in p.parts}
+            self.assertEqual(shipped, names)
+            self.assertIn('Assets/com.IvanMurzak/AI Animation Installer/Installer.cs', names)
             for entry in paths:
                 name = archive.extractfile(entry).read().decode()
                 source = native / name
                 guid = entry.name.split('/')[0]
                 self.assertEqual(source.with_name(source.name + '.meta').read_bytes(),
                                  archive.extractfile(guid + '/asset.meta').read())
-                self.assertEqual(b'' if source.is_dir() else source.read_bytes(),
-                                 archive.extractfile(guid + '/asset').read())
+                # Unity refuses a package whose folder entries carry an asset ("Failed to copy package file").
+                if source.is_dir():
+                    self.assertNotIn(guid + '/asset', archive.getnames())
+                else:
+                    self.assertEqual(source.read_bytes(), archive.extractfile(guid + '/asset').read())
 
     def test_published_component_is_never_rebuilt(self):
         value = {'draft': False, 'prerelease': False, 'assets': [

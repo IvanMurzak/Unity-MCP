@@ -654,7 +654,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | いいえ | ポーリング間隔 (ミリ秒) (デフォルト: 3000) |
 | `--format <format>` | いいえ | `text` (デフォルト)、`json` または `ndjson` |
 
-準備が整うと `0`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。保存済みの ai-game.dev サインインがサーバーに拒否されると (401)、一度だけ更新されます。すでに送信された更新はコマンドの終了前に保存され、`--timeout` を最大 35 秒超えることがあります (クライアント ID なしで保存された古いサインインではさらに長くなることがあります)。
+準備が整うと `0`、アカウントが先に新しい利用規約に同意する必要がある場合は待たずに `4`、タイムアウトで `14`、モーダルダイアログがエディターをブロックしている場合は `18` で終了します。タイムアウト時のメッセージは、サーバーの最後の応答と対処方法を示します。`data.servers` は [`status`](#status) と同じです。サインインの拒否 (401、403) は準備完了とはみなされません。保存済みの ai-game.dev サインインがサーバーに拒否されると (401)、一度だけ更新されます。すでに送信された更新はコマンドの終了前に保存され、`--timeout` を最大 35 秒超えることがあります (クライアント ID なしで保存された古いサインインではさらに長くなることがあります)。
 
 **例 — デフォルトのタイムアウト (120 秒) で待つ:**
 
@@ -793,6 +793,7 @@ unity-mcp-cli status ./MyGame
 | `ready` | ツールを呼び出せます | `0` | — |
 | `no-editor` | サーバーは実行中ですが、Unity Editor が接続されていません | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | サーバーが 401 または 403 を返しました | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | アカウントが先に新しい利用規約に同意する必要があります。メッセージにリンクがあります (HTTP 451) | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | その他の HTTP エラー (ビジー状態のサーバー、プロキシ)、または MCP サーバーのものではない応答 | `7` | `SERVER_ERROR` |
 | `unreachable` | 応答なし | `7` | `UNREACHABLE` |
 
@@ -843,6 +844,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | `0` | `SUCCESS` | コマンドが成功しました |
 | `1` | `ERROR` | 分類されないエラー |
 | `2` | `USAGE` | 不正な引数、不明なツール。何も実行されていません。コマンドラインを修正してください — そのまま再試行しないでください |
+| `4` | `LEGAL_ACCEPTANCE_REQUIRED` | アカウントが先に新しい利用規約に同意する必要があります。何も実行されていません。メッセージのリンクを開いてください — 再試行や再サインインでは解決しません |
 | `6` | `COMMAND_FAILED` | コマンドは実行されたが失敗しました (ツールのエラー、コンパイルエラー、判定のないテスト実行、拒否された認証情報) |
 | `7` | `UNREACHABLE` | エディターまたは MCP サーバーを起動できないか、到達できませんでした。環境を修正してから再試行してください |
 | `8` | `TESTS_FAILED` | テストが実行され、一部が失敗しました |
@@ -865,7 +867,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
+`errors[].code` は安定したトークンです (`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`LEGAL_ACCEPTANCE_REQUIRED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
 `BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...)。メッセージではなく、これと照合してください。
 
@@ -879,6 +881,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | 不正な引数: 不正なフラグ、CLI またはサーバーが拒否したツール引数 (ここに記載のないすべての 4xx) | 400 (422 `[invalid_params]` も含む) | `2` | `USAGE` |
 | その名前のツールがない (`tools` で一覧表示)、またはパスにプロジェクトがない | 404 | `2` | `NOT_FOUND` |
 | 使用可能な認証情報がない、またはサーバーがそれを拒否した: `login` でサインインしてください | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| アカウントが先に新しい利用規約に同意する必要がある: メッセージのリンクを開いてください | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | ツールが実行され、エラーを報告した (`status: "error"`、ここに記載のないすべての 5xx) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | プロジェクトのコードがビルドできなかったため、エディターは起動されなかった | — | `6` | `COMPILATION_FAILED` |
 | 接続が拒否またはリセットされた、サーバーにエンジンプラグインが接続されていない、呼び出し送信後にプラグインが失われた | 502 | `7` | `UNREACHABLE` |

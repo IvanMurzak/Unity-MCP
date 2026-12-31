@@ -14,6 +14,48 @@ The CLI is released with the plugin, at the same version. A version without a se
 `exec` no longer repeats user code because an error mentions a pending script reload. It preserves the final failure,
 while keeping the explicit tool-not-found fallback for older plugins and the credential of the server that answered.
 
+
+### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
+
+- Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
+  then says that the sign-in could not be read in time and to retry, no longer to sign in again. `login` says so too, instead of
+  "Already signed in" (DEV-1242).
+- When a sign-in cannot be saved, the message names the one reason and what to do about it, not three possible ones (DEV-1044).
+
+## [2.4.1] - 2026-12-30
+
+### Changed — the rest of exit code 4
+
+`commands` lists exit code 4 (an account that must accept the new Terms), and the library's `waitForReady` takes that answer for "the
+server is up", as a 401 (DEV-1210).
+
+### Fixed — Windows: a slow PowerShell no longer costs the saved sign-in
+
+- Reading the saved sign-in waits up to 60 s for PowerShell and tries once more; it gave up after 20 s and took the user for signed
+  out (DEV-1240). A PowerShell that never answers can therefore hold a command for up to 120 s.
+- A renewed sign-in that PowerShell did not save in time is saved again; before, the next command could lose it (DEV-1243).
+
+## [2.4.0] - 2026-12-29
+
+### Changed — an account that must accept the new Terms gets the link and exit code 4
+
+When ai-game.dev refuses an account until it accepts the new Terms (HTTP 451, `LEGAL_ACCEPTANCE_REQUIRED`), `run-tool`,
+`run-system-tool`, `rql`, `exec`, `compile`, `tools`, `status` and `wait-for-ready` print the server's text with the link and exit
+with the new code `4`; with `--format json` the error is `LEGAL_ACCEPTANCE_REQUIRED` with `httpStatus` 451. They do not renew the
+sign-in, wait or start an editor for it, and `tools` does not show the saved list instead. `status` and `wait-for-ready` have the new
+state `legal-acceptance-required`. `setup-skills` passes the text on (DEV-1210).
+
+Exit code 4 is in the list that `commands` prints, and the library's `waitForReady` takes this answer for "the server is up" (as a
+401), only from the `@baizor/gamedev-cli-core` release after 0.14.0.
+
+## [2.3.0] - 2026-12-27
+
+### Fixed — a tool call may take longer than 5 minutes
+
+`run-tool`, `run-system-tool`, `rql` and `exec` failed with "fetch failed" after 300 seconds, whatever
+`--timeout` said (the library functions too, with `timeoutMs`): Node's `fetch` has a limit of its own. Now only the call's timeout
+ends it (DEV-1074).
+
 ### Changed — `--url` of another server no longer gets the project's token
 
 **Behaviour change:** a command with `--url` and no `--token` sent the token of a Custom project to whatever server the URL named.

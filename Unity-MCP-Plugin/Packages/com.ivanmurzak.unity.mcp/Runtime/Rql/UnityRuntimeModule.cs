@@ -80,6 +80,8 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql
                .AddAdapter(new UnityEngine_Quaternion_Adapter())
                .AddAdapter(new UnityEngine_Color_Adapter())
                .AddAdapter(new UnityEngine_Gradient_Adapter())
+               .AddAdapter(new UnityEngine_Keyframe_Adapter())
+               .AddAdapter(new UnityEngine_AnimationCurve_Adapter())
                .AddAdapter(new UnityEngine_Matrix4x4_Adapter())
                // A whitelist: reading every Scene member can crash a player natively (Scene.loadableSceneId).
                .AddAdapter(new UnityEngine_Scene_Adapter())

@@ -8,9 +8,9 @@ import {
   UsageError,
   parseFormat as parseContractFormat,
   type EnvelopeError,
-  type ExitCodeValue,
   type OutputFormat,
 } from '@baizor/gamedev-cli-core';
+import type { ExitCodeValue } from './exit-codes.js';
 import * as ui from './ui.js';
 
 export { FORMAT_OPTION_DESCRIPTION, renderEnvelope as formatEnvelope, writeEnvelope } from '@baizor/gamedev-cli-core';

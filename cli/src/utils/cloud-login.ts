@@ -6,6 +6,7 @@ import * as ui from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 import { openBrowser } from './browser.js';
 import { MachineCredentialStore } from './machine-credentials.js';
+import { signInError } from './sign-in-store.js';
 import {
   deviceLogin,
   unityAdapter,
@@ -305,7 +306,7 @@ export async function runCloudLogin(
     }
   } catch (err) {
     spinner?.stop();
-    const message = err instanceof Error ? err.message : String(err);
+    const message = signInError(err).message;
     if (message.includes('ECONNREFUSED') || message.includes('fetch failed')) {
       ui.error(`Cannot reach cloud server at ${serverBaseUrl}`);
     } else {
