@@ -35,7 +35,7 @@ describe('the unity-mcp-cli skill', () => {
   });
 
   it('advises on every failing exit code of the shared contract', () => {
-    const failing = EXIT_CODES.map((e) => e.code).filter((c) => c > 1).sort((a, b) => a - b);
+    const failing = EXIT_CODES.map((e) => e.code as number).filter((c) => c > 1).sort((a, b) => a - b);
     expect(Object.keys(EXIT_CODE_ACTIONS).map(Number)).toEqual(failing);
     for (const code of failing) expect(skillMd().split('\n').find((l) => l.startsWith('Exit codes: '))).toContain(` ${code} `);
   });

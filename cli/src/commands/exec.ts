@@ -3,6 +3,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
+import { limitSignInWait } from '../utils/cloud-credentials.js';
 import { requireSendableToken } from '../utils/probe.js';
 import { DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse, CSHARP_EXEC_TOOL } from '../lib/exec.js';
 import { parsePositiveIntFlag } from './open.js';
@@ -84,6 +85,7 @@ export const execCommand = new Command('exec')
     }
 
     const projectPath = resolveAndValidateProjectPath(undefined, options);
+    limitSignInWait(timeoutMs);
     const conn = await resolveEditorConnection(projectPath, options);
     if (conn.signInRequired) out.fail(ExitCode.CommandFailed, { code: 'NOT_AUTHENTICATED', message: conn.signInRequired });
     requireSendableToken(out, conn.token);

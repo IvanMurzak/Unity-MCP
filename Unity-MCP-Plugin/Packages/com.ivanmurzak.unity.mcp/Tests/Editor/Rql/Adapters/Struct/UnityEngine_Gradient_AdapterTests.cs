@@ -43,6 +43,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             Assert.AreEqual(Color.green, _b.gradient.colorKeys[0].color);
         }
 
+        // Gradient.colorKeys and the renderer's colorGradient both return a copy (DEV-1172).
+        [Test]
+        public void AKeyIsWrittenInPlace()
+        {
+            var line = new GameObject("Line").AddComponent<LineRenderer>();
+            AssertOk(M(B + " | set gradient.colorKeys[1].color = \"#ff0000\""));
+            Assert.AreEqual(Color.red, _b.gradient.colorKeys[1].color);
+            AssertOk(M("objects | get components | where $ is LineRenderer | set colorGradient.colorKeys[1].color = \"#ff0000\", colorGradient.alphaKeys[0].alpha = 0.5"));
+            Assert.AreEqual(Color.red, line.colorGradient.colorKeys[1].color);
+            Assert.AreEqual(0.5f, line.colorGradient.alphaKeys[0].alpha, 0.01f);
+        }
+
         [Test]
         public void ComparesKeyByKeyThroughTheColorAdapter()
         {

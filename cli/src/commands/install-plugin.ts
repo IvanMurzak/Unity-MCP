@@ -5,8 +5,9 @@ import { verbose } from '../utils/ui.js';
 import { installPlugin } from '../lib/install-plugin.js';
 import { downloadServerBinary } from '../utils/managed-server.js';
 import { DEFAULT_SERVER_VERSION } from '../utils/server-version.js';
-import { resolveEnrollCode, runEnroll, EnrollmentError } from '../utils/enroll.js';
+import { resolveEnrollCode, runEnroll } from '../utils/enroll.js';
 import { MachineCredentialStore } from '../utils/machine-credentials.js';
+import { signInError } from '../utils/sign-in-store.js';
 import { resolveInstallTarget, unityAdapter } from '@baizor/gamedev-cli-core';
 
 interface InstallPluginOptions {
@@ -174,7 +175,7 @@ export const installPluginCommand = new Command('install-plugin')
         }
       } catch (err) {
         enrollSpinner.error('Enrollment failed');
-        ui.error(err instanceof EnrollmentError || err instanceof Error ? err.message : String(err));
+        ui.error(signInError(err).message);
         process.exit(1);
       }
     }
