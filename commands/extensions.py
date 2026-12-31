@@ -111,6 +111,10 @@ def validate(root=ROOT):
                 owner = owners.get(reference)
                 if owner and owner != row['packageId'] and owner not in dependencies:
                     raise ValueError(f'{path}: undeclared sibling dependency {owner}')
+        # The README a package ships is a copy of its module's; not every package ships one.
+        readme, shipped = package.parents[1] / 'README.md', package / 'README.md'
+        if shipped.is_file() and shipped.read_bytes() != readme.read_bytes():
+            raise ValueError(f'{row["name"]}: {shipped} must be a copy of {readme}: edit that one and copy it over')
         # Only the modules that came from their own repositories have one.
         migration = package.parents[1] / 'migration-source.json'
         migrated = read(migration) if migration.is_file() else {}
@@ -199,6 +203,9 @@ def bump(name, version, root=ROOT):
         previous = info['version']
         if previous != version and dependency_floor(previous, version) != version:
             raise ValueError('Component versions may not go backwards')
+        notes = package.with_name('CHANGELOG.md')
+        # Before the first write: a changelog without an [Unreleased] heading stops the bump.
+        entries = changelog.release(notes.read_bytes().decode('utf-8'), version, changelog.today(), REBUILT) if notes.is_file() else None
         info['version'] = version
         write(package, info)
         module = package.parents[2]
@@ -216,12 +223,11 @@ def bump(name, version, root=ROOT):
             # As bytes: every other byte of the file, newlines included, stays as it is.
             readme.write_bytes(readme.read_bytes().replace(f'{row["packageId"]}%2F{previous}'.encode(),
                                                            f'{row["packageId"]}%2F{version}'.encode()))
-        notes = package.with_name('CHANGELOG.md')
-        # Only a changelog kept with an [Unreleased] section: the older modules still ship a scaffold one.
-        if notes.is_file():
-            text = notes.read_bytes().decode('utf-8')
-            if changelog.UNRELEASED_RE.search(text):
-                notes.write_bytes(changelog.release(text, version, changelog.today(), REBUILT).encode('utf-8'))
+            shipped = package.with_name('README.md')
+            if shipped.is_file():
+                shipped.write_bytes(readme.read_bytes())
+        if entries is not None:
+            notes.write_bytes(entries.encode('utf-8'))
         print(f'{row["name"]}: {previous} -> {version}')
 
 

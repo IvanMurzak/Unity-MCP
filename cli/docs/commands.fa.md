@@ -763,7 +763,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | خیر | فاصله polling به میلی‌ثانیه (پیش‌فرض: 3000) |
 | `--format <format>` | خیر | `text` (پیش‌فرض)، `json` یا `ndjson` |
 
-وقتی آماده باشد با `0` خارج می‌شود، با تمام شدن مهلت با `14`، و وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18`. با تمام شدن مهلت، پیام می‌گوید سرور آخرین بار چه پاسخی داد و چه باید کرد؛ `data.servers` مانند [`status`](#status) است. ورود ردشده (401، 403) آماده به حساب نمی‌آید. ورود ذخیره‌شدهٔ ai-game.dev که سرور آن را رد کند (401) یک بار تمدید می‌شود؛ تمدیدی که قبلاً ارسال شده پیش از پایان فرمان ذخیره می‌شود، حداکثر ۳۵ ثانیه پس از `--timeout` (برای ورود قدیمی که بدون شناسهٔ کلاینت ذخیره شده ممکن است بیشتر طول بکشد).
+وقتی آماده باشد با `0` خارج می‌شود، وقتی حساب باید ابتدا شرایط جدید را بپذیرد بی‌درنگ با `4` (انتظار کمکی نمی‌کند)، با تمام شدن مهلت با `14`، و وقتی یک پنجره modal ویرایشگر را مسدود کرده باشد با `18`. با تمام شدن مهلت، پیام می‌گوید سرور آخرین بار چه پاسخی داد و چه باید کرد؛ `data.servers` مانند [`status`](#status) است. ورود ردشده (401، 403) آماده به حساب نمی‌آید. ورود ذخیره‌شدهٔ ai-game.dev که سرور آن را رد کند (401) یک بار تمدید می‌شود؛ تمدیدی که قبلاً ارسال شده پیش از پایان فرمان ذخیره می‌شود، حداکثر ۳۵ ثانیه پس از `--timeout` (برای ورود قدیمی که بدون شناسهٔ کلاینت ذخیره شده ممکن است بیشتر طول بکشد).
 
 **مثال — انتظار با مهلت پیش‌فرض (120 ثانیه):**
 
@@ -945,6 +945,7 @@ unity-mcp-cli status ./MyGame
 | `ready` | می‌توان ابزارها را فراخوانی کرد | `0` | — |
 | `no-editor` | سرور در حال اجراست، اما هیچ ویرایشگر Unity به آن وصل نیست | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | سرور با 401 یا 403 پاسخ داد | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | حساب باید ابتدا شرایط جدید را بپذیرد؛ پیوند در پیام است (HTTP 451) | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | خطای HTTP دیگر (سرور مشغول، پراکسی)، یا پاسخی که از سرور MCP نیست | `7` | `SERVER_ERROR` |
 | `unreachable` | بدون پاسخ | `7` | `UNREACHABLE` |
 
@@ -1001,6 +1002,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | `0` | `SUCCESS` | دستور موفق بود |
 | `1` | `ERROR` | خطای طبقه‌بندی‌نشده |
 | `2` | `USAGE` | آرگومان‌های نادرست، ابزار ناشناخته؛ هیچ چیز اجرا نشد. خط فرمان را اصلاح کنید — آن را بدون تغییر دوباره امتحان نکنید |
+| `4` | `LEGAL_ACCEPTANCE_REQUIRED` | حساب باید ابتدا شرایط جدید را بپذیرد؛ هیچ چیز اجرا نشد. پیوند داخل پیام را باز کنید — تلاش دوباره یا ورود مجدد کمکی نمی‌کند |
 | `6` | `COMMAND_FAILED` | دستور اجرا شد و شکست خورد (خطای ابزار، خطاهای کامپایل، اجرای تست بدون حکم، اعتبارنامه‌های ردشده) |
 | `7` | `UNREACHABLE` | ویرایشگر یا سرور MCP قابل اجرا یا دسترسی نبود؛ پس از اصلاح محیط دوباره امتحان کنید |
 | `8` | `TESTS_FAILED` | تست‌ها اجرا شدند و برخی رد شدند |
@@ -1024,7 +1026,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 
 <div dir="rtl">
 
-‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `TOOL_FAILED`، `UNREACHABLE`، `NO_EDITOR_CONNECTED`، `SERVER_ERROR`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
+‏`errors[].code` یک توکن پایدار است (`USAGE`، `NOT_FOUND`، `NOT_AUTHENTICATED`، `LEGAL_ACCEPTANCE_REQUIRED`، `TOOL_FAILED`، `UNREACHABLE`، `NO_EDITOR_CONNECTED`، `SERVER_ERROR`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `TEST_TIMED_OUT`، `COMPILATION_FAILED`، `PROJECT_OPEN`، `ERROR`، ...)؛ با آن تطبیق دهید، هرگز با پیام.
 
 **فراخوانی ابزاری که موفق نبوده** (`run-tool`، `run-system-tool`، `exec`، `rql`، `tools`) در هر سه CLI به همان کد خروج و کد خطا نگاشت می‌شود (جدول در `@baizor/gamedev-cli-core` قرار دارد؛ `commands --format json` آن را به‌صورت `errorCodes` فهرست می‌کند). وقتی سرور MCP پاسخ داده باشد، وضعیت HTTP آن تعیین‌کننده است و خطای envelope آن را در خود دارد: `errors[{code, message, httpStatus}]`.
 
@@ -1033,6 +1035,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | آرگومان‌های نادرست: یک پرچم نادرست، آرگومان‌های ابزار که CLI یا سرور رد کرده‌اند (هر 4xx که این‌جا فهرست نشده) | 400 (یک 422 `[invalid_params]`) | `2` | `USAGE` |
 | ابزاری با آن نام وجود ندارد (با `tools` فهرستشان کنید)، یا پروژه‌ای در آن مسیر نیست | 404 | `2` | `NOT_FOUND` |
 | اعتبارنامه قابل استفاده‌ای نیست، یا سرور آن را رد کرد: با `login` وارد شوید | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| حساب باید ابتدا شرایط جدید را بپذیرد: پیوند داخل پیام را باز کنید | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | ابزار اجرا شد و خطا گزارش کرد (`status: "error"`، هر 5xx که این‌جا فهرست نشده) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | کد پروژه build نشد، بنابراین هیچ ویرایشگری اجرا نشد | — | `6` | `COMPILATION_FAILED` |
 | اتصال رد یا reset شد، هیچ پلاگین موتوری به سرور وصل نیست، پلاگین پس از ارسال فراخوانی از دست رفت | 502 | `7` | `UNREACHABLE` |

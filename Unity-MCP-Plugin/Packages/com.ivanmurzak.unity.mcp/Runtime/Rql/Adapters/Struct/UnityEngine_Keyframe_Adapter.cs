@@ -1,11 +1,11 @@
 /*
-┌─────────────────────────────────────────────────────────────────────────┐
-│  Author: Ivan Murzak (https://github.com/IvanMurzak)                    │
-│  Repository: GitHub (https://github.com/IvanMurzak/Unity-AI-Animation)  │
-│  Copyright (c) 2026 Ivan Murzak                                         │
-│  Licensed under the Apache License, Version 2.0.                        │
-│  See the LICENSE file in the project root for more information.         │
-└─────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Unity-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
 */
 
 #nullable enable
@@ -15,7 +15,7 @@ using System.Linq;
 using Rql.Execution;
 using UnityEngine;
 
-namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Animation
+namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
 {
     /// <summary>
     /// Keyframe literals for curves: <c>[time, value]</c>, <c>[time, value, inTangent, outTangent]</c> or <c>"(time, value)"</c>;
@@ -25,8 +25,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Animation
     public sealed class UnityEngine_Keyframe_Adapter : RqlTypeAdapter<Keyframe>
     {
         public override string Description =>
-            "Keyframe: time value inTangent outTangent inWeight outWeight weightedMode; write [time, value], [time, value, inTangent, outTangent] " +
-            "or {time: 0, value: 1, …}";
+            "Keyframe: time value inTangent outTangent inWeight outWeight weightedMode (None|In|Out|Both); write [time, value], " +
+            "[time, value, inTangent, outTangent] or {time: 0, value: 1, …}";
 
         protected override void Members(MemberTable<Keyframe> m) =>
             m.Only("time", "value", "inTangent", "outTangent", "inWeight", "outWeight", "weightedMode");

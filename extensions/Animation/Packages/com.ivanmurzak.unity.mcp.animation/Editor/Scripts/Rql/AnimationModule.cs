@@ -17,7 +17,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Animation
     /// The extension's RQL module (discovered through TypeCache when this package is installed): the <c>animation</c> source
     /// (Animators, CreateClip, CreateController), AnimationClip curves / events / settings views and methods, AnimatorController
     /// layers / parameters views and state-machine methods, transition conditions, the Animator component's safe members,
-    /// AnimationCurve / Keyframe literals, and the agent guide rendered into the unity-rql skill.
+    /// and the agent guide rendered into the unity-rql skill. AnimationCurve / Keyframe literals are the core's.
     /// </summary>
     public sealed class AnimationModule : IRqlModule
     {
@@ -113,8 +113,6 @@ Other components' AnimationCurve fields take keyframe lists too: `set curve = [[
                .AddAdapter(new UnityEditor_Animations_AnimatorState_Adapter())
                .AddAdapter(new UnityEditor_Animations_AnimatorTransitionBase_Adapter())
                .AddAdapter(new UnityEngine_Animator_Adapter())
-               .AddAdapter(new UnityEngine_AnimationCurve_Adapter())
-               .AddAdapter(new UnityEngine_Keyframe_Adapter())
                .AddGuide(GuideTopic, Guide);
         }
     }

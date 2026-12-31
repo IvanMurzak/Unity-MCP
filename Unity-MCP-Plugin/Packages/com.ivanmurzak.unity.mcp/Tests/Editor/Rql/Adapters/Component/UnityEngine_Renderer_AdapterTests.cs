@@ -9,7 +9,9 @@
 */
 
 #nullable enable
+using com.IvanMurzak.Unity.MCP.Editor.Rql;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
@@ -70,6 +72,21 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests.Rql.Adapters
             // sharedMaterials returns a copy of the array: the element write must be assigned back to the renderer.
             AssertOk(M($"objects | where name == \"Cube\" | get components | where $ is MeshRenderer | set sharedMaterials[0] = ref(\"{blueRef}\")"));
             Assert.AreSame(_blue, _renderer.sharedMaterial);
+        }
+
+        // The array is a copy, the material in it is not: it owns the change.
+        [Test]
+        public void AColorOfASharedMaterialIsUndone()
+        {
+            var material = new Material(Shader.Find("Sprites/Default")) { name = "Tinted", color = Color.white };
+            _renderer.sharedMaterial = material;
+            Undo.IncrementCurrentGroup();
+            AssertOk(RqlUnity.Mutate("objects | get components | where $ is MeshRenderer | set sharedMaterials[0].color = [1, 0, 0, 1]"));
+            Assert.AreEqual(Color.red, material.color);
+            Undo.PerformUndo();
+            Assert.AreEqual(Color.white, material.color);
+            Assert.AreSame(material, _renderer.sharedMaterial);
+            Object.DestroyImmediate(material);
         }
     }
 }

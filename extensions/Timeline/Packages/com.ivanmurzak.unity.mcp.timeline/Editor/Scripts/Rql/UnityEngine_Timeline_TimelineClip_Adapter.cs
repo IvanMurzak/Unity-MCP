@@ -14,6 +14,7 @@ using System.Globalization;
 using System.Linq;
 using Rql.Execution;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.Timeline;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
@@ -45,7 +46,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
             {
                 var original = member;
                 var name = member.Name;
-                m.Untyped.Add(name, original.Type, original.Getter,
+                // A clip returns its own mix curve, and Undo has to record the track before a key changes: a write goes into a copy,
+                // which the setter assigns back.
+                Func<object, object?>? copy = original.Type == typeof(AnimationCurve) ? o => Copy((AnimationCurve?)original.Getter(o)) : null;
+                m.Untyped.Wrap(name, copy,
                     (o, v) =>
                     {
                         var clip = (TimelineClip)o;
@@ -54,12 +58,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Timelines
                         original.SetValue(o, v);
                         TimelineOps.Dirty(track);
                     },
-                    (o, v) => Validate((TimelineClip)o, name, v), original.Description, original.Owning);
+                    (o, v) => Validate((TimelineClip)o, name, v));
+                if (copy != null) m.CopyOnRead(name);
             }
 
             m.Add("track", c => c.GetParentTrack(), description: "the TrackAsset holding the clip")
              .Method("Delete", c => Delete(c), "delete the clip and its PlayableAsset (undoable)");
         }
+
+        private static AnimationCurve? Copy(AnimationCurve? curve) =>
+            curve == null ? null : new AnimationCurve(curve.keys) { preWrapMode = curve.preWrapMode, postWrapMode = curve.postWrapMode };
 
         private static string? Validate(TimelineClip clip, string member, object? value)
         {

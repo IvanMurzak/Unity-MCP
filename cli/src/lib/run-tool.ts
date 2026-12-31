@@ -7,7 +7,9 @@
 
 import { readConfig, resolveConnectionFromConfig, isCloudMode } from '../utils/config.js';
 import { readCloudAccessToken, refreshCloudAccessToken } from '../utils/cloud-credentials.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { isSendable } from '../utils/connection.js';
+import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import { generatePortFromDirectory } from '../utils/port.js';
 import { requireProjectPath } from './validation.js';
 import { networkFailureReason } from '@baizor/gamedev-cli-core';
@@ -51,6 +53,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
 
   // Wire the abort/timeout plumbing BEFORE the first await so an external abort issued right
   // after the call is never lost (connection resolution below may itself await a token refresh).
+  const deadline = Date.now() + timeoutMs;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const externalAbort = (): void => controller.abort();
@@ -61,7 +64,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
 
   let endpoint = '';
   try {
-    const resolved = await resolveConnection(opts);
+    const resolved = await resolveConnection(opts, timeoutMs);
     if (resolved.kind === 'failure') return resolved;
     const { url, token } = resolved;
     if (!isSendable(token)) {
@@ -89,6 +92,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
     // share one timeout.
     let bearer = token;
     let attemptedReactiveRefresh = false;
+    let signInReadTimedOut = false;
 
     for (;;) {
       // Mirror fetch's contract for an ALREADY-aborted signal (an external abort may land while
@@ -106,6 +110,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
         headers,
         body: body.json,
         signal: controller.signal,
+        ...CALLER_DEADLINE_ONLY,
       });
 
       // A connection dropped mid-body throws here and is classified as such, never read as an empty answer.
@@ -119,7 +124,10 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
           !attemptedReactiveRefresh
         ) {
           attemptedReactiveRefresh = true;
-          const fresh = await (opts.refreshCloudToken ?? refreshCloudAccessToken)();
+          const fresh = await (opts.refreshCloudToken ?? refreshCloudAccessToken)({
+            readTimeoutMs: deadline - Date.now(),
+            onReadTimeout: () => { signInReadTimedOut = true; },
+          });
           if (fresh) {
             bearer = fresh;
             continue;
@@ -131,6 +139,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
           httpStatus: response.status,
           data,
           message: response.statusText || `HTTP ${response.status}`,
+          ...(signInReadTimedOut ? { signInReadTimedOut } : {}),
         });
       }
 
@@ -181,6 +190,7 @@ function validateOptions(opts: RunToolOptions): RunToolFailure | null {
 
 async function resolveConnection(
   opts: RunToolOptions,
+  timeoutMs: number,
 ): Promise<
   | { kind: 'success'; url: string; token: string | undefined; tokenFromCloudStore: boolean }
   | RunToolFailure
@@ -209,9 +219,11 @@ async function resolveConnection(
   const projectPath = validated.projectPath;
 
   const config = readConfig(projectPath);
+  let readTimedOut = false;
+  const readStoredToken = () => readCloudAccessToken({ readTimeoutMs: timeoutMs, onReadTimeout: () => { readTimedOut = true; } });
   const fromConfig = config
     ? await resolveConnectionFromConfig(config, {
-        readCloudToken: opts.readCloudToken ?? readCloudAccessToken,
+        readCloudToken: opts.readCloudToken ?? readStoredToken,
       })
     : { url: undefined, token: undefined };
 
@@ -228,8 +240,9 @@ async function resolveConnection(
     return makeFailure({
       endpoint: '',
       reason: 'not-authenticated',
-      message:
-        'Not logged in to ai-game.dev. Run `unity-mcp-cli login` to sign in, or pass an explicit --token / --url.',
+      message: readTimedOut
+        ? SIGN_IN_READ_TIMEOUT_MESSAGE
+        : 'Not logged in to ai-game.dev. Run `unity-mcp-cli login` to sign in, or pass an explicit --token / --url.',
     });
   }
 
@@ -268,7 +281,7 @@ function serializeInput(input: unknown): { json: string } | { error: Error } {
   }
 }
 
-function parseJsonOrText(text: string): unknown {
+export function parseJsonOrText(text: string): unknown {
   if (text.length === 0) return undefined;
   try {
     return JSON.parse(text);

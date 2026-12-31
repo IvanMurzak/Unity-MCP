@@ -36,7 +36,7 @@ Unity-MCP/
 │   │   ├── Packages/com.ivanmurzak.unity.mcp.animation/
 │   │   │   ├── package.json                          independent version/dependencies
 │   │   │   ├── Editor/, Runtime/, Tests/             separate asmdefs
-│   │   ├── Installer/                                installer sources and tests
+│   │   ├── Installer/                                installer sources; the released installer leaves its tests out
 │   │   ├── README.md
 │   │   └── migration-source.json                     pinned old commit and file hashes (migrated modules only)
 │   └── … ten other modules
@@ -144,11 +144,16 @@ python commands/extension_release.py plan --only Terrain
 
 The bump updates only that package's version, installer constant and pinned README download, and turns
 the `## [Unreleased]` entries of its `CHANGELOG.md` into the section of the new version (a changelog
-without that heading is left alone).
+without that heading stops the bump). The first version of a new module needs a bump too. An entry for a
+version that is bumped but not yet published goes into the section of that version, not under `[Unreleased]`.
+
+A package's `README.md` is a copy of its module's (some packages ship none): edit the module's, with absolute
+links only, and copy it over. The bump refreshes the copy, `validate` compares the two.
+
 After green CI and review, publish through the workspace Train's `extensions release --engine
 unity` lever, which dispatches `release_extensions.yml` on an exact main commit. A dry run tests
 and signs without publishing. Signing uses the existing Unity-MCP UPM credentials and namespace.
-Original `.meta` GUIDs and installer asset bytes produce the installer archive without starting
+Original `.meta` GUIDs and installer asset bytes (without the installer's own `Tests/`) produce the installer archive without starting
 another editor. Native archives must contain an attestation and the exact component sources;
 draft retries reuse already uploaded archives and refuse changed existing assets.
 

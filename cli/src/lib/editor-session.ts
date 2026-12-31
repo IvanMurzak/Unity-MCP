@@ -92,6 +92,11 @@ export interface UnitySessionOptions {
   /** Wait for an editor the CLI did not start. Default `DEFAULT_FOREIGN_READY_TIMEOUT_MS` (at most `readyTimeoutMs`). */
   foreignReadyTimeoutMs?: number;
   onStatus?: (message: string) => void;
+  /**
+   * The caller sends a tool call next, which reports a refusal: when the remote server answers 451, `ensure` ends with its
+   * URL and starts no editor. Without it (`open --headless`) the editor is started whatever the server answers.
+   */
+  callFollows?: boolean;
   /** Called once this session has started an editor process (not when it reuses one). */
   onLaunched?: (pid: number) => void;
   deps?: Partial<UnitySessionDeps>;
@@ -145,18 +150,18 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
   const tokenFor = (url: string) => options.credentialFor
     ? options.credentialFor(url).token
     : options.urls.includes(url) || isLoopbackUrl(url) ? options.token : undefined;
-  /** Asks all `urls` at once, each with its own token: the first that is ready, else one that refused the token (401 / 403), else one that answered. */
+  /** Asks all `urls` at once, each with its own token: the first that is ready, else one that refused the call (401 / 403, or 451: the account must accept the new Terms), else one that answered. */
   const probe = (urls: string[]) => {
     const targets = urls.map(url => ({ url, token: tokenFor(url) }));
-    return async (): Promise<{ url: string; state: 'ready' | 'refused' | 'not-ready' } | undefined> => {
+    return async (): Promise<{ url: string; state: 'ready' | 'refused' | 'not-ready'; status?: number } | undefined> => {
       const losers = new AbortController();
-      let other: { url: string; state: 'refused' | 'not-ready' } | undefined;
+      let other: { url: string; state: 'refused' | 'not-ready'; status?: number } | undefined;
       try {
         return await new Promise(resolve => {
           void Promise.all(targets.map(async ({ url, token }) => {
             const result = await probeMcpServer(url, { token, timeoutMs: PROBE_TIMEOUT_MS, signal: losers.signal, fetchImpl: deps.fetchImpl });
             if (result.ok) resolve({ url, state: 'ready' });
-            else if (result.status === 401 || result.status === 403) { if (other?.state !== 'refused') other = { url, state: 'refused' }; }
+            else if (result.status === 401 || result.status === 403 || result.status === 451) { if (other?.state !== 'refused') other = { url, state: 'refused', status: result.status }; }
             else if (result.status !== undefined) other ??= { url, state: 'not-ready' };
           })).then(() => resolve(other));
         });
@@ -184,7 +189,12 @@ export function createUnitySession(options: UnitySessionOptions): EditorSession<
     const local = await probeLocal();
     if (local?.state === 'ready') return local.url;
     const refused = local?.state === 'refused';
-    const server = (await mayAskRemote(refused) ? await probeRemote() : undefined) ?? (refused ? local : undefined);
+    const mayAsk = await mayAskRemote(refused);
+    let remote = mayAsk || (options.callFollows && !refused) ? await probeRemote() : undefined;
+    // Before an editor is started for a call, one answer of the remote server counts: 451, it refuses the account whatever
+    // editor runs. Then the call reports that, instead of an editor being started for a call that cannot work.
+    if (!mayAsk && remote?.status !== 451) remote = undefined;
+    const server = remote ?? (refused ? local : undefined);
     return server?.state === 'not-ready' ? undefined : server?.url;
   };
 

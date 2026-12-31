@@ -4,6 +4,46 @@
 
 ### Fixed
 
+- RQL sets one item of an array of Unity objects that a property returns as a copy: `set bones[2] = ref(…)` on a
+  `SkinnedMeshRenderer`, `capsuleColliders[0]` and `sphereColliders[0].first` on a `Cloth`. Before, it was refused with the
+  advice to set the whole array (DEV-1194).
+- `rql-schema` says what setting a `Mesh` or `PolygonCollider2D` array whole drops: `triangles` merges the submeshes, `points`
+  removes the other paths, `uv` drops a third and fourth coordinate (DEV-1194).
+
+## [2.4.1] - 2026-12-30
+
+### Changed
+
+- McpPlugin 9.4.0 (NuGet gate `UNITY_MCP_DEPS_67`) and MCP server 9.7.4. A server whose authorization webhook refuses an AI
+  agent for a reason the user can lift, such as new Terms to accept, answers HTTP 451 with that reason and a link instead of a
+  plain 401 (DEV-1210).
+
+## [2.4.0] - 2026-12-29
+
+### Changed
+
+- RQL 0.7.0 (NuGet gate `UNITY_MCP_DEPS_66`). A `set` whose change would be lost, because Unity returns a new copy on each
+  read and nothing keeps it (`Sprite.vertices[0]`, `sharedMesh.triangles[0]`), is refused with `readonly-member`, on dry runs
+  too. The error advises to set the whole value when the member is writable. Before, it answered success and changed nothing
+  (DEV-1177).
+
+### Fixed
+
+- `package-add` and `package-remove` always answer: also when no domain reload follows (the package is already installed or has
+  no scripts) and when the reload comes before Package Manager has finished. The answer says what is really installed (DEV-1078).
+  Only removing this plugin itself stays unanswered.
+- `script-update-or-create` answers when the script's content did not change, so nothing compiles.
+- An `AnimationCurve` is written as a list of keyframes, `[[0, 0], [1, 1]]`, without the Animation extension: in RQL (the
+  Particle System extension's `sizeOverLifetime.size.curve` too) and as a tool argument. `set curve.keys[1].value = 2` on a
+  component's own curve field changes the key; before, it answered success and changed nothing (DEV-1169).
+- RQL changes a part of a curve, a gradient or an array of plain values that a Unity property returns as a copy:
+  `set widthCurve.keys[1].value = 5` on a `LineRenderer` or `TrailRenderer`, `colorGradient.colorKeys[0].color`,
+  `layerCullDistances[3]` on a `Camera`. Before, it answered success and changed nothing (DEV-1172).
+
+## [2.3.0] - 2026-12-27
+
+### Fixed
+
 - `script-delete` no longer deletes files while Unity is refreshing assets, which could log errors such as "Expected non
   empty YAML buffer" or "A meta data file (.meta) exists but its asset can't be found" (DEV-971).
 
