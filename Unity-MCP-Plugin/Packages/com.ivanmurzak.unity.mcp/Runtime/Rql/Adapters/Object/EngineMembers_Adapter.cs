@@ -60,18 +60,37 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
             ["UnityEngine.AI.NavMeshAgent"] = new[] { "remainingDistance", "isStopped" }, // errors off the NavMesh
         };
 
-        /// <summary>Types whose arrays must not be assigned back after a change of one element.</summary>
-        private static readonly HashSet<string> LossySetters = new HashSet<string>(StringComparer.Ordinal)
+        private const string UvCost = "x and y only; setting them drops a third and fourth coordinate";
+
+        /// <summary>
+        /// Types whose arrays must not be assigned back after a change of one element, and what setting such an array whole costs
+        /// (the member's description: the schema shows it, and so does the refusal's hint with an RQL newer than 0.7.0).
+        /// </summary>
+        private static readonly Dictionary<string, Dictionary<string, string>> LossySetters = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
         {
-            "UnityEngine.Mesh", // triangles: merges the submeshes; uv: drops the third and fourth coordinate
-            "UnityEngine.PolygonCollider2D", // points: the first path; removes the others
+            ["UnityEngine.Mesh"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["uv"] = UvCost, ["uv2"] = UvCost, ["uv3"] = UvCost, ["uv4"] = UvCost, ["uv5"] = UvCost, ["uv6"] = UvCost, ["uv7"] = UvCost, ["uv8"] = UvCost,
+                ["triangles"] = "of all submeshes; setting them merges the submeshes into one",
+                ["boneWeights"] = "at most 4 per vertex; setting them drops the others",
+                ["colors32"] = "8 bits per channel; setting them drops the precision of finer colors",
+            },
+            ["UnityEngine.PolygonCollider2D"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["points"] = "of the first path; setting them removes the other paths",
+            },
         };
 
         public override void ConfigureMembers(MemberTable members)
         {
             for (var t = members.Type; t != null && t != typeof(object); t = t.BaseType)
+            {
                 if (Making.TryGetValue(t.FullName ?? "", out var making))
                     members.ExplicitOnly(making.Where(members.Contains).ToArray());
+                if (LossySetters.TryGetValue(t.FullName ?? "", out var lossy))
+                    foreach (var cost in lossy.Where(c => members.Contains(c.Key)))
+                        members.Describe(cost.Key, cost.Value);
+            }
             var engine = IsEngine(members.Type);
             if (engine)
                 members.HideWhere(m => m.Member != null && m.Member.IsDefined(typeof(ObsoleteAttribute), true));
@@ -89,15 +108,16 @@ namespace com.IvanMurzak.Unity.MCP.Runtime.Rql.Adapters
         /// change of a part is lost unless the value is assigned back. Where a class returns its own object, that changes nothing.
         /// Not where the setter drops what the getter leaves out (<see cref="LossySetters"/>).
         /// </summary>
-        private static bool ReturnsCopy(MemberAccessor m) => m.Member is PropertyInfo && m.CanWrite && !LossySetters.Contains(m.Member.DeclaringType?.FullName ?? "")
-            && (m.Type == typeof(AnimationCurve) || m.Type == typeof(Gradient) || m.Type.IsArray && IsPlainValue(m.Type.GetElementType()!));
+        private static bool ReturnsCopy(MemberAccessor m) => m.Member is PropertyInfo && m.CanWrite && !LossySetters.ContainsKey(m.Member.DeclaringType?.FullName ?? "")
+            && (m.Type == typeof(AnimationCurve) || m.Type == typeof(Gradient) || m.Type.IsArray && IsKeptByArray(m.Type.GetElementType()!));
 
         /// <summary>
-        /// Holds no object. A change inside a UnityEngine.Object that a copy refers to (Cloth.sphereColliders[0].first.radius) would
-        /// count as one of the copy's owner, and Undo would miss it.
+        /// A plain value, a reference to a UnityEngine.Object (SkinnedMeshRenderer.bones, Cloth.sphereColliders[0].first) or a struct of
+        /// them. A change inside such an object is the object's own: the array is not assigned. An object of any other class may be a
+        /// copy itself.
         /// </summary>
-        private static bool IsPlainValue(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string)
-            || t.IsValueType && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(f => IsPlainValue(f.FieldType));
+        private static bool IsKeptByArray(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string) || typeof(UnityEngine.Object).IsAssignableFrom(t)
+            || t.IsValueType && t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).All(f => IsKeptByArray(f.FieldType));
 
         private static bool IsHiddenInCode(MemberAccessor m) => m.Member is PropertyInfo p
             && p.GetCustomAttributes(typeof(EditorBrowsableAttribute), true).OfType<EditorBrowsableAttribute>().Any(a => a.State == EditorBrowsableState.Never);

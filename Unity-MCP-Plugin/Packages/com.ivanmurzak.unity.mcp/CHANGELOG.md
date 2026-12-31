@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- RQL sets one item of an array of Unity objects that a property returns as a copy: `set bones[2] = ref(…)` on a
+  `SkinnedMeshRenderer`, `capsuleColliders[0]` and `sphereColliders[0].first` on a `Cloth`. Before, it was refused with the
+  advice to set the whole array (DEV-1194).
+- `rql-schema` says what setting a `Mesh` or `PolygonCollider2D` array whole drops: `triangles` merges the submeshes, `points`
+  removes the other paths, `uv` drops a third and fourth coordinate (DEV-1194).
+
 ## [2.4.1] - 2026-12-30
 
 ### Changed
