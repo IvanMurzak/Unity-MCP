@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-30
+
+- Rebuilt for the Unity-MCP version named in `package.json`.
+
 ## [0.1.4] - 2026-12-28
 
 - The installer `.unitypackage` can be imported (Unity refused it with "Failed to copy package file").

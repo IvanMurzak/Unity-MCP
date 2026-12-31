@@ -9,6 +9,19 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-30
+
+### Changed — the rest of exit code 4
+
+`commands` lists exit code 4 (an account that must accept the new Terms), and the library's `waitForReady` takes that answer for "the
+server is up", as a 401 (DEV-1210).
+
+### Fixed — Windows: a slow PowerShell no longer costs the saved sign-in
+
+- Reading the saved sign-in waits up to 60 s for PowerShell and tries once more; it gave up after 20 s and took the user for signed
+  out (DEV-1240). A PowerShell that never answers can therefore hold a command for up to 120 s.
+- A renewed sign-in that PowerShell did not save in time is saved again; before, the next command could lose it (DEV-1243).
+
 ## [2.4.0] - 2026-12-29
 
 ### Changed — an account that must accept the new Terms gets the link and exit code 4
