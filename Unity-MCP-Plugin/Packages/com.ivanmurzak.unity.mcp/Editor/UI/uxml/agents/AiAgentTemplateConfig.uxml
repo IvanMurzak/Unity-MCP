@@ -14,6 +14,7 @@
             <!-- Machine-credential sign-in state chip (populated by AiAgentConfiguratorView.SetupSignInChip) -->
             <ui:Label name="signInChip" text="Not signed in" class="signin-chip" style="display: none;" />
         </ui:VisualElement>
+        <ui:Button name="btnOpenAgent" class="btn-compact" style="display: none; align-self: flex-end; margin-top: 4px;" />
 
         <!-- Under header container -->
         <ui:VisualElement name="containerUnderHeader" />

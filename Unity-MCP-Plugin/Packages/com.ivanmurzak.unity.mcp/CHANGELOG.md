@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Open VS Code, Cursor, Claude Code or Codex from the AI Agent panel in the current project's folder. Terminal agents open
+  in a new terminal; agents without a supported launch command do not show the button (#542).
+
 ### Fixed
 
 - RQL sets one item of an array of Unity objects that a property returns as a copy: `set bones[2] = ref(…)` on a

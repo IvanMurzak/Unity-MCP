@@ -2,6 +2,12 @@
 
 Auto-configuration system generating MCP config files for AI clients. Each configurator has platform-specific and transport variants.
 
+The agent header also offers **Open &lt;agent name&gt;** for VS Code, Cursor, Claude Code and Codex (#542).
+IDEs open the current project folder; Claude Code and Codex open in a new interactive terminal at that folder.
+The launcher searches PATH and common installation directories, reports missing commands in a dialog, and does not
+change MCP configuration. Linux terminal launches need `x-terminal-emulator`, `gnome-terminal`, `konsole` or `xterm`.
+Other agents have no Open button.
+
 **Key patterns**:
 - Fluent builder: `.SetProperty(key, value, requiredForConfiguration, comparison).SetPropertyToRemove(key)`
 - `ValueComparisonMode`: `Exact`, `Path` (normalized separators), `Url` (case-insensitive scheme+host)

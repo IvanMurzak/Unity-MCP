@@ -25,10 +25,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
     /// credential mode each connection mode writes, and the Cloud project key (project-keys contract
     /// §7) being written as <c>Authorization: Bearer</c> for every agent. No Editor state is exercised — the
     /// view's decision points are unit-tested through internal static helpers (same pattern as
-    /// <c>MainWindowEditorStatusLogicTests</c>); the one UIToolkit test only clones a UXML template to pin its layout.
+    /// <c>MainWindowEditorStatusLogicTests</c>); the UIToolkit tests clone UXML templates to pin their layout.
     /// </summary>
     public class AiAgentConfiguratorViewLogicTests
     {
+        [Test]
+        public void AgentTemplate_OpenButtonUsesTheCompactButtonStyleAndStartsHidden()
+        {
+            var root = new UITemplate<VisualElement>("Editor/UI/uxml/agents/AiAgentTemplateConfig.uxml").Value;
+            var button = root.Q<Button>("btnOpenAgent");
+            Assert.IsNotNull(button);
+            Assert.IsTrue(button!.ClassListContains("btn-compact"));
+            Assert.AreEqual(DisplayStyle.None, button.style.display.value);
+        }
+
         #region Sign-in chip reflects credential state
 
         [Test]
