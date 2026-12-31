@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — bound compile requests by the remaining timeout
+
+`compile` applies its remaining overall timeout to every refresh/status request, legacy tool-name fallback and polling
+sleep. It cancels timed-out calls and rejects late successful answers while retaining server-specific credentials.
+
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
