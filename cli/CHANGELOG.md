@@ -16,6 +16,11 @@ The CLI is released with the plugin, at the same version. A version without a se
   "Already signed in" (DEV-1242).
 - When a sign-in cannot be saved, the message names the one reason and what to do about it, not three possible ones (DEV-1044).
 
+### Fixed
+
+- Unity Hub and the CLI itself, when they name a project, are no longer mistaken for a running editor;
+  a genuine editor installed under a path containing ` -`, or launched as `UNITY.EXE`, is still found.
+
 ## [2.4.1] - 2026-12-30
 
 ### Changed — the rest of exit code 4
