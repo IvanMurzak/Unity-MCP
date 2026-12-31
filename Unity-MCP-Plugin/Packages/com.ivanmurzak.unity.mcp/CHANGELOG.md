@@ -31,6 +31,10 @@
 - RQL changes a part of a curve, a gradient or an array of plain values that a Unity property returns as a copy:
   `set widthCurve.keys[1].value = 5` on a `LineRenderer` or `TrailRenderer`, `colorGradient.colorKeys[0].color`,
   `layerCullDistances[3]` on a `Camera`. Before, it answered success and changed nothing (DEV-1172).
+- `tests-run` no longer zombie-locks for the rest of the session (#1276): a deferred run whose resume never
+  fires expires with the same lease as a running one instead of blocking every later call forever, a deferred
+  entry with no request left to answer is dropped, and the same request delivered again (a server retry) is
+  answered `Processing` for the run already in flight instead of "another test run" citing its own request id.
 
 ## [2.3.0] - 2026-12-27
 

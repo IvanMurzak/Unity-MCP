@@ -120,7 +120,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             return await MainThread.Instance.RunAsync(() =>
             {
                 if (IsTestRunActive(out var activeRequestId))
+                {
+                    // The same request delivered again (the server retries a call that outlasts
+                    // its plugin timeout, keeping the request id): the run it asks for is the
+                    // one already in flight, so answer Processing and let its completion
+                    // deliver the result — never "another test run" citing its own id (#1276).
+                    if (activeRequestId == requestId)
+                        return ResponseCallValueTool<TestRunResponse>.Processing().SetRequestID(requestId);
                     return EditorBusy(Error.TestsAlreadyRunning(activeRequestId), requestId);
+                }
 
                 // Also covers a run not started by this tool (the Test Runner window): Unity's own window refuses to start
                 // one in Play Mode too.
@@ -214,7 +222,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
                     // Validation waits for Unity's test tree (up to TestListTimeout on a cold Editor), longer than the
                     // server's plugin timeout (10 s by default), after which the server retries this call with the same
-                    // request id and gets "already running". So answer Processing now; validation failures and the run's
+                    // request id (answered Processing above, as the same run). So answer Processing now; validation failures and the run's
                     // results are delivered through the request id.
                     _ = ValidateAndExecuteTestRun(requestId, testMode, filterParams);
 
