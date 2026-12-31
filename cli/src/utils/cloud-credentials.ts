@@ -17,6 +17,7 @@ import {
 import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from './sign-in-store.js';
 
 /**
  * The CLI's single seam onto cli-core's `MachineCredentialProvider` (unified-machine-auth 02/04,
@@ -38,6 +39,10 @@ export interface CloudCredentialProviderOptions {
   fetchImpl?: typeof fetch;
   /** A provider to use as it is, instead of building one from the options above (`TimedCloudSignIn`). */
   provider?: MachineCredentialProvider;
+  /** The longest wait for the saved sign-in to be read; at most, and by default, the limit of the command (`limitSignInWait`). */
+  readTimeoutMs?: number;
+  /** Told that there is no token because the read ended at that limit: retry, do not sign in again. */
+  onReadTimeout?: () => void;
 }
 
 /**
@@ -89,9 +94,17 @@ export async function acquireCredentialLock(directory: string | undefined, budge
 /** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (two requests of at most 15 s). */
 let lockWaitMs = 40_000;
 
+/** The longest wait for PowerShell to read the sign-in. Not a limit of the renewal: one that was sent is always finished. */
+let readLimitMs = SIGN_IN_READ_LIMIT_MS;
+
 /** For a command whose own `--timeout` may be shorter. */
-export function limitCredentialLockWait(timeoutMs: number): void {
+export function limitSignInWait(timeoutMs: number): void {
   lockWaitMs = Math.min(lockWaitMs, timeoutMs);
+  readLimitMs = Math.min(readLimitMs, timeoutMs);
+}
+
+function readTimeoutOf(options: CloudCredentialProviderOptions | undefined): number {
+  return Math.max(0, Math.min(readLimitMs, options?.readTimeoutMs ?? readLimitMs));
 }
 
 /** The default provider's lock. After it gave up once it is only tried, not waited for, until it is free again. */
@@ -146,9 +159,11 @@ function resolveProvider(options?: CloudCredentialProviderOptions): MachineCrede
  * `token`, when the cloud issued the sign-in: one of another server is not for ai-game.dev. Asked after the token was read,
  * as another tool may have replaced the sign-in since the command started.
  */
-function ownToken(provider: MachineCredentialProvider, options: CloudCredentialProviderOptions | undefined, token: string | undefined): string | undefined {
+async function ownToken(provider: MachineCredentialProvider, options: CloudCredentialProviderOptions | undefined, token: string | undefined): Promise<string | undefined> {
   const cloud = options?.serverBaseUrl ?? CLOUD_SERVER_BASE_URL;
-  const issuer = provider.store.read()?.serverTarget?.trim() || cloud;
+  const state = await provider.store.readStateAsync({ timeoutMs: readTimeoutOf(options) });
+  if (state.status === 'unreadable') throw new MachineCredentialStoreUnreadableError(state.reason, state.cause, state.codecFailure);
+  const issuer = (state.status === 'ok' && state.credentials.serverTarget?.trim()) || cloud;
   try {
     if (new URL(issuer).origin === new URL(cloud).origin) return token;
   } catch {
@@ -166,8 +181,8 @@ export function resetCloudCredentialProviderForTests(): void {
 /**
  * Read a valid plugin-plane access token for a Cloud-mode call, PROACTIVELY refreshing under the
  * cross-process lock when the stored token is within the expiry skew. Returns `undefined` when the
- * machine is effectively not signed in — no credential, a dead family, an unreadable store, or a
- * lock that stayed contended — so callers surface their actionable "not logged in" error instead
+ * machine is effectively not signed in — no credential, a dead family, an unreadable store, a read
+ * that ended at its time limit (`onReadTimeout`), or a lock that stayed contended — so callers surface their actionable "not logged in" error instead
  * of issuing a silent unauthenticated request (defect E / D11). The precise reason is logged via
  * `verbose()` (never token bytes).
  */
@@ -176,9 +191,9 @@ export async function readCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    return ownToken(provider, options, await held(provider, () => provider.getAccessToken({ family: 'plugin' })));
+    return await ownToken(provider, options, await held(provider, () => provider.getAccessToken({ family: 'plugin', readTimeoutMs: readTimeoutOf(options) })));
   } catch (err) {
-    return degradeToSignedOut(err, 'read');
+    return degradeToSignedOut(err, 'read', options);
   }
 }
 
@@ -193,14 +208,19 @@ export async function refreshCloudAccessToken(
 ): Promise<string | undefined> {
   const provider = resolveProvider(options);
   try {
-    const document = await held(provider, () => provider.refresh({ family: 'plugin' }));
-    return ownToken(provider, options, document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
+    const document = await held(provider, () => provider.refresh({ family: 'plugin', readTimeoutMs: readTimeoutOf(options) }));
+    return await ownToken(provider, options, document.accessToken ?? document.families?.plugin?.accessToken ?? undefined);
   } catch (err) {
-    return degradeToSignedOut(err, 'refresh');
+    return degradeToSignedOut(err, 'refresh', options);
   }
 }
 
-function degradeToSignedOut(err: unknown, operation: string): undefined {
+function degradeToSignedOut(err: unknown, operation: string, options: CloudCredentialProviderOptions | undefined): undefined {
+  if (isReadTimeout(err)) {
+    verbose(`Cloud credential ${operation}: ${SIGN_IN_READ_TIMEOUT_MESSAGE}`);
+    options?.onReadTimeout?.();
+    return undefined;
+  }
   if (err instanceof LoginRequiredError) {
     verbose(`Cloud credential ${operation}: login required (${err.message})`);
     return undefined;

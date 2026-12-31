@@ -3,10 +3,11 @@ import * as path from 'path';
 import { verbose } from './ui.js';
 import { generatePortFromDirectory } from './port.js';
 import { readConfig, resolveConnectionFromConfig, isCloudMode, CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE } from './config.js';
-import { readCloudAccessToken } from './cloud-credentials.js';
+import { readCloudAccessToken, type CloudCredentialProviderOptions } from './cloud-credentials.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from './sign-in-store.js';
 import * as ui from './ui.js';
 import { findUnityProcess, isBatchJob } from './unity-process.js';
-import { activeCommandOutput, decideLocalFallback, machineCredentialStatus, signedInButUnusableMessage } from '@baizor/gamedev-cli-core';
+import { activeCommandOutput, decideLocalFallback, signedInButUnusableMessage } from '@baizor/gamedev-cli-core';
 import { hasLiveSessionLease, isLoopbackUrl } from '../lib/editor-session.js';
 import { ExitCode } from './exit-codes.js';
 
@@ -82,7 +83,7 @@ export interface ResolveConnectionDeps {
    * `MachineCredentialProvider` (proactive refresh under the cross-process lock, never a raw
    * on-disk read). Tests inject a deterministic value.
    */
-  readCloudToken?: () => Promise<string | undefined> | string | undefined;
+  readCloudToken?: (report: Pick<CloudCredentialProviderOptions, 'onReadTimeout'>) => Promise<string | undefined> | string | undefined;
   /** Whether an editor the CLI did not start has the project open (`resolveEditorConnection`). */
   userEditorOpen?: (projectPath: string) => boolean;
   /**
@@ -204,6 +205,8 @@ export async function resolveConnection(
   tokenFromCloudStore: boolean;
   /** `--url` is not the server of the token in the project's settings, so there is none. */
   tokenWithheld: boolean;
+  /** There is no Bearer because the saved sign-in could not be read in time: retry, do not sign in again. */
+  signInReadTimedOut: boolean;
 }> {
   const saved = readConfig(projectPath);
   // A project the plugin has not configured yet (no config file, or no connection mode in it) is in the plugin's
@@ -214,9 +217,11 @@ export async function resolveConnection(
   const explicitUrl = options.url?.replace(/\/$/, '');
   const skipStore = explicitUrl !== undefined
     && (options.token !== undefined || (isCloudMode(config) && explicitUrl !== CLOUD_SERVER_URL));
+  let signInReadTimedOut = false;
+  const readCloudToken = () => (deps.readCloudToken ?? readCloudAccessToken)({ onReadTimeout: () => { signInReadTimedOut = true; } });
   const fromConfig = skipStore
     ? { url: undefined, token: undefined }
-    : await resolveConnectionFromConfig(config, { readCloudToken: deps.readCloudToken ?? readCloudAccessToken });
+    : await resolveConnectionFromConfig(config, { readCloudToken });
 
   verbose(`Config loaded: connectionMode=${saved?.connectionMode ?? `N/A (plugin default: ${PLUGIN_DEFAULT_CONNECTION_MODE})`}, configUrl=${fromConfig.url ?? 'N/A'}, hasToken=${!!fromConfig.token}`);
 
@@ -251,7 +256,7 @@ export async function resolveConnection(
   const cloudAuthMissing = usingCloudUrl && !token;
   const tokenFromCloudStore = usingCloudUrl && !options.token && !!token;
 
-  return { url, token, cloudAuthMissing, tokenFromCloudStore, tokenWithheld };
+  return { url, token, cloudAuthMissing, tokenFromCloudStore, tokenWithheld, signInReadTimedOut };
 }
 
 /**
@@ -320,8 +325,9 @@ export async function resolveEditorConnection(
   const localUrl = `http://localhost:${generatePortFromDirectory(projectPath)}`;
   const refuse = (message: string): EditorConnection => (
     { url: resolved.url, token: undefined, tokenFromCloudStore: false, overrideUrl: undefined, localFallback: false, signInRequired: message });
+  if (resolved.signInReadTimedOut) return refuse(SIGN_IN_READ_TIMEOUT_MESSAGE);
   // Only a machine that was never signed in falls back: an existing sign-in is the user's choice of the cloud.
-  const decision = decideLocalFallback({ cloudSignInMissing: true, credentialStatus: deps.credentialState ?? machineCredentialStatus });
+  const decision = decideLocalFallback({ cloudSignInMissing: true, credentialStatus: deps.credentialState ?? savedSignInStatus });
   if (decision === 'refuse-signed-in') return refuse(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
   if ((deps.userEditorOpen ?? userEditorOpen)(projectPath)) return refuse(USER_EDITOR_IN_CLOUD_MESSAGE);
   verbose(`Not signed in to ai-game.dev (Cloud mode): using the project's local server ${localUrl}`);

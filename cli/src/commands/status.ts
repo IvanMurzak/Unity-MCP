@@ -43,7 +43,7 @@ export const statusCommand = new Command('status')
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
     const signIn = new TimedCloudSignIn(() => timeoutMs);
     // The connection the tool commands use: it decides whose failure is reported when no server is ready.
-    const conn = await resolveEditorConnection(projectPath, options, { readCloudToken: () => signIn.read() });
+    const conn = await resolveEditorConnection(projectPath, options, { readCloudToken: (report) => signIn.read(report) });
     requireSendableToken(out, conn.token);
 
     if (human) {

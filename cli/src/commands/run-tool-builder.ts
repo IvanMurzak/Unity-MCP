@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import {
   DEFAULT_SESSION_READY_TIMEOUT_MS,
   classifyEditorStartFailure,
+  classifyToolFailure,
   serverErrorText as serverError,
   type ToolFailureClass,
 } from '@baizor/gamedev-cli-core';
@@ -9,12 +10,11 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { requireSendableToken } from '../utils/probe.js';
-import { limitCredentialLockWait } from '../utils/cloud-credentials.js';
+import { limitSignInWait } from '../utils/cloud-credentials.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { classifyToolFailure } from '../utils/legal-refusal.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { ensureEditor, type EnsureEditorFailure } from '../lib/ensure-editor.js';
 import { isLoopbackUrl } from '../lib/editor-session.js';
@@ -77,8 +77,7 @@ interface FailureContext {
  * Exit code and stable error token of a failed tool call (the shared table of all three engine CLIs, keyed on the
  * server's HTTP status), and the server's own error text of a failed call.
  */
-export { classifyToolFailure } from '../utils/legal-refusal.js';
-export { serverErrorText as serverError } from '@baizor/gamedev-cli-core';
+export { classifyToolFailure, serverErrorText as serverError } from '@baizor/gamedev-cli-core';
 
 /** Exit code and error token of an editor that could not be started or reached. */
 export function classifyEditorFailure(failure: Pick<EnsureEditorFailure, 'reason' | 'sessionReason'>): ToolFailureClass {
@@ -144,7 +143,7 @@ export async function runToolAction(
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
   }
-  limitCredentialLockWait(timeoutMs);
+  limitSignInWait(timeoutMs);
   const readyTimeoutMs = parsePositiveIntFlag(options.readyTimeout, '--ready-timeout', DEFAULT_SESSION_READY_TIMEOUT_MS);
   const human = !options.raw && !out.machine;
 

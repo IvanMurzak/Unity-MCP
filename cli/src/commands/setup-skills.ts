@@ -5,7 +5,9 @@ import { verbose } from '../utils/ui.js';
 import { TOKEN_WITHHELD_HINT, isUnityProject, resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
 import { getAgentById, getAgentIds, listAgentTable } from '../utils/agents.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
+import { limitSignInWait } from '../utils/cloud-credentials.js';
 import { isLegalRefusal } from '../utils/legal-refusal.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { withoutToken } from '../utils/probe.js';
 import { parseJsonOrText } from '../lib/run-tool.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
@@ -122,11 +124,16 @@ export const setupSkillsCommand = new Command('setup-skills')
       if (options.offline) return;
 
       // The plugin's per-tool skills: only an editor can generate them. A closed editor is not an error.
-      const { url: serverUrl, token, tokenWithheld } = await resolveConnection(projectPath, options);
+      limitSignInWait(timeoutMs);
+      const { url: serverUrl, token, tokenWithheld, signInReadTimedOut } = await resolveConnection(projectPath, options);
       // Never a login from here: it opens a browser and signs the machine in, a side effect an agent's setup step
       // must not have. Without a token, a Cloud project's editor cannot be asked: say how, and stop.
       // The resolved URL, not the saved config: a project the plugin has not configured yet is in Cloud mode too.
       const cloud = serverUrl === CLOUD_SERVER_URL && !tokenWithheld;
+      if (cloud && signInReadTimedOut) {
+        ui.warn(`${SIGN_IN_READ_TIMEOUT_MESSAGE} Only the CLI skill was written.`);
+        return;
+      }
       if (cloud && !token) {
         ui.info('Cloud mode, not signed in: only the CLI skill was written. For the plugin\'s per-tool skills too:');
         console.log();
