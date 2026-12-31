@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath, resolveEditorConnection } from '../utils/connection.js';
-import { SIGN_IN_READ_LIMIT_MS } from '../utils/sign-in-store.js';
+import { SIGN_IN_READ_LIMIT_MS } from '@baizor/gamedev-cli-core';
 import { TimedCloudSignIn } from '../utils/cloud-sign-in.js';
 import { findUnityProcess, isBatchJob, isBatchModeEditor } from '../utils/unity-process.js';
 import { describeProbeFailure, probeAndRenew, probeServerData, probeTargets, requireSendableToken, withoutToken, type ProbeResult, type ProbeTarget } from '../utils/probe.js';

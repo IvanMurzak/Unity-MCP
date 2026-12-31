@@ -1,11 +1,10 @@
-import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
+import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText, SIGN_IN_READ_TIMEOUT_MESSAGE } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_URL } from './config.js';
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
 import { LEGAL_REFUSAL, isLegalRefusal } from './legal-refusal.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE } from './sign-in-store.js';
 import { isSendable, localToken, refusedHint, type ConnectionOptions, type EditorConnection } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';

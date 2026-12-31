@@ -9,8 +9,7 @@ import { CLOUD_SERVER_BASE_URL } from '../utils/config.js';
 import { runCloudLogin, completePluginDerivation } from '../utils/cloud-login.js';
 import { createCloudCredentialProvider } from '../utils/cloud-credentials.js';
 import { MachineCredentialStore, MACHINE_STORE_DIR_NAME } from '../utils/machine-credentials.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, signInError } from '../utils/sign-in-store.js';
-import { effectiveFamilies, LoginRequiredError } from '@baizor/gamedev-cli-core';
+import { effectiveFamilies, LoginRequiredError, SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isSignInReadTimeout, signInError } from '@baizor/gamedev-cli-core';
 
 interface LoginOptions {
   project?: string;
@@ -44,7 +43,7 @@ async function finishPartialAuthorization(store: MachineCredentialStore): Promis
   } catch (err) {
     if (err instanceof LoginRequiredError) {
       ui.error('The stored sign-in is no longer valid. Re-run with --force to sign in again.');
-    } else if (isReadTimeout(err)) {
+    } else if (isSignInReadTimeout(err)) {
       ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
     } else {
       ui.error(
@@ -83,7 +82,7 @@ export const loginCommand = new Command('login')
       // store is readable, also detect the F1 `partial` state — an agent family committed with
       // no plugin-plane family — and finish the derivation leg alone instead of short-circuiting.
       const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
-      if (isReadTimeout(state)) {
+      if (isSignInReadTimeout(state)) {
         ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
         process.exit(1);
       }

@@ -4,10 +4,9 @@ import { verbose } from './ui.js';
 import { generatePortFromDirectory } from './port.js';
 import { readConfig, resolveConnectionFromConfig, isCloudMode, CLOUD_SERVER_URL, PLUGIN_DEFAULT_CONNECTION_MODE } from './config.js';
 import { readCloudAccessToken, type ReadReport } from './cloud-credentials.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from './sign-in-store.js';
 import * as ui from './ui.js';
 import { findUnityProcess, isBatchJob } from './unity-process.js';
-import { activeCommandOutput, decideLocalFallback, signedInButUnusableMessage } from '@baizor/gamedev-cli-core';
+import { activeCommandOutput, decideLocalFallback, signedInButUnusableMessage, SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from '@baizor/gamedev-cli-core';
 import { hasLiveSessionLease, isLoopbackUrl } from '../lib/editor-session.js';
 import { ExitCode } from './exit-codes.js';
 

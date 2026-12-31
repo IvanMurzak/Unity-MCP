@@ -6,7 +6,6 @@ import * as ui from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
 import { openBrowser } from './browser.js';
 import { MachineCredentialStore } from './machine-credentials.js';
-import { signInError } from './sign-in-store.js';
 import {
   deviceLogin,
   unityAdapter,
@@ -21,6 +20,7 @@ import {
   type MachineCredentials,
   type RevokeTokenFn,
   type TokenExchangeClient,
+  signInError,
 } from '@baizor/gamedev-cli-core';
 
 /**

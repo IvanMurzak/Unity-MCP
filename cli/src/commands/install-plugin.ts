@@ -7,8 +7,7 @@ import { downloadServerBinary } from '../utils/managed-server.js';
 import { DEFAULT_SERVER_VERSION } from '../utils/server-version.js';
 import { resolveEnrollCode, runEnroll } from '../utils/enroll.js';
 import { MachineCredentialStore } from '../utils/machine-credentials.js';
-import { signInError } from '../utils/sign-in-store.js';
-import { resolveInstallTarget, unityAdapter } from '@baizor/gamedev-cli-core';
+import { resolveInstallTarget, unityAdapter, signInError } from '@baizor/gamedev-cli-core';
 
 interface InstallPluginOptions {
   path?: string;

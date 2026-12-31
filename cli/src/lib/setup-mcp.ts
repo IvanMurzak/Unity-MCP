@@ -5,11 +5,11 @@ import {
   unityAdapter,
   getAgentIds,
   type ProjectKeyResolver,
+  createProjectKeyResolver,
 } from '@baizor/gamedev-cli-core';
 import { requireExistingPath } from './validation.js';
 import { createCloudCredentialProvider } from '../utils/cloud-credentials.js';
 import { readConfig } from '../utils/config.js';
-import { NO_KEY_READ_TIMEOUT_WARNING, createKeyResolver, isReadTimeout } from '../utils/sign-in-store.js';
 import type {
   SetupMcpOptions,
   SetupMcpResult,
@@ -65,9 +65,8 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
       };
     }
 
-    let readTimedOut = false;
-    const resolveKey: ProjectKeyResolver = opts.projectKeyResolver
-      ?? ((request) => createKeyResolver(createCloudCredentialProvider({ serverBaseUrl: request.issuer }))(request));
+    const projectKeyResolver: ProjectKeyResolver = opts.projectKeyResolver
+      ?? ((request) => createProjectKeyResolver(unityAdapter, createCloudCredentialProvider({ serverBaseUrl: request.issuer }))(request));
     const result = await coreSetupMcp({
       adapter: unityAdapter,
       agentId: opts.agentId,
@@ -78,11 +77,7 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
       oauth: opts.oauth === true,
       regenerateKey: opts.regenerateKey === true,
       machineName: opts.machineName,
-      projectKeyResolver: async (request) => {
-        const outcome = await resolveKey(request);
-        readTimedOut = isReadTimeout(outcome);
-        return outcome;
-      },
+      projectKeyResolver,
       noPin: opts.noPin === true,
     });
 
@@ -95,9 +90,6 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
         error: result.error,
       };
     }
-
-    // cli-core's own warning says to sign in.
-    if (readTimedOut) result.warnings = result.warnings.map((w) => (w.startsWith('No project key written') ? NO_KEY_READ_TIMEOUT_WARNING : w));
 
     // Preserve the historical stdio-server-missing warning (cli-core does not emit it): the plugin
     // downloads the server binary when Unity opens, so a stdio config written before that is valid

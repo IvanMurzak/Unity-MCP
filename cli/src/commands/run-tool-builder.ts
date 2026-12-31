@@ -5,13 +5,13 @@ import {
   classifyToolFailure,
   serverErrorText as serverError,
   type ToolFailureClass,
+  SIGN_IN_READ_TIMEOUT_MESSAGE,
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolveAndValidateProjectPath, resolveEditorConnection, resolveProbeUrls } from '../utils/connection.js';
 import { requireSendableToken } from '../utils/probe.js';
 import { limitSignInWait } from '../utils/cloud-credentials.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { parseInput } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';

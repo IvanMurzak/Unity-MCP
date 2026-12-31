@@ -13,11 +13,14 @@ import {
   describeErrorWithCause,
   MachineCredentialLock,
   unityAdapter,
+  SIGN_IN_READ_LIMIT_MS,
+  SIGN_IN_RECHECK_MS,
+  SIGN_IN_READ_TIMEOUT_MESSAGE,
+  isSignInReadTimeout,
 } from '@baizor/gamedev-cli-core';
 import { renewalSignals } from './signal-hold.js';
 import { verbose } from './ui.js';
 import { CLOUD_SERVER_BASE_URL } from './config.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_RECHECK_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from './sign-in-store.js';
 
 /**
  * The CLI's single seam onto cli-core's `MachineCredentialProvider` (unified-machine-auth 02/04,
@@ -229,7 +232,7 @@ export async function refreshCloudAccessToken(
 }
 
 function degradeToSignedOut(err: unknown, operation: string, options: CloudCredentialProviderOptions | undefined): undefined {
-  if (isReadTimeout(err)) {
+  if (isSignInReadTimeout(err)) {
     verbose(`Cloud credential ${operation}: ${SIGN_IN_READ_TIMEOUT_MESSAGE}`);
     options?.onReadTimeout?.();
     return undefined;

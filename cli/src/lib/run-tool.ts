@@ -7,12 +7,11 @@
 
 import { readConfig, resolveConnectionFromConfig, isCloudMode } from '../utils/config.js';
 import { readCloudAccessToken, refreshCloudAccessToken } from '../utils/cloud-credentials.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { isSendable } from '../utils/connection.js';
 import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import { generatePortFromDirectory } from '../utils/port.js';
 import { requireProjectPath } from './validation.js';
-import { networkFailureReason } from '@baizor/gamedev-cli-core';
+import { networkFailureReason, SIGN_IN_READ_TIMEOUT_MESSAGE } from '@baizor/gamedev-cli-core';
 import type {
   RunToolFailure,
   RunToolFailureReason,

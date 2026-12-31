@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { serverErrorText } from '@baizor/gamedev-cli-core';
+import { serverErrorText, SIGN_IN_READ_TIMEOUT_MESSAGE } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { TOKEN_WITHHELD_HINT, isUnityProject, resolveAndValidateProjectPath, resolveConnection } from '../utils/connection.js';
@@ -7,7 +7,6 @@ import { getAgentById, getAgentIds, listAgentTable } from '../utils/agents.js';
 import { CLOUD_SERVER_URL } from '../utils/config.js';
 import { limitSignInWait } from '../utils/cloud-credentials.js';
 import { isLegalRefusal } from '../utils/legal-refusal.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
 import { withoutToken } from '../utils/probe.js';
 import { parseJsonOrText } from '../lib/run-tool.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
