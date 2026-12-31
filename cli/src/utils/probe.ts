@@ -3,7 +3,9 @@ import { verbose } from './ui.js';
 import { CLOUD_SERVER_URL } from './config.js';
 import { generatePortFromDirectory } from './port.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
+import { LEGAL_REFUSAL, isLegalRefusal } from './legal-refusal.js';
 import type { CommandOutput, EnvelopeError } from './output.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from './sign-in-store.js';
 import { isSendable, localToken, refusedHint, type ConnectionOptions, type EditorConnection } from './connection.js';
 import type { TimedCloudSignIn } from './cloud-sign-in.js';
 import { isBatchModeEditor, type UnityProcess } from './unity-process.js';
@@ -21,9 +23,10 @@ export interface ProbeSuccess {
 /**
  * Why the ping got no `pong`. Every state but `unreachable` means the server answered.
  * `no-editor`: the server is fine, no Unity Editor is connected to it. `sign-in-refused`: 401 / 403.
+ * `legal-acceptance-required`: the account must accept the new Terms first (a 451 that says so).
  * `server-error`: any other HTTP error (a busy server, a proxy, a wrong URL), or a 200 that is not a ping answer.
  */
-export type ProbeFailureState = 'unreachable' | 'no-editor' | 'sign-in-refused' | 'server-error';
+export type ProbeFailureState = 'unreachable' | 'no-editor' | 'sign-in-refused' | 'legal-acceptance-required' | 'server-error';
 
 export interface ProbeFailure {
   ok: false;
@@ -35,6 +38,8 @@ export interface ProbeFailure {
   httpStatus?: number;
   /** The server's own error text, when it sent one. */
   serverText?: string;
+  /** The saved sign-in could not be read in time to renew it: retry, do not sign in again. */
+  signInReadTimedOut?: boolean;
 }
 
 export type ProbeResult = ProbeSuccess | ProbeFailure;
@@ -135,7 +140,7 @@ export async function probeAndRenew(
   const result = await probe(target, timeoutMs);
   if (result.ok || result.httpStatus !== 401 || !conn.tokenFromCloudStore || target.url !== conn.url) return result;
   const token = await signIn.renew();
-  if (!token) return result;
+  if (!token) return signIn.renewReadTimedOut ? { ...result, signInReadTimedOut: true } : result;
   target.token = token;
   return probe(target, timeoutMs);
 }
@@ -152,7 +157,10 @@ function httpFailure(baseUrl: string, httpStatus: number, serverText: string | u
   // By the server's text, not the status: a proxy or an overloaded server also answers 503. The shared contract knows
   // the texts of every server version; it calls each 502 UNREACHABLE too, so the text is classified as a 503.
   const noEditor = httpStatus !== 422 && classifyHttpFailure(503, serverText).code === 'UNREACHABLE';
-  const state = noEditor ? 'no-editor' : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused' : 'server-error';
+  const state = noEditor ? 'no-editor'
+    : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused'
+    : isLegalRefusal(httpStatus, serverText) ? 'legal-acceptance-required'
+    : 'server-error';
   return { ok: false, baseUrl, state, reason: `HTTP ${httpStatus}`, httpStatus, ...(serverText ? { serverText: withoutToken(serverText, token) } : {}) };
 }
 
@@ -160,6 +168,7 @@ const NETWORK_REASON_TEXT = {
   'connection-refused': 'connection refused',
   'connection-reset': 'connection reset',
   'network-error': 'host not found or unreachable',
+  timeout: TIMED_OUT,
 } as const;
 
 function transportReason(err: unknown): string {
@@ -246,12 +255,17 @@ export function describeProbeFailure(
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
         + (conn.signInRequired
           ?? (conn.tokenFromCloudStore && httpStatus === 401
-            ? 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
+            ? failure.signInReadTimedOut
+              ? SIGN_IN_READ_TIMEOUT_MESSAGE
+              : 'Renewing the stored sign-in did not help: try again, or sign in again with `unity-mcp-cli login --force`.'
             : conn.tokenWithheld
             ? refusedHint({ ...conn, url: baseUrl })
             : baseUrl === CLOUD_SERVER_URL
             ? 'Run `unity-mcp-cli login --force`. If the token is your own (--token, or the one of a project in Custom mode), check it.'
             : 'Pass a valid token of this server with --token, or, in Custom mode, check the token in Window > AI Game Dev.')));
+    case 'legal-acceptance-required':
+      // The server's whole text: it has the link.
+      return report(LEGAL_REFUSAL.exitCode, LEGAL_REFUSAL.code, failure.serverText ?? reason);
     case 'server-error':
       return report(ExitCode.Unreachable, 'SERVER_ERROR',
         `The server at ${baseUrl} answered with an error (${answer}). `

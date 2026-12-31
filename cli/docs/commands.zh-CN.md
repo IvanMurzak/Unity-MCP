@@ -654,7 +654,7 @@ unity-mcp-cli wait-for-ready ./MyGame
 | `--interval <ms>` | 否 | 轮询间隔，单位为毫秒（默认：3000） |
 | `--format <format>` | 否 | `text`（默认）、`json` 或 `ndjson` |
 
-就绪时退出码为 `0`，超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。已保存的 ai-game.dev 登录被服务器拒绝（401）时会续期一次；已发送的续期会在命令结束前保存，最多超出 `--timeout` 35 秒（未保存客户端 ID 的旧登录可能更久）。
+就绪时退出码为 `0`，帐户必须先接受新条款时立即以 `4` 退出（等待没有用），超时为 `14`，模态对话框阻塞编辑器时为 `18`。超时时，消息会说明服务器最后的响应以及处理方法；`data.servers` 与 [`status`](#status) 相同。登录被拒绝（401、403）不算就绪。已保存的 ai-game.dev 登录被服务器拒绝（401）时会续期一次；已发送的续期会在命令结束前保存，最多超出 `--timeout` 35 秒（未保存客户端 ID 的旧登录可能更久）。
 
 **示例 — 使用默认超时（120 秒）等待：**
 
@@ -792,6 +792,7 @@ unity-mcp-cli status ./MyGame
 | `ready` | 可以调用工具 | `0` | — |
 | `no-editor` | 服务器正在运行，但没有 Unity 编辑器连接到它 | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | 服务器返回了 401 或 403 | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | 帐户必须先接受新条款；消息中有链接（HTTP 451） | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | 其他 HTTP 错误（服务器繁忙、代理），或不是来自 MCP 服务器的响应 | `7` | `SERVER_ERROR` |
 | `unreachable` | 无响应 | `7` | `UNREACHABLE` |
 
@@ -842,6 +843,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | `0` | `SUCCESS` | 命令成功 |
 | `1` | `ERROR` | 未分类的错误 |
 | `2` | `USAGE` | 参数错误或未知工具；未执行任何操作。请修正命令行——不要原样重试 |
+| `4` | `LEGAL_ACCEPTANCE_REQUIRED` | 帐户必须先接受新条款；未执行任何操作。请打开消息中的链接——重试或重新登录都没有用 |
 | `6` | `COMMAND_FAILED` | 命令已运行但失败（工具错误、编译错误、测试运行没有结论、凭据被拒绝） |
 | `7` | `UNREACHABLE` | 无法启动或访问编辑器或 MCP 服务器；修复环境后再重试 |
 | `8` | `TESTS_FAILED` | 测试已运行，部分失败 |
@@ -864,7 +866,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 }
 ```
 
-`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
+`errors[].code` 是一个稳定的标记（`USAGE`、`NOT_FOUND`、`NOT_AUTHENTICATED`、`LEGAL_ACCEPTANCE_REQUIRED`、`TOOL_FAILED`、`UNREACHABLE`、`NO_EDITOR_CONNECTED`、`SERVER_ERROR`、`TIMEOUT`、
 `BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`TEST_TIMED_OUT`、`COMPILATION_FAILED`、`PROJECT_OPEN`、
 `ERROR`、...）；请匹配它，而不要匹配消息文本。
 
@@ -878,6 +880,7 @@ unity-mcp-cli install-plugin ./MyGame --verbose
 | 参数错误：错误的标志、被 CLI 或服务器拒绝的工具参数（此处未列出的任何 4xx） | 400（422 `[invalid_params]`） | `2` | `USAGE` |
 | 没有该名称的工具（用 `tools` 列出工具），或该路径下没有项目 | 404 | `2` | `NOT_FOUND` |
 | 没有可用的凭据，或服务器拒绝了凭据：请用 `login` 登录 | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| 帐户必须先接受新条款：请打开消息中的链接 | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | 工具已运行并报告了错误（`status: "error"`，此处未列出的任何 5xx） | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | 项目代码无法构建，因此没有启动编辑器 | — | `6` | `COMPILATION_FAILED` |
 | 连接被拒绝或重置、没有引擎插件连接到服务器、调用发出后插件丢失 | 502 | `7` | `UNREACHABLE` |

@@ -19,6 +19,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
     /// <summary>
     /// A ParticleSystem module struct (ps.main, ps.emission …) is a handle: writing a member of a copy changes the particle
     /// system. Marked writes-through, so `set main.startLifetime = 3` works although `main` is a get-only property.
+    /// Curves and gradients are read as copies (<see cref="Detached"/>).
     /// </summary>
     public sealed class UnityEngine_ParticleSystem_ModuleStruct_Adapter : RqlTypeAdapter
     {
@@ -26,6 +27,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Rql.Particles
 
         public override string Name => "ParticleSystem." + Target.Name;
 
-        public override void ConfigureMembers(MemberTable members) => members.WritesThrough();
+        public override void ConfigureMembers(MemberTable members) => members.WritesThrough().DetachCurvesAndGradients();
     }
 }

@@ -5,9 +5,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { ensureAiGameDevGitignore, networkFailureReason, SESSION_DIR_NAME, writeFileAtomicSync, type ToolFailureLike } from '@baizor/gamedev-cli-core';
+import { ensureAiGameDevGitignore, networkFailureReason, serverErrorText, SESSION_DIR_NAME, writeFileAtomicSync, type ToolFailureLike } from '@baizor/gamedev-cli-core';
+import { isLegalRefusal } from '../utils/legal-refusal.js';
 import { isLoopbackUrl } from './editor-session.js';
-import { runTool } from './run-tool.js';
+import { parseJsonOrText, runTool } from './run-tool.js';
 import { readToolResponse } from './exec.js';
 import type { RunToolOptions, RunToolResult } from './types.js';
 
@@ -173,7 +174,15 @@ export type ListToolsResult =
  * instead (`unity-tool-list`: names, descriptions, input names, `readOnlyHint` / `destructiveHint`).
  */
 export async function listTools(options: ListToolsOptions): Promise<ListToolsResult> {
-  if (!isLoopbackUrl(options.baseUrl)) return listToolsViaPlugin(options);
+  const result = await (isLoopbackUrl(options.baseUrl) ? listToolsViaMcp(options) : listToolsViaPlugin(options));
+  if (result.kind === 'success') return result;
+  // The server's own text says what to accept, and where.
+  const { data } = result.failure;
+  const text = serverErrorText(typeof data === 'string' ? parseJsonOrText(data) : data);
+  return text && isLegalRefusal(result.failure.httpStatus, text) ? { ...result, message: text } : result;
+}
+
+async function listToolsViaMcp(options: ListToolsOptions): Promise<ListToolsResult> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const endpoint = mcpEndpoint(options.baseUrl);
   const headers: Record<string, string> = {
@@ -199,11 +208,14 @@ export async function listTools(options: ListToolsOptions): Promise<ListToolsRes
       await fetchImpl(endpoint, { method: 'POST', headers: sessionHeaders, signal: timeout(), body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })
         .then(r => r.text()).catch(() => undefined);
       const listed = await fetchImpl(endpoint, { method: 'POST', headers: sessionHeaders, signal: timeout(), body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) });
-      const message = parseMcpMessage(await listed.text());
+      const body = await listed.text();
+      const message = parseMcpMessage(body);
       tools = (message?.result as { tools?: typeof tools } | undefined)?.tools;
       if (!listed.ok || !tools) {
         const text = message?.error?.message ?? `MCP tools/list failed: HTTP ${listed.status} at ${endpoint}`;
-        return { kind: 'failure', message: text, failure: listed.ok ? { reason: 'unknown', message: text } : { reason: 'http-error', httpStatus: listed.status, data: { error: text }, message: text } };
+        // Not a JSON-RPC error: the server refused the request itself, with a text of its own.
+        const data = message?.error?.message ? { error: text } : body;
+        return { kind: 'failure', message: text, failure: listed.ok ? { reason: 'unknown', message: text } : { reason: 'http-error', httpStatus: listed.status, data, message: text } };
       }
     } finally {
       // End the MCP session whatever happened, so the server does not keep it.

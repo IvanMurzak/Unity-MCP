@@ -9,6 +9,7 @@ import { CLOUD_SERVER_BASE_URL } from '../utils/config.js';
 import { runCloudLogin, completePluginDerivation } from '../utils/cloud-login.js';
 import { createCloudCredentialProvider } from '../utils/cloud-credentials.js';
 import { MachineCredentialStore, MACHINE_STORE_DIR_NAME } from '../utils/machine-credentials.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, signInError } from '../utils/sign-in-store.js';
 import { effectiveFamilies, LoginRequiredError } from '@baizor/gamedev-cli-core';
 
 interface LoginOptions {
@@ -39,10 +40,12 @@ async function finishPartialAuthorization(store: MachineCredentialStore): Promis
   const provider = createCloudCredentialProvider({ store });
   let agentAccessToken: string;
   try {
-    agentAccessToken = await provider.getAccessToken({ family: 'agent' });
+    agentAccessToken = await provider.getAccessToken({ family: 'agent', readTimeoutMs: SIGN_IN_READ_LIMIT_MS });
   } catch (err) {
     if (err instanceof LoginRequiredError) {
       ui.error('The stored sign-in is no longer valid. Re-run with --force to sign in again.');
+    } else if (isReadTimeout(err)) {
+      ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
     } else {
       ui.error(
         `Could not refresh the stored sign-in: ${err instanceof Error ? err.message : String(err)}`,
@@ -50,7 +53,10 @@ async function finishPartialAuthorization(store: MachineCredentialStore): Promis
     }
     process.exit(1);
   }
-  const ok = await completePluginDerivation(store, agentAccessToken);
+  const ok = await completePluginDerivation(store, agentAccessToken).catch((err: unknown) => {
+    ui.error(signInError(err).message);
+    return false;
+  });
   process.exit(ok ? 0 : 1);
 }
 
@@ -76,7 +82,11 @@ export const loginCommand = new Command('login')
       // The sign-in gate consults ONLY the credential store (never a project config). When the
       // store is readable, also detect the F1 `partial` state — an agent family committed with
       // no plugin-plane family — and finish the derivation leg alone instead of short-circuiting.
-      const state = store.readState();
+      const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
+      if (isReadTimeout(state)) {
+        ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
+        process.exit(1);
+      }
       if (state.status === 'ok') {
         const families = effectiveFamilies(state.credentials);
         const hasPluginPlane = !!(

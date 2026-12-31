@@ -38,6 +38,10 @@ describe('TimedCloudSignIn send deadline', () => {
     });
     // Advance the clock at specific I/O boundaries, without relying on DPAPI speed.
     vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    // Main now reads asynchronously with a real-time PowerShell timeout. These
+    // dispatch tests control time at read boundaries; keep real encrypted-store
+    // I/O, without making its wall-clock speed consume the synthetic budget.
+    vi.spyOn(store, 'readStateAsync').mockImplementation(async () => store.readState());
   });
 
   afterEach(() => {
