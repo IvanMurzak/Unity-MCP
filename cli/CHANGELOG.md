@@ -9,6 +9,12 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — do not repeat C# after an ambiguous failure
+
+`exec` no longer repeats user code because an error mentions a pending script reload. It preserves the final failure,
+while keeping the explicit tool-not-found fallback for older plugins and the credential of the server that answered.
+
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
