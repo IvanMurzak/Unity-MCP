@@ -15,6 +15,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin.Common;
 using com.IvanMurzak.ReflectorNet;
@@ -143,14 +144,40 @@ namespace com.IvanMurzak.Unity.MCP
         {
             try
             {
-                if (File.Exists(_sequenceFilePath)
-                    && long.TryParse(File.ReadAllText(_sequenceFilePath).Trim(), out var value)
-                    && value > 0)
-                    return value;
+                return ReadSequenceSidecar(_sequenceFilePath);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to read sequence file {file}.", _sequenceFilePath);
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// The persisted high-water mark: the larger of the sidecar and its <c>.bak</c> copy. The backup
+        /// exists only while a copy fallback is in flight (or after a crash inside one), where the sidecar
+        /// itself may be truncated or hold a partial value; the backup then still carries the last
+        /// committed mark, which covers every number issued, so no sequence ID is reused.
+        /// </summary>
+        internal static long ReadSequenceSidecar(string sequenceFilePath)
+        {
+            return Math.Max(
+                ReadSequenceFile(sequenceFilePath),
+                ReadSequenceFile(sequenceFilePath + ".bak"));
+        }
+
+        static long ReadSequenceFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path)
+                    && long.TryParse(File.ReadAllText(path).Trim(), out var value)
+                    && value > 0)
+                    return value;
+            }
+            catch
+            {
+                // A damaged or unreadable copy reads as zero; the other copy decides.
             }
             return 0;
         }
@@ -187,15 +214,111 @@ namespace com.IvanMurzak.Unity.MCP
             {
                 var tempPath = _sequenceFilePath + ".tmp";
                 File.WriteAllText(tempPath, value.ToString());
-                if (File.Exists(_sequenceFilePath))
-                    File.Replace(tempPath, _sequenceFilePath, null);
-                else
-                    File.Move(tempPath, _sequenceFilePath);
+                SwapInFile(tempPath, _sequenceFilePath);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to persist sequence {value} to {file}.", value, _sequenceFilePath);
             }
+        }
+
+        /// <summary>
+        /// Swaps a written temp file into place. On Windows, <see cref="File.Replace"/> can fail
+        /// transiently right after a domain reload / Play Mode transition
+        /// (ERROR_UNABLE_TO_REMOVE_REPLACED, #1237) even though the same call succeeds moments
+        /// later, so retry briefly and then fall back to copying over the destination.
+        /// The copy fallback first preserves the committed destination as <c>.bak</c>: copying over
+        /// the only copy would truncate the high-water mark, and a failure or crash mid-copy would
+        /// then lose it and reissue sequence IDs. The backup is removed once a committed destination
+        /// covers its mark, and <see cref="ReadSequenceSidecar"/> recovers from it if the process dies
+        /// before that. A later fallback must not overwrite a backup that already holds a higher mark
+        /// than the (possibly truncated) destination: consecutive failed fallbacks keep the original
+        /// high-water guard intact.
+        /// The temp file is removed on every path, so a failed swap leaves no <c>.tmp</c> behind.
+        /// The delegates exist so tests can drive the failure paths on any platform; <paramref name="copy"/>
+        /// is only the fallback copy, the backup always uses <see cref="File.Copy(string, string, bool)"/>.
+        /// </summary>
+        internal static void SwapInFile(
+            string tempPath,
+            string destinationPath,
+            Action<string, string>? replace = null,
+            Action<string, string>? copy = null,
+            Action<int>? sleep = null)
+        {
+            replace ??= (source, destination) => File.Replace(source, destination, null);
+            copy ??= (source, destination) => File.Copy(source, destination, overwrite: true);
+            sleep ??= Thread.Sleep;
+
+            var backupPath = destinationPath + ".bak";
+            if (!File.Exists(destinationPath))
+            {
+                File.Move(tempPath, destinationPath);
+                TryDeleteBackupIfCovered(destinationPath, backupPath);
+                return;
+            }
+
+            Exception? lastError = null;
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    replace(tempPath, destinationPath);
+                    TryDeleteBackupIfCovered(destinationPath, backupPath);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    lastError = ex;
+                    if (attempt < 2)
+                        sleep(10 * (attempt + 1));
+                }
+            }
+
+            try
+            {
+                // Preserve the committed value before truncating the destination. If the backup
+                // cannot be written, do not touch the destination at all.
+                PreserveCommittedSidecar(destinationPath, backupPath);
+                copy(tempPath, destinationPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The destination may be truncated; the backup still holds the committed
+                // value for ReadSequenceSidecar. Report the original Replace failure.
+                throw lastError ?? ex;
+            }
+            finally
+            {
+                TryDelete(tempPath);
+            }
+            TryDeleteBackupIfCovered(destinationPath, backupPath);
+        }
+
+        static void PreserveCommittedSidecar(string destinationPath, string backupPath)
+        {
+            // A previous fallback may have left the backup holding the committed mark while the
+            // destination is truncated or partial. Refreshing the backup from that destination
+            // would overwrite the guard with the damaged value, so only copy over it when the
+            // destination carries a strictly higher mark (or no backup exists yet). When the
+            // existing backup already covers the destination, it needs no rewrite and a failed
+            // backup copy must not block the fallback from healing the destination.
+            if (ReadSequenceFile(destinationPath) > ReadSequenceFile(backupPath)
+                || !File.Exists(backupPath))
+                File.Copy(destinationPath, backupPath, overwrite: true);
+        }
+
+        static void TryDeleteBackupIfCovered(string destinationPath, string backupPath)
+        {
+            // Keep the guard until the committed destination covers its mark; deleting a higher
+            // backup would drop the high-water mark and could reissue sequence IDs.
+            if (ReadSequenceFile(destinationPath) >= ReadSequenceFile(backupPath))
+                TryDelete(backupPath);
+        }
+
+        static void TryDelete(string path)
+        {
+            try { File.Delete(path); }
+            catch { /* best effort: a stale .tmp is rewritten, a stale .bak only reads as an older mark */ }
         }
 
         /// <summary>
