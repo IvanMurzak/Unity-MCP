@@ -11,6 +11,7 @@ import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { awaitingInputError, describeDialog } from '../utils/awaiting-input.js';
 import { canStartEditor } from './run-tool-builder.js';
+import { parsePositiveIntFlagValue } from '../utils/input.js';
 
 interface StatusOptions {
   path?: string;
@@ -36,8 +37,8 @@ export const statusCommand = new Command('status')
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('status', parseFormat(options.format));
     const human = !out.machine;
-    const timeoutMs = parseInt(options.timeout ?? '5000', 10);
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    const timeoutMs = parsePositiveIntFlagValue(options.timeout ?? '5000');
+    if (timeoutMs === null) {
       out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
     }
 

@@ -5,6 +5,19 @@ import { verbose } from './ui.js';
 import { parseJsonStrict, JsonParseError } from '@baizor/gamedev-cli-core';
 import { ExitCode } from './exit-codes.js';
 
+/**
+ * A `--timeout <ms>` style flag value as a positive integer, or null when it is not
+ * written as one. Strict, like `parsePositiveIntFlag`: `5s`, `1.5`, `1e3` and `+5`
+ * are usage errors, not 5, 1, 1000 and 5 — `parseInt` would silently truncate them
+ * into a timeout the caller never asked for.
+ */
+export function parsePositiveIntFlagValue(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 export interface InputOptions {
   input?: string;
   inputFile?: string;

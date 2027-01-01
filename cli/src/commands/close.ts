@@ -10,6 +10,7 @@ import { createProjectSession } from '../lib/editor-session.js';
 import { awaitingInputError } from '../utils/awaiting-input.js';
 import { listEditorDialogs, type EditorDialog } from '../utils/editor-dialogs.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { parsePositiveIntFlagValue } from '../utils/input.js';
 import {
   readLockfilePid,
   isProcessAlive,
@@ -150,9 +151,7 @@ export function isUnityProjectRoot(projectPath: string): boolean {
  */
 export function parseTimeoutSeconds(raw: string | undefined): number | null {
   if (raw === undefined) return DEFAULT_TIMEOUT_SECONDS;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) return null;
-  return parsed;
+  return parsePositiveIntFlagValue(raw);
 }
 
 /** The process `close` found for a project: its `editor`, or a `batch` run it leaves alone. */
