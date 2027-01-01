@@ -1,0 +1,34 @@
+{
+  "name": "com.ivanmurzak.unity.mcp.assetgraph",
+  "displayName": "AI Asset Graph",
+  "author": {
+    "name": "rotprods (proof of concept)",
+    "url": "https://github.com/rotprods"
+  },
+  "keywords": [
+    "Asset Graph",
+    "Blendkit",
+    "Assets",
+    "Procedural",
+    "AI",
+    "AI Integration",
+    "MCP",
+    "Unity MCP"
+  ],
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "license": "MIT",
+  "description": "MCP Tools for a free-asset knowledge graph: pick a free model, scene, material or HDRI by use case and triangle budget, get the exact ModelImporter settings for it, import it into the project and measure the result against the budget. The catalogue is compiled into the package (114 verified assets with their licences), so the tools answer offline.",
+  "dependencies": {
+    "com.ivanmurzak.unity.mcp": "2.3.0"
+  },
+  "scopedRegistries": [
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.ivanmurzak"
+      ]
+    }
+  ]
+}
