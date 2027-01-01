@@ -12,7 +12,7 @@ import { credentialsOf, localFallbackNote, refusedHint as hintForRefusal, resolv
 import { requireSendableToken } from '../utils/probe.js';
 import { limitSignInWait } from '../utils/cloud-credentials.js';
 import { SIGN_IN_READ_TIMEOUT_MESSAGE } from '../utils/sign-in-store.js';
-import { parseInput } from '../utils/input.js';
+import { parseInput, parsePositiveIntFlagValue } from '../utils/input.js';
 import { getProjectEditorVersion } from '../utils/unity-editor.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -140,8 +140,8 @@ export async function runToolAction(
   const out: CommandOutput = new CommandOutput(cfg.name, format);
   // Validate --timeout first so a bad value short-circuits before
   // we read --input-file or hit the network.
-  const timeoutMs = parseInt(options.timeout!, 10);
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+  const timeoutMs = parsePositiveIntFlagValue(options.timeout!);
+  if (timeoutMs === null) {
     out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
   }
   limitSignInWait(timeoutMs);

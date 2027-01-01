@@ -12,6 +12,7 @@ import { MAX_PROBE_TIMEOUT_MS } from '../lib/wait-for-ready.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, FORMAT_OPTION_DESCRIPTION, parseFormat } from '../utils/output.js';
 import { failIfAwaitingInput } from '../utils/awaiting-input.js';
+import { parsePositiveIntFlagValue } from '../utils/input.js';
 
 interface WaitForReadyOptions {
   path?: string;
@@ -36,13 +37,13 @@ export const waitForReadyCommand = new Command('wait-for-ready')
     // Explicitly typed: `out.fail` returns `never`, which narrows only through a declared type.
     const out: CommandOutput = new CommandOutput('wait-for-ready', parseFormat(options.format));
     const projectPath = resolveAndValidateProjectPath(positionalPath, options);
-    const timeoutMs = parseInt(options.timeout ?? '120000', 10);
-    const intervalMs = parseInt(options.interval ?? '3000', 10);
+    const timeoutMs = parsePositiveIntFlagValue(options.timeout ?? '120000');
+    const intervalMs = parsePositiveIntFlagValue(options.interval ?? '3000');
 
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    if (timeoutMs === null) {
       out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --timeout value: "${options.timeout}". Must be a positive integer (milliseconds).` });
     }
-    if (!Number.isFinite(intervalMs) || intervalMs <= 0) {
+    if (intervalMs === null) {
       out.fail(ExitCode.Usage, { code: 'USAGE', message: `Invalid --interval value: "${options.interval}". Must be a positive integer (milliseconds).` });
     }
 

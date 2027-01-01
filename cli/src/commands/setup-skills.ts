@@ -12,6 +12,7 @@ import { withoutToken } from '../utils/probe.js';
 import { parseJsonOrText } from '../lib/run-tool.js';
 import { writeCliSkills } from '../lib/setup-skills.js';
 import { CLI_NAME } from '../lib/cli-guide.js';
+import { parsePositiveIntFlagValue } from '../utils/input.js';
 
 interface SetupSkillsOptions {
   url?: string;
@@ -94,8 +95,8 @@ export const setupSkillsCommand = new Command('setup-skills')
         process.exit(1);
       }
 
-      const timeoutMs = parseInt(options.timeout ?? '60000', 10);
-      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      const timeoutMs = parsePositiveIntFlagValue(options.timeout ?? '60000');
+      if (timeoutMs === null) {
         ui.error(`Invalid timeout value: "${options.timeout}". Must be a positive integer (milliseconds).`);
         process.exit(1);
       }

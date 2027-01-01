@@ -9,6 +9,13 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+### Fixed — a malformed `--timeout` is a usage error, not a truncated timeout
+
+- `status`, `wait-for-ready` (`--timeout` and `--interval`), the tool commands and `setup-skills` parsed their millisecond
+  timeout with `parseInt`, so `--timeout 5s` meant 5 ms and `--timeout 1.5` meant 1 ms instead of the usage error the
+  message promises; `close --timeout 1e3` likewise meant 1000 s. These flags now accept only a plain positive integer,
+  as the other commands' timeout flags already did.
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
