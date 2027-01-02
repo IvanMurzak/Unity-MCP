@@ -18,6 +18,15 @@ The CLI is released with the plugin, at the same version. A version without a se
   "Already signed in" (DEV-1242).
 - When a sign-in cannot be saved, the message names the one reason and what to do about it, not three possible ones (DEV-1044).
 
+### Fixed — the saved sign-in
+
+With `@baizor/gamedev-cli-core` 0.16.0:
+
+- A sign-in on another server replaces the saved one and signs it out on its own server, with a warning; before, the old tokens could
+  be kept and sent to the new server (DEV-1336).
+- A project key is no longer cached for the wrong account when someone signs in as another one meanwhile (DEV-1333).
+- Two calls that renew the sign-in at the same time no longer fail with a lock error (DEV-1327).
+
 ## [2.4.1] - 2026-12-30
 
 ### Changed — the rest of exit code 4

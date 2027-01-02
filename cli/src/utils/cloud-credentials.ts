@@ -94,6 +94,34 @@ export async function acquireCredentialLock(directory: string | undefined, budge
   }
 }
 
+/**
+ * A lock whose `withLock` holds another one. cli-core, which saves a renewed sign-in on `process.exit` too, refreshes and
+ * releases the lock it was given: both go to the one that is held, or `credentials.lock` would stay behind for 60 s.
+ */
+export class ForwardingLock extends MachineCredentialLock {
+  private inner: MachineCredentialLock | undefined;
+
+  /** `fn` in the hold of the acquired `lock`, which is released after it. */
+  protected async hold<T>(lock: MachineCredentialLock, fn: () => T | Promise<T>): Promise<T> {
+    this.inner = lock;
+    try {
+      return await fn();
+    } finally {
+      this.inner = undefined;
+      lock.release();
+    }
+  }
+
+  override refresh(): boolean {
+    return this.inner ? this.inner.refresh() : super.refresh();
+  }
+
+  override release(): void {
+    if (this.inner) this.inner.release();
+    else super.release();
+  }
+}
+
 /** The longest wait of a tool command for the store's lock: longer than another process renews the sign-in (two requests of at most 15 s). */
 let lockWaitMs = 40_000;
 
@@ -116,7 +144,7 @@ function recheckTimeout(readTimeoutMs: number, startedAt: number): number {
 }
 
 /** The default provider's lock. After it gave up once it is only tried, not waited for, until it is free again. */
-class ToolCommandLock extends MachineCredentialLock {
+class ToolCommandLock extends ForwardingLock {
   private gaveUp = false;
 
   override async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
@@ -128,11 +156,7 @@ class ToolCommandLock extends MachineCredentialLock {
       this.gaveUp = true;
       throw err;
     }
-    try {
-      return await fn();
-    } finally {
-      lock.release();
-    }
+    return this.hold(lock, fn);
   }
 }
 
