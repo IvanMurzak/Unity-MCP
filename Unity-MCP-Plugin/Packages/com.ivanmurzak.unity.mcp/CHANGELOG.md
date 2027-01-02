@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.5.0] - 2027-01-02
+
 ### Fixed
 
 - RQL sets one item of an array of Unity objects that a property returns as a copy: `set bones[2] = ref(…)` on a

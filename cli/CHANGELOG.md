@@ -9,6 +9,8 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 ## [Unreleased]
 
+## [2.5.0] - 2027-01-02
+
 ### Fixed — Windows: a PowerShell that does not answer no longer holds a command past its time
 
 - Reading the saved sign-in ends with the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command
