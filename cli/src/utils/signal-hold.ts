@@ -52,7 +52,7 @@ class SignalHold {
     } finally {
       this.running--;
       if (this.running === 0 && this.holding) {
-        // Saving is synchronous: a signal that came meanwhile is still to be delivered, and lost without the listener.
+        // Saving may be synchronous: a signal that came meanwhile is still to be delivered, and lost without the listener.
         await nextTurn();
         await nextTurn();
         // Work that started in between ends the hold itself.

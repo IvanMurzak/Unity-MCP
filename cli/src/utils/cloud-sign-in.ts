@@ -1,5 +1,6 @@
-import { CredentialLockBusyError, MachineCredentialLock } from '@baizor/gamedev-cli-core';
+import { CredentialLockBusyError } from '@baizor/gamedev-cli-core';
 import {
+  ForwardingLock,
   acquireCredentialLock,
   createCloudCredentialProvider,
   readCloudAccessToken,
@@ -82,7 +83,7 @@ export class TimedCloudSignIn {
 }
 
 /** The lock of the credential store, waited for no longer than `remainingMs` and `maxWaitMs`. Once `sent`, a repeat is always allowed. */
-class TimedLock extends MachineCredentialLock {
+class TimedLock extends ForwardingLock {
   constructor(
     private readonly directory: string | undefined,
     private readonly remainingMs: () => number,
@@ -94,11 +95,9 @@ class TimedLock extends MachineCredentialLock {
 
   override async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
     const lock = await acquireCredentialLock(this.directory, Math.min(this.maxWaitMs, this.remainingMs()));
-    try {
+    return this.hold(lock, () => {
       if (!this.sent() && this.remainingMs() <= 0) throw new CredentialLockBusyError(this.lockPath, 0);
-      return await fn();
-    } finally {
-      lock.release();
-    }
+      return fn();
+    });
   }
 }

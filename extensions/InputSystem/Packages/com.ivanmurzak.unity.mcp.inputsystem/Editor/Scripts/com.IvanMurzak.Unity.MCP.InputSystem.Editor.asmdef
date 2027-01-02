@@ -28,7 +28,7 @@
         },
         {
             "name": "com.ivanmurzak.unity.mcp",
-            "expression": "[2.4.1]",
+            "expression": "[2.5.0]",
             "define": "UNITY_MCP_CORE_MATCH"
         }
     ],

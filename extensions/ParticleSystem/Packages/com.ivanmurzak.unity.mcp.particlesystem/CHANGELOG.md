@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.1.20] - 2027-01-02
+
+- Rebuilt for the Unity-MCP version named in `package.json`.
+
 ## [2.1.19] - 2026-12-30
 
 - Rebuilt for the Unity-MCP version named in `package.json`.
