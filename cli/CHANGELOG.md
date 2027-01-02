@@ -22,10 +22,10 @@ The CLI is released with the plugin, at the same version. A version without a se
 
 With `@baizor/gamedev-cli-core` 0.16.0:
 
-- A sign-in on another server replaces the saved one and signs it out on its own server, with a warning; before, the old tokens could
-  be kept and sent to the new server (DEV-1336).
+- A sign-in on another server replaces the saved one and, where possible, signs it out on its own server; `login` says so. Before, the
+  old tokens could be kept and sent to the new server (DEV-1336).
 - A project key is no longer cached for the wrong account when someone signs in as another one meanwhile (DEV-1333).
-- Two calls that renew the sign-in at the same time no longer fail with a lock error (DEV-1327).
+- Library: when the sign-in has to be renewed, two `runTool` calls at once no longer leave one of them without a sign-in (DEV-1327).
 
 ## [2.4.1] - 2026-12-30
 
